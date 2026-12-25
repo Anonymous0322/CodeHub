@@ -46,6 +46,10 @@ export interface LevelItem {
   theory?: string;
   editorLanguage?: 'html' | 'css' | 'javascript';
   starterCode?: string;
+  difficulty?: 'beginner' | 'intermediate' | 'advanced';
+  videoUrl?: string;
+  imageUrl?: string;
+  isDraft?: boolean;
   quiz?: QuizQuestion[];
   exercise?: LessonExercise | null;
   translations?: Partial<Record<'en' | 'ru' | 'uz', LessonTranslation>>;
@@ -58,6 +62,8 @@ export interface CourseItem {
   slug: string;
   languageCode: string;
   iconUrl?: string | null;
+  coverImageUrl?: string | null;
+  categorySlug?: string | null;
   translations?: Partial<Record<'en' | 'ru' | 'uz', { title?: string; description?: string }>>;
   title: string;
   description: string;
@@ -65,6 +71,7 @@ export interface CourseItem {
   orderIndex: number;
   isActive: boolean;
   createdAt: string;
+  updatedAt?: string;
   levels: LevelItem[];
   deleted?: boolean;
 }
@@ -142,12 +149,15 @@ function readCourseData(row: Record<string, unknown>): CourseItem {
     slug: String(row.slug),
     languageCode: String(row.language_code),
     iconUrl: typeof row.icon_url === 'string' ? row.icon_url : null,
+    coverImageUrl: typeof row.cover_image_url === 'string' ? row.cover_image_url : null,
+    categorySlug: typeof row.category_slug === 'string' ? row.category_slug : null,
     title: String(row.title),
     description: String(row.description || ''),
     difficulty: row.difficulty as CourseItem['difficulty'],
     orderIndex: Number(row.order_index),
     isActive: Boolean(row.is_active),
     createdAt: String(row.created_at),
+    updatedAt: typeof row.updated_at === 'string' ? row.updated_at : undefined,
     levels,
     translations: row.translations as CourseItem['translations'],
     deleted: Boolean(row.deleted),
@@ -160,8 +170,10 @@ function supabaseError(error: unknown) {
   return `Supabase ma’lumotni saqlay olmadi: ${(error as { message?: string })?.message || 'Ulaşiş yoki baza sozlamalarini tekşiring.'}`;
 }
 
-function courseRow(course: CourseItem) {
-  return {
+let supportsExtendedCourseColumns: boolean | null = null;
+
+function courseRow(course: CourseItem, includeExtended = false) {
+  const base: Record<string, unknown> = {
     id: course.id,
     slug: course.slug,
     language_code: course.languageCode,
@@ -175,12 +187,22 @@ function courseRow(course: CourseItem) {
     levels: course.levels || [],
     translations: course.translations || null,
   };
+  if (includeExtended) {
+    base.cover_image_url = course.coverImageUrl || null;
+    base.category_slug = course.categorySlug || null;
+    base.updated_at = new Date().toISOString();
+  }
+  return base;
 }
 
 async function fetchCourses() {
   const { data, error } = await getSupabase().from(COLLECTION).select('*').order('order_index');
   if (error) throw error;
-  return (data || []).map(row => readCourseData(row as Record<string, unknown>)).filter(course => !course.deleted);
+  const rows = (data || []) as Record<string, unknown>[];
+  if (rows.length > 0 && supportsExtendedCourseColumns === null) {
+    supportsExtendedCourseColumns = 'cover_image_url' in rows[0];
+  }
+  return rows.map(row => readCourseData(row)).filter(course => !course.deleted);
 }
 
 export const useCourseStore = create<CourseState>((set, get) => ({
@@ -216,7 +238,7 @@ export const useCourseStore = create<CourseState>((set, get) => ({
     const id = `course-${courseData.slug}`;
     const newCourse: CourseItem = { ...courseData, id, createdAt: new Date().toISOString(), levels: courseData.levels || [], deleted: false };
     try {
-      const { error } = await getSupabase().from(COLLECTION).insert(courseRow(newCourse));
+      const { error } = await getSupabase().from(COLLECTION).insert(courseRow(newCourse, supportsExtendedCourseColumns === true));
       if (error) throw error;
       const courses = [...get().courses.filter(course => course.id !== id), newCourse].sort((a, b) => a.orderIndex - b.orderIndex);
       set({ courses, syncError: null });
@@ -229,7 +251,7 @@ export const useCourseStore = create<CourseState>((set, get) => ({
     if (!current) return { success: false, message: 'Kurs topilmadi.' };
     const updated = { ...current, ...updates, id, deleted: false };
     try {
-      const { error } = await getSupabase().from(COLLECTION).upsert(courseRow(updated));
+      const { error } = await getSupabase().from(COLLECTION).upsert(courseRow(updated, supportsExtendedCourseColumns === true));
       if (error) throw error;
       const courses = get().courses.map(course => course.id === id ? updated : course);
       set({ courses, syncError: null });

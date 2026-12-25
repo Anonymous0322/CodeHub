@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useI18n } from '@/components/providers';
 import { useCourseStore, CourseItem } from '@/store/courseStore';
+import { getSupabase } from '@/lib/supabase';
+import { buildCourseExport, downloadJsonFile } from '@/lib/admin/jsonSchema';
 
 export default function AdminCoursesPage() {
   const { tr, language, formatText } = useI18n();
@@ -21,6 +23,9 @@ export default function AdminCoursesPage() {
   const [description, setDescription] = useState('');
   const [difficulty, setDifficulty] = useState<'beginner' | 'intermediate' | 'advanced'>('beginner');
   const [isActive, setIsActive] = useState(true);
+  const [coverImageUrl, setCoverImageUrl] = useState('');
+  const [previewCourse, setPreviewCourse] = useState<CourseItem | null>(null);
+  const [uploadingAsset, setUploadingAsset] = useState(false);
   const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   const openAddModal = () => {
@@ -30,6 +35,7 @@ export default function AdminCoursesPage() {
     setSlug('');
     setLanguageCode('');
     setIconUrl('');
+    setCoverImageUrl('');
     setDescription('');
     setDifficulty('beginner');
     setIsActive(true);
@@ -43,6 +49,7 @@ export default function AdminCoursesPage() {
     setSlug(course.slug);
     setLanguageCode(course.languageCode);
     setIconUrl(course.iconUrl || '');
+    setCoverImageUrl(course.coverImageUrl || '');
     setDescription(course.description);
     setDifficulty(course.difficulty);
     setIsActive(course.isActive);
@@ -69,6 +76,7 @@ export default function AdminCoursesPage() {
         slug: normalizedSlug,
         languageCode: (languageCode || normalizedSlug).toLowerCase().trim(),
         iconUrl: iconUrl.trim() || null,
+        coverImageUrl: coverImageUrl.trim() || null,
         translations,
         description,
         difficulty,
@@ -82,6 +90,7 @@ export default function AdminCoursesPage() {
         slug: normalizedSlug,
         languageCode: (languageCode || normalizedSlug).toLowerCase().trim(),
         iconUrl: iconUrl.trim() || null,
+        coverImageUrl: coverImageUrl.trim() || null,
         translations,
         description,
         difficulty,
@@ -105,10 +114,65 @@ export default function AdminCoursesPage() {
     }
   };
 
-  const filteredCourses = courses.filter((c) =>
-    c.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.slug.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handleToggleActive = async (course: CourseItem) => {
+    const res = await updateCourse(course.id, { isActive: !course.isActive });
+    setNotice({
+      text: res.success
+        ? (!course.isActive
+            ? tr('Kurs chop etildi.', 'Курс опубликован.', 'Course published.')
+            : tr('Kurs qoralamaga o‘tkazildi.', 'Курс переведён в черновики.', 'Course unpublished.'))
+        : res.message,
+      type: res.success ? 'success' : 'error',
+    });
+    setTimeout(() => setNotice(null), 3000);
+  };
+
+  const handleMoveCourse = async (course: CourseItem, direction: -1 | 1) => {
+    const sorted = [...courses].sort((a, b) => a.orderIndex - b.orderIndex);
+    const idx = sorted.findIndex(item => item.id === course.id);
+    const targetIdx = idx + direction;
+    if (idx < 0 || targetIdx < 0 || targetIdx >= sorted.length) return;
+    const neighbor = sorted[targetIdx];
+    const [r1, r2] = await Promise.all([
+      updateCourse(course.id, { orderIndex: neighbor.orderIndex }),
+      updateCourse(neighbor.id, { orderIndex: course.orderIndex }),
+    ]);
+    if (!r1.success || !r2.success) {
+      setNotice({ text: r1.message || r2.message, type: 'error' });
+    }
+  };
+
+  const handleUploadImage = async (file: File, target: 'icon' | 'cover') => {
+    setUploadingAsset(true);
+    try {
+      const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
+      const path = `courses/${target}-${crypto.randomUUID()}.${ext}`;
+      const supabase = getSupabase();
+      const { error: uploadError } = await supabase.storage
+        .from('course-assets')
+        .upload(path, file, { cacheControl: '3600', contentType: file.type });
+      if (uploadError) throw uploadError;
+      const publicUrl = supabase.storage.from('course-assets').getPublicUrl(path).data.publicUrl;
+      if (target === 'icon') setIconUrl(publicUrl);
+      else setCoverImageUrl(publicUrl);
+      setNotice({ text: tr('Rasm yuklandi.', 'Изображение загружено.', 'Image uploaded.'), type: 'success' });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Upload failed.';
+      setNotice({
+        text: `${tr('Yuklashda xato:', 'Ошибка загрузки:', 'Upload failed:')} ${message} (course-assets bucket migratsiyasini tekshiring)`,
+        type: 'error',
+      });
+    } finally {
+      setUploadingAsset(false);
+    }
+  };
+
+  const filteredCourses = [...courses]
+    .sort((a, b) => a.orderIndex - b.orderIndex)
+    .filter((c) =>
+      c.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.slug.toLowerCase().includes(searchTerm.toLowerCase())
+    );
   const updateTranslation = (locale: 'uz' | 'ru' | 'en', field: 'title' | 'description', value: string) => {
     setTranslations(current => ({
       ...current,
@@ -208,7 +272,49 @@ export default function AdminCoursesPage() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  title={tr('Yuqoriga', 'Вверх', 'Move up')}
+                  onClick={() => void handleMoveCourse(course, -1)}
+                  className="px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-xs border border-white/10 transition-colors"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  title={tr('Pastga', 'Вниз', 'Move down')}
+                  onClick={() => void handleMoveCourse(course, 1)}
+                  className="px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-xs border border-white/10 transition-colors"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewCourse(course)}
+                  className="px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-medium border border-white/10 transition-colors"
+                >
+                  {tr('Ko‘rish', 'Обзор', 'Preview')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleToggleActive(course)}
+                  className={`px-2 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                    course.isActive
+                      ? 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/20'
+                      : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/20'
+                  }`}
+                >
+                  {course.isActive ? tr('Yashirish', 'Скрыть', 'Unpublish') : tr('Chop etish', 'Опубликовать', 'Publish')}
+                </button>
+                <button
+                  type="button"
+                  title={tr('JSON Export', 'Экспорт JSON', 'Export JSON')}
+                  onClick={() => downloadJsonFile(`course-${course.slug}.json`, buildCourseExport(course))}
+                  className="px-2 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 text-xs font-medium border border-cyan-500/20 transition-colors"
+                >
+                  JSON
+                </button>
                 <button
                   onClick={() => openEditModal(course)}
                   className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-medium border border-white/10 transition-colors"
@@ -280,14 +386,54 @@ export default function AdminCoursesPage() {
 
               <div>
                 <label className="block text-slate-300 mb-1 font-medium">{tr('Kurs logotipi (rasm manzili)', 'Логотип курса (URL изображения)', 'Course logo (image URL)')}</label>
-                <input
-                  type="text"
-                  placeholder="/images/logos/react.svg yoki https://..."
-                  value={iconUrl}
-                  onChange={(e) => setIconUrl(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#060914] border border-white/10 text-white placeholder-slate-600 focus:outline-none focus:border-neon-cyan"
-                />
-                <p className="mt-1 text-[10px] text-slate-500">{tr('Rasmni public/images/logos papkasiga joylang va bu yerga uning manzilini kiriting.', 'Поместите изображение в public/images/logos и укажите здесь его путь.', 'Place the image in public/images/logos and enter its path here.')}</p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="/images/logos/react.svg yoki https://..."
+                    value={iconUrl}
+                    onChange={(e) => setIconUrl(e.target.value)}
+                    className="flex-1 px-3 py-2 rounded-xl bg-[#060914] border border-white/10 text-white placeholder-slate-600 focus:outline-none focus:border-neon-cyan"
+                  />
+                  <label className="cursor-pointer rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-semibold text-slate-200 hover:bg-white/10 whitespace-nowrap">
+                    {uploadingAsset ? '...' : tr('Yuklash', 'Загрузить', 'Upload')}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      disabled={uploadingAsset}
+                      onChange={e => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleUploadImage(file, 'icon');
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-300 mb-1 font-medium">{tr('Muqova rasmi (Cover URL)', 'Обложка курса (Cover URL)', 'Cover image URL')}</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="https://..."
+                    value={coverImageUrl}
+                    onChange={(e) => setCoverImageUrl(e.target.value)}
+                    className="flex-1 px-3 py-2 rounded-xl bg-[#060914] border border-white/10 text-white placeholder-slate-600 focus:outline-none focus:border-neon-cyan"
+                  />
+                  <label className="cursor-pointer rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-semibold text-slate-200 hover:bg-white/10 whitespace-nowrap">
+                    {uploadingAsset ? '...' : tr('Yuklash', 'Загрузить', 'Upload')}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      disabled={uploadingAsset}
+                      onChange={e => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleUploadImage(file, 'cover');
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
 
               <div>
@@ -374,6 +520,43 @@ export default function AdminCoursesPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Course Preview Modal */}
+      {previewCourse && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#0d132b] p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <h2 className="text-base font-bold text-white">{tr('Kurs ko‘rinishi', 'Предпросмотр курса', 'Course preview')}</h2>
+              <button type="button" onClick={() => setPreviewCourse(null)} className="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-[#0a0f24] p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="rounded-lg bg-neon-blue/20 px-2.5 py-1 font-mono text-xs font-bold uppercase text-neon-cyan">
+                  {previewCourse.languageCode}
+                </span>
+                <span className="rounded-full border border-white/10 px-2.5 py-0.5 text-[10px] uppercase text-slate-300">
+                  {previewCourse.difficulty}
+                </span>
+              </div>
+              <h3 className="text-xl font-bold text-white">
+                {formatText(previewCourse.translations?.[courseLanguage]?.title || previewCourse.title)}
+              </h3>
+              <p className="text-xs leading-relaxed text-slate-300">
+                {formatText(previewCourse.translations?.[courseLanguage]?.description || previewCourse.description)}
+              </p>
+              <div className="border-t border-white/10 pt-3 flex items-center justify-between text-xs text-slate-400">
+                <span>{previewCourse.levels?.filter(l => l.kind !== 'test').length || 0} {tr('dars', 'уроков', 'lessons')}</span>
+                <span>{previewCourse.levels?.filter(l => l.kind === 'test').length || 0} {tr('test', 'тестов', 'tests')}</span>
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <button type="button" onClick={() => setPreviewCourse(null)} className="rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5">
+                {tr('Yopiş', 'Закрыть', 'Close')}
+              </button>
+            </div>
           </div>
         </div>
       )}

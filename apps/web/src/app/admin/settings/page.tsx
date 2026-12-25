@@ -24,6 +24,71 @@ export default function AdminSettingsPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
+  // Website settings state
+  const [siteName, setSiteName] = useState('CodeHub');
+  const [siteTagline, setSiteTagline] = useState('Learn to code interactively');
+  const [supportEmail, setSupportEmail] = useState('');
+  const [defaultLanguage, setDefaultLanguage] = useState<'uz' | 'ru' | 'en'>('uz');
+  const [registrationEnabled, setRegistrationEnabled] = useState(true);
+  const [maintenanceMode, setMaintenanceMode] = useState(false);
+  const [announcementEnabled, setAnnouncementEnabled] = useState(false);
+  const [announcementText, setAnnouncementText] = useState('');
+  const [siteSaving, setSiteSaving] = useState(false);
+  const [siteMessage, setSiteMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error } = await getSupabase().from('site_settings').select('*').eq('id', 'default').maybeSingle();
+        if (!active || error || !data) return;
+        setSiteName(data.site_name || 'CodeHub');
+        setSiteTagline(data.site_tagline || '');
+        setSupportEmail(data.support_email || '');
+        if (data.default_language === 'uz' || data.default_language === 'ru' || data.default_language === 'en') {
+          setDefaultLanguage(data.default_language);
+        }
+        setRegistrationEnabled(Boolean(data.registration_enabled));
+        setMaintenanceMode(Boolean(data.maintenance_mode));
+        setAnnouncementEnabled(Boolean(data.announcement_enabled));
+        setAnnouncementText(data.announcement_text || '');
+      } catch {
+        // Optional migration table may not be applied yet.
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const saveSiteSettings = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSiteSaving(true);
+    setSiteMessage(null);
+    try {
+      const { error } = await getSupabase().from('site_settings').upsert({
+        id: 'default',
+        site_name: siteName.trim() || 'CodeHub',
+        site_tagline: siteTagline.trim(),
+        support_email: supportEmail.trim(),
+        default_language: defaultLanguage,
+        registration_enabled: registrationEnabled,
+        maintenance_mode: maintenanceMode,
+        announcement_enabled: announcementEnabled,
+        announcement_text: announcementText.trim(),
+        updated_at: new Date().toISOString(),
+        updated_by: currentUser?.id ?? null,
+      }, { onConflict: 'id' });
+      if (error) throw error;
+      setSiteMessage({ text: tr('Sayt sozlamalari saqlandi.', 'Настройки сайта сохранены.', 'Website settings saved.'), type: 'success' });
+    } catch (err) {
+      setSiteMessage({
+        text: err instanceof Error ? `${err.message} (site_settings migratsiyasini tekshiring)` : 'Could not save website settings.',
+        type: 'error',
+      });
+    } finally {
+      setSiteSaving(false);
+    }
+  };
+
   useEffect(() => {
     let active = true;
     fetch('/api/ai/tutor', { cache: 'no-store' })
@@ -239,6 +304,73 @@ export default function AdminSettingsPage() {
           </p>
           <button type="submit" disabled={loading || saving} className="min-h-11 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-500/20 disabled:cursor-not-allowed disabled:opacity-50">
             {saving ? tr('Saqlanmoqda...', 'Сохранение...', 'Saving...') : tr('AI sozlamalarini saqlash', 'Сохранить настройки ИИ', 'Save AI settings')}
+          </button>
+        </div>
+      </form>
+
+      {/* Website Settings */}
+      <form onSubmit={saveSiteSettings} className="space-y-4 rounded-2xl border border-white/10 bg-[#0a0f24] p-5 sm:p-6 text-xs">
+        <div>
+          <h2 className="text-base font-bold text-white">{tr('Sayt sozlamalari', 'Настройки сайта', 'Website settings')}</h2>
+          <p className="mt-1 text-slate-400">
+            {tr('Umumiy platforma parametrlari (public.site_settings).', 'Общие параметры платформы (public.site_settings).', 'General platform configuration stored in public.site_settings.')}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="space-y-1 text-slate-300">
+            <span className="font-semibold">{tr('Platforma nomi', 'Название платформы', 'Site name')}</span>
+            <input value={siteName} onChange={e => setSiteName(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white" />
+          </label>
+          <label className="space-y-1 text-slate-300">
+            <span className="font-semibold">{tr('Asosiy til', 'Язык по умолчанию', 'Default language')}</span>
+            <select value={defaultLanguage} onChange={e => setDefaultLanguage(e.target.value as 'uz' | 'ru' | 'en')} className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white">
+              <option value="uz">Özbekça (UZ)</option>
+              <option value="ru">Русский (RU)</option>
+              <option value="en">English (EN)</option>
+            </select>
+          </label>
+          <label className="space-y-1 text-slate-300">
+            <span className="font-semibold">{tr('Shior (Tagline)', 'Слоган', 'Tagline')}</span>
+            <input value={siteTagline} onChange={e => setSiteTagline(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white" />
+          </label>
+          <label className="space-y-1 text-slate-300">
+            <span className="font-semibold">{tr('Yordam email', 'Email поддержки', 'Support email')}</span>
+            <input type="email" value={supportEmail} onChange={e => setSupportEmail(e.target.value)} placeholder="support@codehub.uz" className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white" />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 pt-1">
+          <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-slate-200 cursor-pointer">
+            <input type="checkbox" checked={registrationEnabled} onChange={e => setRegistrationEnabled(e.target.checked)} />
+            <span>{tr('Ro‘yxatdan o‘tish ochiq', 'Регистрация открыта', 'Registration open')}</span>
+          </label>
+          <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-slate-200 cursor-pointer">
+            <input type="checkbox" checked={maintenanceMode} onChange={e => setMaintenanceMode(e.target.checked)} />
+            <span>{tr('Texnik ishlar rejimi', 'Режим обслуживания', 'Maintenance mode')}</span>
+          </label>
+          <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-slate-200 cursor-pointer">
+            <input type="checkbox" checked={announcementEnabled} onChange={e => setAnnouncementEnabled(e.target.checked)} />
+            <span>{tr('E‘lon banneri', 'Баннер объявления', 'Announcement banner')}</span>
+          </label>
+        </div>
+
+        {announcementEnabled && (
+          <label className="block space-y-1 text-slate-300">
+            <span className="font-semibold">{tr('E‘lon matni', 'Текст объявления', 'Announcement text')}</span>
+            <textarea rows={2} value={announcementText} onChange={e => setAnnouncementText(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white" />
+          </label>
+        )}
+
+        {siteMessage && (
+          <p role="status" className={siteMessage.type === 'success' ? 'text-emerald-300' : 'text-rose-300'}>
+            {siteMessage.text}
+          </p>
+        )}
+
+        <div className="flex justify-end border-t border-white/10 pt-4">
+          <button type="submit" disabled={siteSaving} className="rounded-xl bg-gradient-to-r from-neon-blue to-neon-purple px-5 py-2.5 text-xs font-bold text-white disabled:opacity-50">
+            {siteSaving ? tr('Saqlanmoqda...', 'Сохранение...', 'Saving...') : tr('Sayt sozlamalarini saqlash', 'Сохранить настройки сайта', 'Save website settings')}
           </button>
         </div>
       </form>

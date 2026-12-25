@@ -1,9 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/providers';
 import { useAuthStore, UserRole } from '@/store/authStore';
+import { getSupabase } from '@/lib/supabase';
 import { toModernUzbek } from '@/lib/utils';
+
+interface UserActivity {
+  user_id: string;
+  completed_lessons: number;
+  active_days_count: number;
+  last_active_day: string | null;
+  quiz_count: number;
+  avg_quiz_percentage: number;
+}
 
 export default function AdminUsersPage() {
   const { currentUser, users, updateUserRole, toggleUserStatus } = useAuthStore();
@@ -11,7 +21,27 @@ export default function AdminUsersPage() {
   const dateLocale = language === 'uz' ? 'uz-UZ' : language === 'ru' ? 'ru-RU' : 'en-US';
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'banned'>('all');
+  const [activityMap, setActivityMap] = useState<Map<string, UserActivity>>(new Map());
   const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error } = await getSupabase().rpc('get_user_activity_summary');
+        if (!active || error || !Array.isArray(data)) return;
+        const map = new Map<string, UserActivity>();
+        for (const row of data as UserActivity[]) {
+          map.set(row.user_id, row);
+        }
+        setActivityMap(map);
+      } catch {
+        // Optional RPC migration may not be applied yet.
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   const isCurrentCreator = currentUser?.role === 'creator';
   const roleFilters: { id: 'all' | UserRole; label: string }[] = [
@@ -57,7 +87,8 @@ export default function AdminUsersPage() {
       u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       u.email.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesRole = roleFilter === 'all' || u.role === roleFilter;
-    return matchesSearch && matchesRole;
+    const matchesStatus = statusFilter === 'all' || u.status === statusFilter;
+    return matchesSearch && matchesRole && matchesStatus;
   });
 
   return (
@@ -124,7 +155,17 @@ export default function AdminUsersPage() {
           <span className="absolute left-3 top-2.5 text-xs text-slate-500">🔍</span>
         </div>
 
-        <div className="flex items-center gap-1 bg-[#0a0f24] p-1 rounded-xl border border-white/10 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={e => setStatusFilter(e.target.value as 'all' | 'active' | 'banned')}
+            className="rounded-xl border border-white/10 bg-[#0a0f24] px-3 py-2 text-xs text-white"
+          >
+            <option value="all">{tr('Barcha holatlar', 'Все статусы', 'All statuses')}</option>
+            <option value="active">{tr('Faol', 'Активные', 'Active')}</option>
+            <option value="banned">{tr('Bloklangan', 'Заблокированные', 'Banned')}</option>
+          </select>
+          <div className="flex items-center gap-1 bg-[#0a0f24] p-1 rounded-xl border border-white/10 self-start sm:self-auto">
           {roleFilters.map((tab) => (
             <button
               key={tab.id}
@@ -139,6 +180,7 @@ export default function AdminUsersPage() {
             </button>
           ))}
         </div>
+        </div>
       </div>
 
       {/* Users Table */}
@@ -149,6 +191,7 @@ export default function AdminUsersPage() {
               <th className="py-3.5 px-4">{tr('Foydalanuvçi', 'Пользователь', 'User')}</th>
               <th className="py-3.5 px-4">Email</th>
               <th className="py-3.5 px-4">{tr('Joriy roli', 'Текущая роль', 'Current role')}</th>
+              <th className="py-3.5 px-4">{tr('Faollik', 'Активность', 'Activity')}</th>
               <th className="py-3.5 px-4">{tr('Rol tayinlaş', 'Назначить роль', 'Assign role')}</th>
               <th className="py-3.5 px-4">{tr('Holati', 'Статус', 'Status')}</th>
             </tr>
@@ -205,6 +248,25 @@ export default function AdminUsersPage() {
                       <span>{user.role === 'creator' ? '👑' : user.role === 'admin' ? '🛡️' : '👤'}</span>
                       <span>{user.role === 'creator' ? tr('CREATOR', 'СОЗДАТЕЛЬ', 'CREATOR') : user.role === 'admin' ? tr('ADMINISTRATOR', 'АДМИНИСТРАТОР', 'ADMIN') : tr('FOYDALANUVÇI', 'ПОЛЬЗОВАТЕЛЬ', 'USER')}</span>
                     </span>
+                  </td>
+
+                  {/* Activity */}
+                  <td className="py-3.5 px-4">
+                    {(() => {
+                      const act = activityMap.get(user.id);
+                      if (!act) return <span className="text-[11px] text-slate-500">—</span>;
+                      return (
+                        <div className="text-[11px] leading-4 text-slate-300">
+                          <span className="font-mono text-emerald-400">{act.completed_lessons}</span> {tr('dars', 'ур.', 'lessons')} ·{' '}
+                          <span className="font-mono text-cyan-400">{act.active_days_count}</span> {tr('kun', 'дн.', 'days')}
+                          {act.quiz_count > 0 && (
+                            <p className="text-[10px] text-slate-400">
+                              {act.quiz_count} quiz · {act.avg_quiz_percentage}% avg
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </td>
 
                   {/* Role Assignment Dropdown */}

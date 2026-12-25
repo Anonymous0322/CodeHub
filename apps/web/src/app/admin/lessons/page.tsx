@@ -7,6 +7,7 @@ import { LessonContent } from '@/components/lesson/LessonContent';
 import { useAuthStore } from '@/store/authStore';
 import { useNotificationStore } from '@/store/notificationStore';
 import { toModernUzbek } from '@/lib/utils';
+import { downloadJsonFile } from '@/lib/admin/jsonSchema';
 
 const labels = {
   en: { heading: 'Lessons and Modules', intro: 'Manage interactive lessons and practical modules for each course', add: 'Add lesson', choose: 'Choose a course:', lessons: 'lessons', edit: 'Edit', remove: 'Delete', none: 'No lessons in this course yet.', first: 'Add the first lesson', missingCourse: 'No course selected.', courseLessons: 'lessons', total: 'Total:', cancel: 'Cancel', save: 'Save', course: 'Course', title: 'Lesson title', description: 'Short description', theory: 'Lesson text', required: 'Lesson title is required', addTitle: 'Add lesson', editTitle: 'Edit lesson', help: 'Add the lesson content in Uzbek, then provide starter code for the playground.', editorLanguage: 'Playground language', starterCode: 'Starter code', uzbek: 'Uzbek', quiz: 'Test questions', addQuestion: 'Add question', question: 'Question', answer: 'Answer', correctAnswer: 'Correct answer', removeQuestion: 'Remove', incompleteQuestion: 'Add at least one test question and complete all four answer options.', questionLimit: 'Maximum 10 questions per test.', exercise: 'Coding exercise', instructions: 'Exercise instructions', addCheck: 'Add check', checkLabel: 'Requirement', selector: 'CSS selector', checkType: 'Check type', expected: 'Expected value', property: 'CSS property', removeCheck: 'Remove check', invalidExercise: 'Complete the instructions and every check field.', preview: 'Lesson text preview', up: 'Move up', down: 'Move down', quizExplanation: 'Answer explanation (shown after submission)' },
@@ -53,6 +54,10 @@ export default function AdminLessonsPage() {
   const [translations, setTranslations] = useState<LevelItem['translations']>({});
   const [editorLanguage, setEditorLanguage] = useState<NonNullable<LevelItem['editorLanguage']>>('html');
   const [starterCode, setStarterCode] = useState('');
+  const [lessonDifficulty, setLessonDifficulty] = useState<'beginner' | 'intermediate' | 'advanced'>('beginner');
+  const [videoUrl, setVideoUrl] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [isDraft, setIsDraft] = useState(false);
   const [quiz, setQuiz] = useState<QuizQuestion[]>([]);
   const [exerciseInstructions, setExerciseInstructions] = useState('');
   const [exerciseChecks, setExerciseChecks] = useState<ExerciseCheck[]>([]);
@@ -73,6 +78,10 @@ export default function AdminLessonsPage() {
     setTranslations({});
     setEditorLanguage(getEditorLanguage(currentCourse?.languageCode || 'html'));
     setStarterCode('');
+    setLessonDifficulty(currentCourse?.difficulty || 'beginner');
+    setVideoUrl('');
+    setImageUrl('');
+    setIsDraft(false);
     setQuiz([]);
     setExerciseInstructions('');
     setExerciseChecks([]);
@@ -88,6 +97,10 @@ export default function AdminLessonsPage() {
     setTranslations(lvl.translations || {});
     setEditorLanguage(lvl.editorLanguage || getEditorLanguage(currentCourse?.languageCode || 'html'));
     setStarterCode(lvl.starterCode || '');
+    setLessonDifficulty(lvl.difficulty || currentCourse?.difficulty || 'beginner');
+    setVideoUrl(lvl.videoUrl || '');
+    setImageUrl(lvl.imageUrl || '');
+    setIsDraft(Boolean(lvl.isDraft));
     setQuiz((lvl.quiz || []).map(question => ({
       ...question,
       id: question.id || crypto.randomUUID(),
@@ -203,9 +216,13 @@ export default function AdminLessonsPage() {
         theory: kind === 'lesson' ? theory : '',
         editorLanguage: kind === 'lesson' ? editorLanguage : undefined,
         starterCode: kind === 'lesson' ? starterCode : undefined,
+        difficulty: kind === 'lesson' ? lessonDifficulty : undefined,
+        videoUrl: kind === 'lesson' ? (videoUrl.trim() || undefined) : undefined,
+        imageUrl: kind === 'lesson' ? (imageUrl.trim() || undefined) : undefined,
+        isDraft,
         quiz: kind === 'test' ? quiz : undefined,
         exercise: kind === 'lesson' ? exercise : null,
-        translations: undefined,
+        translations: Object.keys(translations || {}).length > 0 ? translations : editingLevel.translations,
       });
       setNotice({ text: res.message, type: res.success ? 'success' : 'error' });
       saveSucceeded = res.success;
@@ -217,6 +234,10 @@ export default function AdminLessonsPage() {
         theory: kind === 'lesson' ? theory : '',
         editorLanguage: kind === 'lesson' ? editorLanguage : undefined,
         starterCode: kind === 'lesson' ? starterCode : undefined,
+        difficulty: kind === 'lesson' ? lessonDifficulty : undefined,
+        videoUrl: kind === 'lesson' ? (videoUrl.trim() || undefined) : undefined,
+        imageUrl: kind === 'lesson' ? (imageUrl.trim() || undefined) : undefined,
+        isDraft,
         quiz: kind === 'test' ? quiz : undefined,
         exercise: kind === 'lesson' ? exercise : null,
         levelIndex: currentCourse.levels?.length || 0,
@@ -385,6 +406,13 @@ export default function AdminLessonsPage() {
                     className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-medium border border-white/10 transition-colors"
                   >
                     ✏️ {text.edit}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => downloadJsonFile(`lesson-${level.slug || level.id}.json`, level)}
+                    className="rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-2.5 py-1.5 text-xs font-medium text-cyan-300 transition-colors hover:bg-cyan-500/20"
+                  >
+                    JSON
                   </button>
                   <button
                     type="button"
@@ -606,6 +634,59 @@ export default function AdminLessonsPage() {
               </details>}
 
               {kind === 'lesson' && <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="lesson-difficulty" className="mb-1 block font-medium text-slate-300">{tr('Qiyinlik darajasi', 'Сложность', 'Difficulty')}</label>
+                  <select
+                    id="lesson-difficulty"
+                    value={lessonDifficulty}
+                    onChange={event => setLessonDifficulty(event.target.value as 'beginner' | 'intermediate' | 'advanced')}
+                    className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white focus:border-neon-cyan focus:outline-none"
+                  >
+                    <option value="beginner">{tr('Boşlanğiç', 'Начальный', 'Beginner')}</option>
+                    <option value="intermediate">{tr('Örta', 'Средний', 'Intermediate')}</option>
+                    <option value="advanced">{tr('Yuqori', 'Продвинутый', 'Advanced')}</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="lesson-status" className="mb-1 block font-medium text-slate-300">{tr('Holati', 'Статус', 'Status')}</label>
+                  <select
+                    id="lesson-status"
+                    value={isDraft ? 'draft' : 'published'}
+                    onChange={event => setIsDraft(event.target.value === 'draft')}
+                    className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white focus:border-neon-cyan focus:outline-none"
+                  >
+                    <option value="published">{tr('Chop etilgan', 'Опубликован', 'Published')}</option>
+                    <option value="draft">{tr('Qoralama', 'Черновик', 'Draft')}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="lesson-video-url" className="mb-1 block font-medium text-slate-300">{tr('Video URL (ixtiyoriy)', 'URL видео (необязательно)', 'Video URL (optional)')}</label>
+                  <input
+                    id="lesson-video-url"
+                    type="url"
+                    placeholder="https://youtube.com/..."
+                    value={videoUrl}
+                    onChange={event => setVideoUrl(event.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white placeholder-slate-600 focus:border-neon-cyan focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="lesson-image-url" className="mb-1 block font-medium text-slate-300">{tr('Rasm URL (ixtiyoriy)', 'URL изображения (необязательно)', 'Image URL (optional)')}</label>
+                  <input
+                    id="lesson-image-url"
+                    type="url"
+                    placeholder="https://..."
+                    value={imageUrl}
+                    onChange={event => setImageUrl(event.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white placeholder-slate-600 focus:border-neon-cyan focus:outline-none"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label htmlFor="lesson-editor-language" className="mb-1 block font-medium text-slate-300">{text.editorLanguage}</label>
                 <select

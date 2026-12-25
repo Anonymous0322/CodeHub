@@ -1,0 +1,368 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { useI18n } from '@/components/providers';
+import { useCourseStore } from '@/store/courseStore';
+import { getSupabase } from '@/lib/supabase';
+import { IconSparkles, IconTranslations } from '@/lib/admin/icons';
+
+type Locale = 'uz' | 'ru' | 'en';
+
+export default function AdminTranslationsPage() {
+  const { tr, formatText } = useI18n();
+  const { courses, updateCourse, updateLevel } = useCourseStore();
+
+  const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [selectedItemId, setSelectedItemId] = useState<'course' | string>('course');
+  const [sourceLang, setSourceLang] = useState<Locale>('uz');
+  const [targetLang, setTargetLang] = useState<Locale>('en');
+
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftDescription, setDraftDescription] = useState('');
+  const [draftTheory, setDraftTheory] = useState('');
+  const [translating, setTranslating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  const selectedCourse = useMemo(
+    () => courses.find(c => c.id === selectedCourseId) || courses[0] || null,
+    [courses, selectedCourseId],
+  );
+
+  const selectedLevel = useMemo(() => {
+    if (!selectedCourse || selectedItemId === 'course') return null;
+    return selectedCourse.levels.find(l => l.id === selectedItemId) || null;
+  }, [selectedCourse, selectedItemId]);
+
+  const sourceValues = useMemo(() => {
+    if (!selectedCourse) return { title: '', description: '', theory: '' };
+    if (selectedItemId === 'course' || !selectedLevel) {
+      return {
+        title: selectedCourse.translations?.[sourceLang]?.title || selectedCourse.title || '',
+        description: selectedCourse.translations?.[sourceLang]?.description || selectedCourse.description || '',
+        theory: '',
+      };
+    }
+    return {
+      title: selectedLevel.translations?.[sourceLang]?.title || selectedLevel.title || '',
+      description: selectedLevel.translations?.[sourceLang]?.description || selectedLevel.description || '',
+      theory: selectedLevel.translations?.[sourceLang]?.theory || selectedLevel.theory || '',
+    };
+  }, [selectedCourse, selectedItemId, selectedLevel, sourceLang]);
+
+  const loadTargetFields = (courseId: string, itemId: string, locale: Locale) => {
+    const course = courses.find(c => c.id === courseId);
+    if (!course) return;
+    if (itemId === 'course') {
+      setDraftTitle(course.translations?.[locale]?.title || '');
+      setDraftDescription(course.translations?.[locale]?.description || '');
+      setDraftTheory('');
+      return;
+    }
+    const level = course.levels.find(l => l.id === itemId);
+    setDraftTitle(level?.translations?.[locale]?.title || '');
+    setDraftDescription(level?.translations?.[locale]?.description || '');
+    setDraftTheory(level?.translations?.[locale]?.theory || '');
+  };
+
+  const handleSelectCourse = (courseId: string) => {
+    setSelectedCourseId(courseId);
+    setSelectedItemId('course');
+    loadTargetFields(courseId, 'course', targetLang);
+  };
+
+  const handleSelectItem = (itemId: string) => {
+    setSelectedItemId(itemId);
+    if (selectedCourse) loadTargetFields(selectedCourse.id, itemId, targetLang);
+  };
+
+  const handleSelectTargetLang = (locale: Locale) => {
+    setTargetLang(locale);
+    if (selectedCourse) loadTargetFields(selectedCourse.id, selectedItemId, locale);
+  };
+
+  const missingStats = useMemo(() => {
+    let total = 0;
+    let missingRu = 0;
+    let missingEn = 0;
+    let missingUz = 0;
+    for (const c of courses) {
+      total += 1;
+      if (!c.translations?.uz?.title) missingUz += 1;
+      if (!c.translations?.ru?.title) missingRu += 1;
+      if (!c.translations?.en?.title) missingEn += 1;
+      for (const l of c.levels) {
+        total += 1;
+        if (!l.translations?.uz?.title) missingUz += 1;
+        if (!l.translations?.ru?.title) missingRu += 1;
+        if (!l.translations?.en?.title) missingEn += 1;
+      }
+    }
+    return { total, missingUz, missingRu, missingEn };
+  }, [courses]);
+
+  const handleAiTranslate = async () => {
+    if (sourceLang === targetLang) {
+      setNotice({ text: tr('Manba va maqsad tillari har xil bo‘lishi kerak.', 'Выберите разные языки.', 'Source and target languages must differ.'), type: 'error' });
+      return;
+    }
+    setTranslating(true);
+    setNotice(null);
+    try {
+      const { data: sessionData } = await getSupabase().auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) throw new Error(tr('Qayta tizimga kiring.', 'Войдите снова.', 'Please sign in again.'));
+
+      const fields: Record<string, string> = {
+        title: sourceValues.title,
+        description: sourceValues.description,
+      };
+      if (selectedItemId !== 'course' && sourceValues.theory) {
+        fields.theory = sourceValues.theory;
+      }
+
+      const response = await fetch('/api/admin/ai/translate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          sourceLanguage: sourceLang,
+          targetLanguage: targetLang,
+          fields,
+        }),
+      });
+      const result = await response.json() as {
+        translated?: { title?: string; description?: string; theory?: string };
+        error?: string;
+      };
+      if (!response.ok || !result.translated) {
+        throw new Error(result.error || tr('AI tarjima qila olmadi.', 'Ошибка AI перевода.', 'AI translation failed.'));
+      }
+      if (result.translated.title) setDraftTitle(result.translated.title);
+      if (result.translated.description) setDraftDescription(result.translated.description);
+      if (result.translated.theory) setDraftTheory(result.translated.theory);
+      setNotice({
+        text: tr('AI tarjima tayyor! Saqlashdan oldin tekshirib chiqing.', 'Перевод готов! Проверьте перед сохранением.', 'AI translation generated! Review and edit before saving.'),
+        type: 'success',
+      });
+    } catch (err) {
+      setNotice({ text: err instanceof Error ? err.message : 'Translation failed.', type: 'error' });
+    } finally {
+      setTranslating(false);
+    }
+  };
+
+  const handleSaveTranslation = async () => {
+    if (!selectedCourse) return;
+    setSaving(true);
+    setNotice(null);
+    try {
+      if (selectedItemId === 'course') {
+        const nextTranslations = {
+          ...(selectedCourse.translations || {}),
+          [targetLang]: {
+            ...(selectedCourse.translations?.[targetLang] || {}),
+            title: draftTitle.trim(),
+            description: draftDescription.trim(),
+          },
+        };
+        const res = await updateCourse(selectedCourse.id, { translations: nextTranslations });
+        setNotice({ text: res.success ? tr('Kurs tarjimasi saqlandi.', 'Перевод курса сохранён.', 'Course translation saved.') : res.message, type: res.success ? 'success' : 'error' });
+      } else if (selectedLevel) {
+        const nextTranslations = {
+          ...(selectedLevel.translations || {}),
+          [targetLang]: {
+            ...(selectedLevel.translations?.[targetLang] || {}),
+            title: draftTitle.trim(),
+            description: draftDescription.trim(),
+            ...(selectedLevel.kind !== 'test' ? { theory: draftTheory } : {}),
+          },
+        };
+        const res = await updateLevel(selectedCourse.id, selectedLevel.id, { translations: nextTranslations });
+        setNotice({ text: res.success ? tr('Dars tarjimasi saqlandi.', 'Перевод урока сохранён.', 'Lesson translation saved.') : res.message, type: res.success ? 'success' : 'error' });
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6">
+      <div className="border-b border-white/10 pb-5">
+        <h1 className="flex items-center gap-2.5 font-[Space_Grotesk] text-2xl font-bold text-white sm:text-3xl">
+          <IconTranslations className="text-neon-cyan" width={26} height={26} />
+          <span>{tr('Tarjimalar boshqaruvi', 'Управление переводами', 'Translation Management')}</span>
+        </h1>
+        <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+          {tr(
+            'Kurs, dars va testlarni Özbekça, Русский va English tillarida solishtiring, tahrirlang va AI bilan tarjima qiling.',
+            'Сравнивайте, редактируйте и переводите курсы, уроки и тесты на узбекский, русский и английский.',
+            'Compare, edit, identify missing fields, and AI-translate content across Uzbek, Russian, and English.',
+          )}
+        </p>
+      </div>
+
+      {/* Missing Translation Summary */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="admin-card rounded-xl border border-white/10 bg-[#0a0f24]/80 p-4 text-xs">
+          <p className="text-slate-400">Özbekça (UZ) — {tr('yetishmayapti', 'не хватает', 'missing')}</p>
+          <p className="mt-1 text-2xl font-bold text-white">{missingStats.missingUz} <span className="text-xs font-normal text-slate-500">/ {missingStats.total}</span></p>
+        </div>
+        <div className="admin-card rounded-xl border border-white/10 bg-[#0a0f24]/80 p-4 text-xs">
+          <p className="text-slate-400">Русский (RU) — {tr('yetishmayapti', 'не хватает', 'missing')}</p>
+          <p className="mt-1 text-2xl font-bold text-white">{missingStats.missingRu} <span className="text-xs font-normal text-slate-500">/ {missingStats.total}</span></p>
+        </div>
+        <div className="admin-card rounded-xl border border-white/10 bg-[#0a0f24]/80 p-4 text-xs">
+          <p className="text-slate-400">English (EN) — {tr('yetishmayapti', 'не хватает', 'missing')}</p>
+          <p className="mt-1 text-2xl font-bold text-white">{missingStats.missingEn} <span className="text-xs font-normal text-slate-500">/ {missingStats.total}</span></p>
+        </div>
+      </div>
+
+      {notice && (
+        <div className={`rounded-xl border px-4 py-3 text-xs font-medium ${notice.type === 'success' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-rose-500/30 bg-rose-500/10 text-rose-300'}`}>
+          {notice.text}
+        </div>
+      )}
+
+      {/* Selectors */}
+      <div className="admin-card rounded-2xl border border-white/10 bg-[#0a0f24]/80 p-5 grid grid-cols-1 gap-4 md:grid-cols-4 text-xs">
+        <label className="space-y-1.5 text-slate-300">
+          <span className="font-semibold">{tr('Kurs', 'Курс', 'Course')}</span>
+          <select
+            value={selectedCourse?.id || ''}
+            onChange={e => handleSelectCourse(e.target.value)}
+            className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white"
+          >
+            {courses.map(c => (
+              <option key={c.id} value={c.id}>{formatText(c.title)}</option>
+            ))}
+          </select>
+        </label>
+
+        <label className="space-y-1.5 text-slate-300">
+          <span className="font-semibold">{tr('Kontent', 'Элемент', 'Item')}</span>
+          <select
+            value={selectedItemId}
+            onChange={e => handleSelectItem(e.target.value)}
+            className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white"
+          >
+            <option value="course">{tr('Kurs ma’lumotlari', 'Метаданные курса', 'Course title & description')}</option>
+            {(selectedCourse?.levels || []).map(l => (
+              <option key={l.id} value={l.id}>
+                [{l.kind === 'test' ? 'TEST' : 'LESSON'}] {l.title}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="space-y-1.5 text-slate-300">
+          <span className="font-semibold">{tr('Asl til', 'Исходный язык', 'Source')}</span>
+          <select
+            value={sourceLang}
+            onChange={e => setSourceLang(e.target.value as Locale)}
+            className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white uppercase"
+          >
+            <option value="uz">UZ</option>
+            <option value="ru">RU</option>
+            <option value="en">EN</option>
+          </select>
+        </label>
+
+        <label className="space-y-1.5 text-slate-300">
+          <span className="font-semibold">{tr('Tarjima tili', 'Целевой язык', 'Target')}</span>
+          <select
+            value={targetLang}
+            onChange={e => handleSelectTargetLang(e.target.value as Locale)}
+            className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white uppercase"
+          >
+            <option value="uz">UZ</option>
+            <option value="ru">RU</option>
+            <option value="en">EN</option>
+          </select>
+        </label>
+      </div>
+
+      {/* Side-by-side comparison */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 text-xs">
+        {/* Source */}
+        <div className="admin-card rounded-2xl border border-white/10 bg-[#0a0f24]/80 p-5 space-y-4">
+          <h2 className="text-sm font-bold text-white uppercase">{tr('Asl matn', 'Оригинал', 'Source')} ({sourceLang.toUpperCase()})</h2>
+          <div className="space-y-1">
+            <span className="text-slate-400">{tr('Sarlavha', 'Заголовок', 'Title')}</span>
+            <div className="rounded-xl border border-white/10 bg-[#060914] p-3 text-slate-200">{sourceValues.title || '—'}</div>
+          </div>
+          <div className="space-y-1">
+            <span className="text-slate-400">{tr('Tavsif', 'Описание', 'Description')}</span>
+            <div className="rounded-xl border border-white/10 bg-[#060914] p-3 text-slate-200 whitespace-pre-wrap min-h-[72px]">{sourceValues.description || '—'}</div>
+          </div>
+          {selectedItemId !== 'course' && selectedLevel?.kind !== 'test' && (
+            <div className="space-y-1">
+              <span className="text-slate-400">{tr('Nazariya (Markdown)', 'Теория (Markdown)', 'Theory (Markdown)')}</span>
+              <div className="rounded-xl border border-white/10 bg-[#060914] p-3 font-mono text-[11px] text-slate-300 whitespace-pre-wrap max-h-80 overflow-y-auto">
+                {sourceValues.theory || '—'}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Target */}
+        <div className="admin-card rounded-2xl border border-neon-cyan/25 bg-[#0a0f24]/80 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-white uppercase">{tr('Tarjima', 'Перевод', 'Translation')} ({targetLang.toUpperCase()})</h2>
+            <button
+              type="button"
+              disabled={translating}
+              onClick={() => void handleAiTranslate()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-400/30 bg-violet-500/15 px-3 py-1.5 text-xs font-semibold text-violet-200 hover:bg-violet-500/25 disabled:opacity-50"
+            >
+              <IconSparkles width={13} height={13} />
+              <span>{translating ? tr('Tarjima qilinmoqda...', 'Перевод...', 'Translating...') : tr('AI bilan tarjima qilish', 'Перевести с AI', 'Translate with AI')}</span>
+            </button>
+          </div>
+
+          <label className="block space-y-1">
+            <span className="text-slate-400">{tr('Sarlavha', 'Заголовок', 'Title')}</span>
+            <input
+              value={draftTitle}
+              onChange={e => setDraftTitle(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 text-white focus:border-neon-cyan focus:outline-none"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-slate-400">{tr('Tavsif', 'Описание', 'Description')}</span>
+            <textarea
+              rows={3}
+              value={draftDescription}
+              onChange={e => setDraftDescription(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 text-white focus:border-neon-cyan focus:outline-none"
+            />
+          </label>
+          {selectedItemId !== 'course' && selectedLevel?.kind !== 'test' && (
+            <label className="block space-y-1">
+              <span className="text-slate-400">{tr('Nazariya (Markdown)', 'Теория (Markdown)', 'Theory (Markdown)')}</span>
+              <textarea
+                rows={10}
+                value={draftTheory}
+                onChange={e => setDraftTheory(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 font-mono text-[11px] text-slate-200 focus:border-neon-cyan focus:outline-none"
+              />
+            </label>
+          )}
+
+          <div className="flex justify-end pt-2 border-t border-white/10">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSaveTranslation()}
+              className="rounded-xl bg-gradient-to-r from-neon-blue to-neon-purple px-5 py-2.5 text-xs font-bold text-white shadow-md disabled:opacity-50"
+            >
+              {saving ? tr('Saqlanmoqda...', 'Сохранение...', 'Saving...') : tr('Tarjimani saqlash', 'Сохранить перевод', 'Save translation')}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
