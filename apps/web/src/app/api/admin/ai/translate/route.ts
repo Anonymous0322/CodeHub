@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdministrator } from '@/lib/server/adminAuth';
 import { AiProvider, generateAdminAiJson, parseStrictJsonObject } from '@/lib/server/aiContent';
+import { normalizeEscapedText } from '@/lib/utils';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -69,10 +70,15 @@ Return ONLY a valid JSON object.`;
       return NextResponse.json({ error: jsonResult.error }, { status: 502 });
     }
 
+    const rawTranslated = jsonResult.value as Record<string, unknown>;
+    const normalizedTranslated = Object.fromEntries(
+      Object.entries(rawTranslated).map(([k, v]) => [k, typeof v === 'string' ? normalizeEscapedText(v) : v]),
+    );
+
     return NextResponse.json({
       provider: result.data.provider,
       model: result.data.model,
-      translated: jsonResult.value,
+      translated: normalizedTranslated,
     });
   } catch (error) {
     console.error('AI translation failed.', error);

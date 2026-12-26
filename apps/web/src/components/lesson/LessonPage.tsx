@@ -11,6 +11,7 @@ import { LessonQuiz } from '@/components/lesson/LessonQuiz';
 import { LessonContent } from '@/components/lesson/LessonContent';
 import { LessonTools } from '@/components/lesson/LessonTools';
 import { trackAnalyticsEvent } from '@/lib/analytics';
+import { normalizeEscapedText } from '@/lib/utils';
 
 interface LessonPageProps {
   lesson: Lesson;
@@ -37,13 +38,23 @@ export function LessonPage({ lesson, course, previousLessonHref, nextLessonHref,
   const completeLesson = useLearningProgressStore(state => state.completeLesson);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [exercisePassed, setExercisePassed] = useState(false);
   const lessonId = `${course.id}:${lesson.id}`;
   const quizResult = useLearningProgressStore(state => state.quizResults[lessonId]);
   const isTest = lesson.kind === 'test';
+  const requiresExerciseCheck = !isTest && Boolean(lesson.exercise && lesson.exercise.checks.length > 0);
 
   const handleComplete = async () => {
     if (isCompleted || saving) return;
     if (isTest && !quizResult) { setError(text.submitTest); return; }
+    if (requiresExerciseCheck && !exercisePassed) {
+      setError(tr(
+        'Darsni yakunlashdan oldin "Bajardim — tekşiriş" tugmasini bosib, barcha vazifalarni to‘g‘ri bajaring.',
+        'Перед завершением урока нажмите «Проверить задание» и выполните все проверки без ошибок.',
+        'Please click "Check exercise" and pass all exercise checks before completing this lesson.',
+      ));
+      return;
+    }
     if (!user) { setError(text.signIn); return; }
     setSaving(true);
     setError('');
@@ -67,7 +78,17 @@ export function LessonPage({ lesson, course, previousLessonHref, nextLessonHref,
       {!isTest && <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.035] p-5 sm:p-6">
         <LessonContent content={lesson.theory || lesson.description || text.description} />
       </div>}
-      {!isTest && <LessonPlayground editorLanguage={lesson.editorLanguage} starterCode={lesson.starterCode} exercise={lesson.exercise || undefined} />}
+      {!isTest && (
+        <LessonPlayground
+          editorLanguage={lesson.editorLanguage}
+          starterCode={normalizeEscapedText(lesson.starterCode)}
+          exercise={lesson.exercise || undefined}
+          onExerciseResult={result => {
+            setExercisePassed(result.completed);
+            if (result.completed) setError('');
+          }}
+        />
+      )}
       {isTest && lesson.quiz && <LessonQuiz lessonId={lessonId} questions={lesson.quiz} />}
       {!isTest && <LessonTools courseId={course.id} lessonId={lesson.id} courseSlug={course.slug} lessonSlug={lesson.slug} lessonTitle={lesson.title || ''} />}
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdministrator } from '@/lib/server/adminAuth';
 import { AiProvider, generateAdminAiJson, parseStrictJsonObject } from '@/lib/server/aiContent';
 import { generatedLessonSchema } from '@/lib/admin/generatedLessonSchema';
+import { normalizeEscapedText } from '@/lib/utils';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -122,10 +123,43 @@ Return a single JSON object with these EXACT keys:
       );
     }
 
+    const data = validated.data;
+    const normalizedLesson = {
+      ...data,
+      title: normalizeEscapedText(data.title),
+      shortDescription: normalizeEscapedText(data.shortDescription),
+      learningObjectives: data.learningObjectives.map(normalizeEscapedText),
+      theory: normalizeEscapedText(data.theory),
+      importantConcepts: data.importantConcepts.map(c => ({
+        term: normalizeEscapedText(c.term),
+        definition: normalizeEscapedText(c.definition),
+      })),
+      codeExamples: data.codeExamples.map(ex => ({
+        title: normalizeEscapedText(ex.title),
+        code: normalizeEscapedText(ex.code),
+        explanation: normalizeEscapedText(ex.explanation),
+      })),
+      practicalExercises: data.practicalExercises.map(ex => ({
+        title: normalizeEscapedText(ex.title),
+        instructions: normalizeEscapedText(ex.instructions),
+        hint: normalizeEscapedText(ex.hint || ''),
+      })),
+      starterCode: normalizeEscapedText(data.starterCode),
+      expectedOutput: normalizeEscapedText(data.expectedOutput),
+      commonMistakes: data.commonMistakes.map(normalizeEscapedText),
+      summary: normalizeEscapedText(data.summary),
+      quiz: data.quiz.map(q => ({
+        ...q,
+        question: normalizeEscapedText(q.question),
+        options: q.options.map(normalizeEscapedText) as [string, string, string, string],
+        explanation: normalizeEscapedText(q.explanation),
+      })),
+    };
+
     return NextResponse.json({
       provider: aiResult.data.provider,
       model: aiResult.data.model,
-      lesson: validated.data,
+      lesson: normalizedLesson,
     });
   } catch (error) {
     console.error('AI lesson generation failed.', error);

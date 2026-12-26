@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizeEscapedText } from '@/lib/utils';
 
 export const generatedCodeExampleSchema = z.object({
   title: z.string().min(1).max(200),
@@ -68,43 +69,85 @@ export function isFreeOpenRouterModel(model: string): boolean {
   return normalized === 'openrouter/free' || normalized.endsWith(':free');
 }
 
-export function formatLessonMarkdown(lesson: GeneratedLesson, programmingLanguage: string): string {
+const MARKDOWN_LABELS = {
+  en: {
+    objectives: 'Learning Objectives',
+    theory: 'Theory',
+    concepts: 'Important Concepts',
+    examples: 'Code Examples',
+    exercises: 'Practical Exercises',
+    hint: 'Hint',
+    output: 'Expected Output',
+    mistakes: 'Common Mistakes',
+    summary: 'Summary',
+  },
+  ru: {
+    objectives: 'Цели обучения',
+    theory: 'Теория',
+    concepts: 'Важные понятия',
+    examples: 'Примеры кода',
+    exercises: 'Практические задания',
+    hint: 'Подсказка',
+    output: 'Ожидаемый вывод',
+    mistakes: 'Частые ошибки',
+    summary: 'Итог',
+  },
+  uz: {
+    objectives: 'Öquv maqsadlari',
+    theory: 'Nazariya',
+    concepts: 'Muhim tuşunçalar',
+    examples: 'Kod misollari',
+    exercises: 'Amaliy maşqlar',
+    hint: 'Maslahat',
+    output: 'Kutilgan natija',
+    mistakes: 'Köp uçraydigan xatolar',
+    summary: 'Xulosa',
+  },
+} as const;
+
+export function formatLessonMarkdown(
+  lesson: GeneratedLesson,
+  programmingLanguage: string,
+  contentLanguage: 'uz' | 'ru' | 'en' = 'uz',
+): string {
+  const labels = MARKDOWN_LABELS[contentLanguage] || MARKDOWN_LABELS.en;
   const langTag = programmingLanguage.toLowerCase();
+  const clean = (value: string) => normalizeEscapedText(value);
   const sections: string[] = [
-    `# ${lesson.title}`,
-    lesson.shortDescription,
+    `# ${clean(lesson.title)}`,
+    clean(lesson.shortDescription),
     '',
-    '## Learning Objectives',
-    ...lesson.learningObjectives.map(item => `- ${item}`),
+    `## ${labels.objectives}`,
+    ...lesson.learningObjectives.map(item => `- ${clean(item)}`),
     '',
-    '## Theory',
-    lesson.theory,
+    `## ${labels.theory}`,
+    clean(lesson.theory),
     '',
-    '## Important Concepts',
-    ...lesson.importantConcepts.map(c => `- **${c.term}**: ${c.definition}`),
+    `## ${labels.concepts}`,
+    ...lesson.importantConcepts.map(c => `- **${clean(c.term)}**: ${clean(c.definition)}`),
     '',
-    '## Code Examples',
+    `## ${labels.examples}`,
     ...lesson.codeExamples.flatMap(ex => [
-      `### ${ex.title}`,
-      `\`\`\`${langTag}\n${ex.code}\n\`\`\``,
-      ex.explanation,
+      `### ${clean(ex.title)}`,
+      `\`\`\`${langTag}\n${clean(ex.code)}\n\`\`\``,
+      clean(ex.explanation),
       '',
     ]),
-    '## Practical Exercises',
+    `## ${labels.exercises}`,
     ...lesson.practicalExercises.flatMap((ex, i) => [
-      `### ${i + 1}. ${ex.title}`,
-      ex.instructions,
-      ex.hint ? `> Hint: ${ex.hint}` : '',
+      `### ${i + 1}. ${clean(ex.title)}`,
+      clean(ex.instructions),
+      ex.hint ? `> ${labels.hint}: ${clean(ex.hint)}` : '',
       '',
     ]),
-    '## Expected Output',
-    `\`\`\`\n${lesson.expectedOutput}\n\`\`\``,
+    `## ${labels.output}`,
+    `\`\`\`\n${clean(lesson.expectedOutput)}\n\`\`\``,
     '',
-    '## Common Mistakes',
-    ...lesson.commonMistakes.map(m => `- ${m}`),
+    `## ${labels.mistakes}`,
+    ...lesson.commonMistakes.map(m => `- ${clean(m)}`),
     '',
-    '## Summary',
-    lesson.summary,
+    `## ${labels.summary}`,
+    clean(lesson.summary),
   ];
   return sections.filter(line => line !== undefined).join('\n').trim();
 }

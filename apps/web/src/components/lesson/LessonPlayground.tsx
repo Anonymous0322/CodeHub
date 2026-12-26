@@ -1,11 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/components/providers';
 import { LessonExercise } from '@/store/courseStore';
-import { CodeCoach } from '@/components/lesson/CodeCoach';
 
 type PlaygroundLanguage = 'html' | 'css' | 'javascript';
+
+interface CompletionItem {
+  label: string;
+  insertText?: string;
+  detail: string;
+}
 
 interface LessonPlaygroundProps {
   editorLanguage?: PlaygroundLanguage;
@@ -17,63 +22,186 @@ interface LessonPlaygroundProps {
 const starters: Record<PlaygroundLanguage, string> = {
   html: '<h1>Salom, dunyo!</h1>\n<p>Bu mening birinchi HTML sahifam.</p>',
   css: 'h1 {\n  color: #06b6d4;\n}\n\np {\n  font-size: 18px;\n}',
-  javascript: 'const message = "Salom, JavaScript!";\ndocument.querySelector("#output").textContent = message;',
+  javascript: 'const message = "Salom, JavaScript!";\nconsole.log(message);\ndocument.querySelector("#output").textContent = message;',
 };
 
-const htmlCompletions = [
-  { label: 'html', detail: 'HTML hujjat shabloni' },
-  { label: 'head', detail: 'Sahifa sozlamalari' },
-  { label: 'body', detail: 'Sahifa tarkibi' },
-  { label: 'header', detail: 'Sahifa sarlavhasi' },
-  { label: 'h1', detail: 'Katta sarlavha' },
-  { label: 'h2', detail: 'Sarlavha' },
-  { label: 'p', detail: 'Matn paragrafi' },
-  { label: 'div', detail: 'Blok konteyner' },
-  { label: 'section', detail: 'Sahifa bo‘limi' },
-  { label: 'button', detail: 'Tugma' },
-  { label: 'a', detail: 'Havola' },
-  { label: 'img', detail: 'Rasm' },
-  { label: 'ul', detail: 'Tartibsiz ro‘yxat' },
-  { label: 'li', detail: 'Ro‘yxat elementi' },
-];
+const FILE_NAMES: Record<PlaygroundLanguage, string> = {
+  html: 'index.html',
+  css: 'styles.css',
+  javascript: 'script.js',
+};
+
+const COMPLETIONS: Record<PlaygroundLanguage, CompletionItem[]> = {
+  html: [
+    { label: 'html', insertText: '<!DOCTYPE html>\n<html lang="uz">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>Sahifa</title>\n</head>\n<body>\n  \n</body>\n</html>', detail: 'HTML5 shablon' },
+    { label: 'head', insertText: '<head>\n  \n</head>', detail: 'Hujjat boshi' },
+    { label: 'body', insertText: '<body>\n  \n</body>', detail: 'Sahifa tanasi' },
+    { label: 'header', insertText: '<header></header>', detail: 'Sarlavha qismi' },
+    { label: 'nav', insertText: '<nav></nav>', detail: 'Navigatsiya' },
+    { label: 'main', insertText: '<main></main>', detail: 'Asosiy kontent' },
+    { label: 'footer', insertText: '<footer></footer>', detail: 'Pastki qism' },
+    { label: 'section', insertText: '<section></section>', detail: 'Bo‘lim' },
+    { label: 'div', insertText: '<div></div>', detail: 'Blok konteyner' },
+    { label: 'span', insertText: '<span></span>', detail: 'Inline konteyner' },
+    { label: 'h1', insertText: '<h1></h1>', detail: 'Asosiy sarlavha' },
+    { label: 'h2', insertText: '<h2></h2>', detail: 'Sarlavha 2' },
+    { label: 'h3', insertText: '<h3></h3>', detail: 'Sarlavha 3' },
+    { label: 'p', insertText: '<p></p>', detail: 'Paragraf' },
+    { label: 'a', insertText: '<a href="#"></a>', detail: 'Havola' },
+    { label: 'img', insertText: '<img src="" alt="" />', detail: 'Rasm' },
+    { label: 'button', insertText: '<button></button>', detail: 'Tugma' },
+    { label: 'input', insertText: '<input type="text" placeholder="" />', detail: 'Kiritish maydoni' },
+    { label: 'ul', insertText: '<ul>\n  <li></li>\n</ul>', detail: 'Ro‘yxat' },
+    { label: 'li', insertText: '<li></li>', detail: 'Ro‘yxat elementi' },
+    { label: 'class', insertText: 'class=""', detail: 'CSS sinf' },
+    { label: 'id', insertText: 'id=""', detail: 'Unikal ID' },
+  ],
+  css: [
+    { label: 'color', insertText: 'color: ;', detail: 'Matn rangi' },
+    { label: 'background', insertText: 'background: ;', detail: 'Fon' },
+    { label: 'background-color', insertText: 'background-color: ;', detail: 'Fon rangi' },
+    { label: 'font-size', insertText: 'font-size: 16px;', detail: 'Shrift o‘lchami' },
+    { label: 'font-weight', insertText: 'font-weight: 600;', detail: 'Shrift qalinligi' },
+    { label: 'font-family', insertText: 'font-family: sans-serif;', detail: 'Shrift turi' },
+    { label: 'display', insertText: 'display: flex;', detail: 'Ko‘rsatish turi' },
+    { label: 'flex-direction', insertText: 'flex-direction: row;', detail: 'Flex yo‘nalishi' },
+    { label: 'justify-content', insertText: 'justify-content: center;', detail: 'Gorizontal joylashuv' },
+    { label: 'align-items', insertText: 'align-items: center;', detail: 'Vertikal joylashuv' },
+    { label: 'gap', insertText: 'gap: 12px;', detail: 'Oraliq' },
+    { label: 'padding', insertText: 'padding: 16px;', detail: 'Ichki bo‘shliq' },
+    { label: 'margin', insertText: 'margin: 0 auto;', detail: 'Tashqi bo‘shliq' },
+    { label: 'border', insertText: 'border: 1px solid #cbd5e1;', detail: 'Chegara' },
+    { label: 'border-radius', insertText: 'border-radius: 8px;', detail: 'Burchak yumaloqligi' },
+    { label: 'width', insertText: 'width: 100%;', detail: 'Kenglik' },
+    { label: 'height', insertText: 'height: auto;', detail: 'Balandlik' },
+    { label: 'text-align', insertText: 'text-align: center;', detail: 'Matn tekislash' },
+    { label: 'box-shadow', insertText: 'box-shadow: 0 4px 12px rgba(0,0,0,0.1);', detail: 'Soya' },
+  ],
+  javascript: [
+    { label: 'console.log', insertText: 'console.log()', detail: 'Konsolga chiqarish' },
+    { label: 'const', insertText: 'const ', detail: 'O‘zgarmas o‘zgaruvchi' },
+    { label: 'let', insertText: 'let ', detail: 'O‘zgaruvchi' },
+    { label: 'function', insertText: 'function name() {\n  \n}', detail: 'Funksiya' },
+    { label: 'return', insertText: 'return ', detail: 'Qiymat qaytarish' },
+    { label: 'if', insertText: 'if (condition) {\n  \n}', detail: 'Shart operatori' },
+    { label: 'for', insertText: 'for (let i = 0; i < 10; i++) {\n  \n}', detail: 'Takrorlanish' },
+    { label: 'map', insertText: '.map(item => item)', detail: 'Massivni aylantirish' },
+    { label: 'filter', insertText: '.filter(item => true)', detail: 'Massivni filtrlash' },
+    { label: 'reduce', insertText: '.reduce((acc, cur) => acc + cur, 0)', detail: 'Yig‘ish' },
+    { label: 'forEach', insertText: '.forEach(item => {\n  \n})', detail: 'Har bir element' },
+    { label: 'document.querySelector', insertText: 'document.querySelector("#output")', detail: 'Elementni tanlash' },
+    { label: 'addEventListener', insertText: 'addEventListener("click", () => {\n  \n})', detail: 'Hodisa tinglash' },
+    { label: 'textContent', insertText: 'textContent = ', detail: 'Matnni o‘zgartirish' },
+  ],
+};
 
 const labels = {
-  en: { title: 'Try it yourself', run: 'Run code', check: 'Check exercise', language: 'Language', html: 'HTML', css: 'CSS', javascript: 'JavaScript', editor: 'Code editor', preview: 'Preview', empty: 'Run your code to see the result here.', suggestions: 'Suggestions', accept: 'Tab to complete', exercise: 'Coding exercise', passed: 'Passed', failed: 'Not passed' },
-  ru: { title: 'Попробуйте сами', run: 'Запустить код', check: 'Проверить задание', language: 'Язык', html: 'HTML', css: 'CSS', javascript: 'JavaScript', editor: 'Редактор кода', preview: 'Результат', empty: 'Запустите код, чтобы увидеть результат.', suggestions: 'Подсказки', accept: 'Tab — принять', exercise: 'Практическое задание', passed: 'Выполнено', failed: 'Не выполнено' },
-  uz: { title: 'Özingiz sinab köring', run: 'Kodni işga tuşiriş', check: 'Vazifani tekşiriş', language: 'Til', html: 'HTML', css: 'CSS', javascript: 'JavaScript', editor: 'Kod muharriri', preview: 'Natija', empty: 'Natijani köriş uçun kodni işga tuşiring.', suggestions: 'Takliflar', accept: 'Qabul qiliş: Tab', exercise: 'Amaliy vazifa', passed: 'Bajarildi', failed: 'Bajarilmadi' },
+  en: {
+    title: 'Mini VS Code Playground',
+    run: 'Run code',
+    check: 'Check exercise',
+    reset: 'Reset',
+    copy: 'Copy',
+    copied: 'Copied',
+    language: 'Language',
+    html: 'HTML',
+    css: 'CSS',
+    javascript: 'JavaScript',
+    editor: 'Code editor',
+    preview: 'Live preview',
+    consoleTitle: 'Console output',
+    empty: 'Click "Run code" or "Check exercise" to see the live result.',
+    suggestions: 'Suggestions',
+    accept: 'Tab / Enter to insert · Esc to hide',
+    exercise: 'Coding exercise',
+    passed: 'Passed',
+    failed: 'Failed',
+    allPassed: 'Correct! All exercise checks passed. You can now mark the lesson complete.',
+    someFailed: 'Not quite right yet. Fix the failed checks below and try again.',
+    runtimeError: 'Error in your code:',
+    emptyCode: 'Please write some code before checking the exercise.',
+    noChecksPassed: 'Correct! Your code ran without errors. You can now mark the lesson complete.',
+  },
+  ru: {
+    title: 'Мини VS Code редактор',
+    run: 'Запустить код',
+    check: 'Проверить задание',
+    reset: 'Сброс',
+    copy: 'Копировать',
+    copied: 'Скопировано',
+    language: 'Язык',
+    html: 'HTML',
+    css: 'CSS',
+    javascript: 'JavaScript',
+    editor: 'Редактор кода',
+    preview: 'Результат',
+    consoleTitle: 'Вывод консоли',
+    empty: 'Нажмите «Запустить код» или «Проверить задание», чтобы увидеть результат.',
+    suggestions: 'Подсказки',
+    accept: 'Tab / Enter — вставить · Esc — скрыть',
+    exercise: 'Практическое задание',
+    passed: 'Выполнено',
+    failed: 'Ошибка',
+    allPassed: 'Правильно! Все проверки пройдены. Теперь можно завершить урок.',
+    someFailed: 'Есть ошибки. Исправьте пункты ниже и попробуйте снова.',
+    runtimeError: 'Ошибка в коде:',
+    emptyCode: 'Сначала напишите код перед проверкой задания.',
+    noChecksPassed: 'Правильно! Код выполнился без ошибок. Теперь можно завершить урок.',
+  },
+  uz: {
+    title: 'Mini VS Code muharriri',
+    run: 'Kodni işga tuşiriş',
+    check: 'Bajardim — tekşiriş',
+    reset: 'Tiklaş',
+    copy: 'Nusxalaş',
+    copied: 'Nusxalandi',
+    language: 'Til',
+    html: 'HTML',
+    css: 'CSS',
+    javascript: 'JavaScript',
+    editor: 'Kod muharriri',
+    preview: 'Jonli natija',
+    consoleTitle: 'Konsol natijasi',
+    empty: 'Natijani köriş uçun "Kodni işga tuşiriş" yoki "Bajardim — tekşiriş" tugmasini bosing.',
+    suggestions: 'Kod takliflari',
+    accept: 'Tab / Enter — qöyiş · Esc — yopiş',
+    exercise: 'Amaliy vazifa',
+    passed: 'Töğri',
+    failed: 'Xato',
+    allPassed: 'Töğri! Barça tekşiruvlardan muvaffaqiyatli ötdingiz. Endi darsni yakunlashingiz mumkin.',
+    someFailed: 'Xato! Quyidagi qizil bandlarni töğrilab, qayta tekşiring.',
+    runtimeError: 'Kodingizda xatolik:',
+    emptyCode: 'Tekşirişdan oldin avval kod yozing.',
+    noChecksPassed: 'Töğri! Kodingiz xatosiz işladi. Endi darsni yakunlashingiz mumkin.',
+  },
 } as const;
 
-function createPreview(language: PlaygroundLanguage, code: string) {
+const CONSOLE_BRIDGE = `<script>(()=>{const logs=[];const origLog=console.log;console.log=(...args)=>{const text=args.map(a=>typeof a==='object'?JSON.stringify(a):String(a)).join(' ');logs.push(text);parent.postMessage({type:'codehub-console',logs:[...logs]},'*');origLog.apply(console,args)};window.onerror=(msg)=>{parent.postMessage({type:'codehub-runtime-error',message:String(msg)},'*');return false}})()</script>`;
+
+function buildDocument(language: PlaygroundLanguage, code: string, exercise?: LessonExercise) {
   const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">`;
-  const head = `<head><meta charset="utf-8">${policy}<style>body{font-family:system-ui,sans-serif;padding:16px;color:#111827}#output{white-space:pre-wrap}</style></head>`;
+  const baseStyle = `<style>body{font-family:system-ui,-apple-system,sans-serif;padding:16px;color:#0f172a;background:#fff}#output{white-space:pre-wrap}</style>`;
 
-  if (language === 'html') return `<!doctype html><html>${head}<body>${code}</body></html>`;
-  if (language === 'css') {
-    const safeCss = code.replace(/<\/style/gi, '<\\/style');
-    return `<!doctype html><html>${head}<body><h1>Salom, dunyo!</h1><p>CSS natijasini shu yerda ko‘ring.</p><style>${safeCss}</style></body></html>`;
-  }
-
-  const safeScript = code.replace(/<\/script/gi, '<\\/script');
-  return `<!doctype html><html>${head}<body><h1>JavaScript natijasi</h1><p id="output">Kodingiz natijani shu yerda ko‘rsatadi.</p><script>${safeScript}</script></body></html>`;
-}
-
-function createExercisePreview(language: PlaygroundLanguage, code: string, exercise: LessonExercise) {
-  const checks = JSON.stringify(exercise.checks.map(({ id, selector, type, expected, property }) => ({ id, selector, type, expected, property }))).replace(/</g, '\\u003c');
-  const checkScript = `<script>(()=>{const checks=${checks};const results=checks.map(check=>{try{const element=document.querySelector(check.selector);if(check.type==='element')return{id:check.id,passed:Boolean(element)};if(!element)return{id:check.id,passed:false};if(check.type==='text')return{id:check.id,passed:element.textContent.toLowerCase().includes((check.expected||'').toLowerCase())};const actual=getComputedStyle(element).getPropertyValue(check.property||'').trim().toLowerCase();return{id:check.id,passed:actual===(check.expected||'').trim().toLowerCase()}}catch{return{id:check.id,passed:false}}});parent.postMessage({type:'codelearn-exercise-result',results},'*')})()</script>`;
   let page: string;
   if (language === 'css') {
     const safeCss = code.replace(/<\/style/gi, '<\\/style');
-    page = `<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;padding:16px;color:#111827}h1{color:#111827}</style><style>${safeCss}</style></head><body><h1>Salom, dunyo!</h1><p>CSS natijasini shu yerda ko‘ring.</p></body></html>`;
+    page = `<!doctype html><html><head><meta charset="utf-8">${policy}${baseStyle}${CONSOLE_BRIDGE}<style>${safeCss}</style></head><body><h1>Salom, dunyo!</h1><p>CSS natijasini shu yerda ko‘ring.</p></body></html>`;
   } else if (language === 'javascript') {
     const safeScript = code.replace(/<\/script/gi, '<\\/script');
-    page = `<!doctype html><html><head><meta charset="utf-8"></head><body><h1>JavaScript natijasi</h1><p id="output">Natija</p><script>${safeScript}</script></body></html>`;
+    page = `<!doctype html><html><head><meta charset="utf-8">${policy}${baseStyle}${CONSOLE_BRIDGE}</head><body><h1>JavaScript natijasi</h1><p id="output"></p><script>try{${safeScript}}catch(err){parent.postMessage({type:'codehub-runtime-error',message:String(err)},'*')}</script></body></html>`;
   } else {
-    page = `<!doctype html><html><head><meta charset="utf-8"></head><body>${code}</body></html>`;
+    page = `<!doctype html><html><head><meta charset="utf-8">${policy}${baseStyle}${CONSOLE_BRIDGE}</head><body>${code}</body></html>`;
   }
-  const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">`;
-  page = page.replace('<head>', `<head>${policy}`);
-  if (/<\/body>/i.test(page)) return page.replace(/<\/body>/i, `${checkScript}</body>`);
-  return page.replace(/<\/html>/i, `${checkScript}</html>`);
+
+  if (exercise) {
+    const checks = JSON.stringify(
+      exercise.checks.map(({ id, selector, type, expected, property }) => ({ id, selector, type, expected, property })),
+    ).replace(/</g, '\\u003c');
+    const checkScript = `<script>(()=>{const checks=${checks};const results=checks.map(check=>{try{const element=document.querySelector(check.selector);if(check.type==='element')return{id:check.id,passed:Boolean(element)};if(!element)return{id:check.id,passed:false};if(check.type==='text')return{id:check.id,passed:(element.textContent||'').toLowerCase().includes((check.expected||'').toLowerCase())};const actual=getComputedStyle(element).getPropertyValue(check.property||'').trim().toLowerCase();return{id:check.id,passed:actual===(check.expected||'').trim().toLowerCase()}}catch{return{id:check.id,passed:false}}});parent.postMessage({type:'codelearn-exercise-result',results},'*')})()</script>`;
+    page = /<\/body>/i.test(page) ? page.replace(/<\/body>/i, `${checkScript}</body>`) : `${page}${checkScript}`;
+  }
+
+  return page;
 }
 
 export function LessonPlayground({ editorLanguage = 'html', starterCode, exercise, onExerciseResult }: LessonPlaygroundProps) {
@@ -84,68 +212,118 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
     [editorLanguage]: starterCode || starters[editorLanguage],
   });
   const [preview, setPreview] = useState('');
+  const [previewKey, setPreviewKey] = useState(0);
+  const [consoleLogs, setConsoleLogs] = useState<string[]>([]);
+  const [runtimeError, setRuntimeError] = useState<string | null>(null);
   const [checkResults, setCheckResults] = useState<Record<string, boolean> | null>(null);
+  const [checkBanner, setCheckBanner] = useState<{ status: 'pass' | 'fail'; message: string } | null>(null);
   const [completion, setCompletion] = useState<{ start: number; end: number; query: string } | null>(null);
+  const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(0);
+  const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
+  const [copied, setCopied] = useState(false);
+
   const editorRef = useRef<HTMLTextAreaElement>(null);
+  const gutterRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const pendingCheckRef = useRef(false);
+
   const rawText = labels[language as keyof typeof labels] || labels.en;
   const text = language === 'uz'
-    ? Object.fromEntries(Object.entries(rawText).map(([key, value]) => [key, formatText(value)])) as typeof labels.uz
+    ? (Object.fromEntries(Object.entries(rawText).map(([k, v]) => [k, formatText(v)])) as typeof labels.uz)
     : rawText;
+
   const code = codes[selectedLanguage];
-  const matches = selectedLanguage === 'html' && completion
-    ? htmlCompletions.filter(item => item.label.startsWith(completion.query.toLowerCase()))
-    : [];
+  const lineCount = useMemo(() => Math.max(1, code.split('\n').length), [code]);
+
+  const matches = useMemo(() => {
+    if (!completion) return [];
+    const q = completion.query.toLowerCase();
+    return COMPLETIONS[selectedLanguage].filter(item => item.label.toLowerCase().startsWith(q)).slice(0, 6);
+  }, [completion, selectedLanguage]);
 
   useEffect(() => {
     setSelectedLanguage(editorLanguage);
     setCodes({ ...starters, [editorLanguage]: starterCode || starters[editorLanguage] });
     setPreview('');
+    setConsoleLogs([]);
+    setRuntimeError(null);
     setCheckResults(null);
+    setCheckBanner(null);
     setCompletion(null);
   }, [editorLanguage, starterCode]);
 
   useEffect(() => {
-    if (!exercise) return;
     const handleMessage = (event: MessageEvent) => {
-      if (event.source !== iframeRef.current?.contentWindow || !event.data || event.data.type !== 'codelearn-exercise-result' || !Array.isArray(event.data.results)) return;
-      const results: { id: string; passed: boolean }[] = [];
-      for (const result of event.data.results) {
-        if (!result || typeof result !== 'object' || typeof result.id !== 'string' || typeof result.passed !== 'boolean') return;
-        results.push({ id: result.id, passed: result.passed });
+      if (event.source !== iframeRef.current?.contentWindow || !event.data) return;
+
+      if (event.data.type === 'codehub-console' && Array.isArray(event.data.logs)) {
+        setConsoleLogs(event.data.logs.map(String));
+        return;
       }
-      if (results.length !== exercise.checks.length || new Set(results.map(result => result.id)).size !== exercise.checks.length || results.some(result => !exercise.checks.some(check => check.id === result.id))) return;
-      const passedCount = results.filter(result => result.passed).length;
-      setCheckResults(Object.fromEntries(results.map(result => [result.id, result.passed])));
-      onExerciseResult?.({ passedCount, total: results.length, completed: passedCount === results.length });
+
+      if (event.data.type === 'codehub-runtime-error' && typeof event.data.message === 'string') {
+        const errMsg = event.data.message;
+        setRuntimeError(errMsg);
+        if (pendingCheckRef.current) {
+          pendingCheckRef.current = false;
+          setCheckBanner({ status: 'fail', message: `${text.runtimeError} ${errMsg}` });
+          onExerciseResult?.({ passedCount: 0, total: Math.max(1, exercise?.checks.length || 1), completed: false });
+        }
+        return;
+      }
+
+      if (event.data.type === 'codelearn-exercise-result' && exercise && Array.isArray(event.data.results)) {
+        pendingCheckRef.current = false;
+        if (exercise.checks.length === 0) {
+          return;
+        }
+        const results: { id: string; passed: boolean }[] = [];
+        for (const result of event.data.results) {
+          if (!result || typeof result !== 'object' || typeof result.id !== 'string' || typeof result.passed !== 'boolean') return;
+          results.push({ id: result.id, passed: result.passed });
+        }
+        const passedCount = results.filter(r => r.passed).length;
+        const allPassed = passedCount === results.length;
+        setCheckResults(Object.fromEntries(results.map(r => [r.id, r.passed])));
+        setCheckBanner({
+          status: allPassed ? 'pass' : 'fail',
+          message: allPassed ? text.allPassed : `${text.someFailed} (${passedCount}/${results.length})`,
+        });
+        onExerciseResult?.({ passedCount, total: results.length, completed: allPassed });
+      }
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [exercise, onExerciseResult]);
+  }, [exercise, onExerciseResult, text]);
+
+  const updateCursorMeta = (value: string, cursor: number) => {
+    const before = value.slice(0, cursor);
+    const lines = before.split('\n');
+    setCursorPos({ line: lines.length, col: (lines[lines.length - 1]?.length || 0) + 1 });
+  };
 
   const updateCode = (value: string, cursor: number) => {
     setCodes(current => ({ ...current, [selectedLanguage]: value }));
-    if (selectedLanguage !== 'html') {
-      setCompletion(null);
-      return;
-    }
+    updateCursorMeta(value, cursor);
     const beforeCursor = value.slice(0, cursor);
-    const token = beforeCursor.match(/[a-zA-Z][a-zA-Z0-9-]*$/);
-    setCompletion(token && token[0].length >= 2
-      ? { start: cursor - token[0].length, end: cursor, query: token[0] }
-      : null);
+    const token = beforeCursor.match(/[a-zA-Z.][a-zA-Z0-9-]*$/);
+    if (token && token[0].length >= 2) {
+      setCompletion({ start: cursor - token[0].length, end: cursor, query: token[0] });
+      setActiveSuggestionIdx(0);
+    } else {
+      setCompletion(null);
+    }
   };
 
-  const acceptCompletion = (label: string) => {
+  const acceptCompletion = (item: CompletionItem) => {
     if (!completion) return;
-    const isHtmlTemplate = label === 'html' && !code.slice(0, completion.start).endsWith('<');
-    const insertText = isHtmlTemplate
-      ? '<!DOCTYPE html>\n<html lang="uz">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>Sahifam</title>\n</head>\n<body>\n  \n</body>\n</html>'
-      : label;
+    const isHtmlTagOpen = selectedLanguage === 'html' && code.slice(0, completion.start).endsWith('<');
+    const insertText = isHtmlTagOpen ? item.label : (item.insertText ?? item.label);
     const nextCode = `${code.slice(0, completion.start)}${insertText}${code.slice(completion.end)}`;
     const cursor = completion.start + insertText.length;
     setCodes(current => ({ ...current, [selectedLanguage]: nextCode }));
     setCompletion(null);
+    updateCursorMeta(nextCode, cursor);
     requestAnimationFrame(() => {
       editorRef.current?.focus();
       editorRef.current?.setSelectionRange(cursor, cursor);
@@ -153,129 +331,343 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
   };
 
   const handleEditorKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if ((event.key === 'Tab' || event.key === 'Enter') && matches.length > 0) {
+    const target = event.currentTarget;
+    const start = target.selectionStart;
+    const end = target.selectionEnd;
+
+    if (matches.length > 0) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setActiveSuggestionIdx(idx => (idx + 1) % matches.length);
+        return;
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        setActiveSuggestionIdx(idx => (idx - 1 + matches.length) % matches.length);
+        return;
+      }
+      if (event.key === 'Tab' || event.key === 'Enter') {
+        event.preventDefault();
+        acceptCompletion(matches[activeSuggestionIdx] || matches[0]);
+        return;
+      }
+      if (event.key === 'Escape') {
+        setCompletion(null);
+        return;
+      }
+    }
+
+    // Tab inserts 2 spaces (VS Code style)
+    if (event.key === 'Tab') {
       event.preventDefault();
-      acceptCompletion(matches[0].label);
-    } else if (event.key === 'Escape') {
-      setCompletion(null);
+      const next = `${code.slice(0, start)}  ${code.slice(end)}`;
+      setCodes(curr => ({ ...curr, [selectedLanguage]: next }));
+      requestAnimationFrame(() => target.setSelectionRange(start + 2, start + 2));
+      return;
+    }
+
+    // Auto-indent on Enter
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const lineStart = code.lastIndexOf('\n', start - 1) + 1;
+      const currentLine = code.slice(lineStart, start);
+      const indent = currentLine.match(/^\s*/)?.[0] || '';
+      const extra = currentLine.trimEnd().endsWith('{') ? '  ' : '';
+      const insertion = `\n${indent}${extra}`;
+      const next = `${code.slice(0, start)}${insertion}${code.slice(end)}`;
+      setCodes(curr => ({ ...curr, [selectedLanguage]: next }));
+      requestAnimationFrame(() => {
+        const pos = start + insertion.length;
+        target.setSelectionRange(pos, pos);
+        updateCursorMeta(next, pos);
+      });
+      return;
+    }
+
+    // Auto-close pairs
+    const pairs: Record<string, string> = { '{': '}', '(': ')', '[': ']', '"': '"', "'": "'" };
+    if (pairs[event.key] && start === end) {
+      event.preventDefault();
+      const close = pairs[event.key];
+      const next = `${code.slice(0, start)}${event.key}${close}${code.slice(end)}`;
+      setCodes(curr => ({ ...curr, [selectedLanguage]: next }));
+      requestAnimationFrame(() => target.setSelectionRange(start + 1, start + 1));
     }
   };
 
+  const handleRun = () => {
+    setConsoleLogs([]);
+    setRuntimeError(null);
+    setCheckBanner(null);
+    pendingCheckRef.current = false;
+    setPreview(buildDocument(selectedLanguage, code));
+    setPreviewKey(k => k + 1);
+  };
+
+  const handleCheckExercise = () => {
+    if (!code.trim()) {
+      setCheckBanner({ status: 'fail', message: text.emptyCode });
+      onExerciseResult?.({ passedCount: 0, total: Math.max(1, exercise?.checks.length || 1), completed: false });
+      return;
+    }
+
+    setConsoleLogs([]);
+    setRuntimeError(null);
+    setCheckResults(null);
+    setCheckBanner(null);
+
+    if (selectedLanguage === 'javascript') {
+      try {
+        // Quick syntax verification before running inside sandbox
+        new Function(code);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setRuntimeError(msg);
+        setCheckBanner({ status: 'fail', message: `${text.runtimeError} ${msg}` });
+        onExerciseResult?.({ passedCount: 0, total: Math.max(1, exercise?.checks.length || 1), completed: false });
+        return;
+      }
+    }
+
+    pendingCheckRef.current = true;
+    setPreview(buildDocument(selectedLanguage, code, exercise));
+    setPreviewKey(k => k + 1);
+
+    // For lessons whose exercise has no automated DOM checks, pass automatically if no runtime error occurs.
+    if (!exercise || exercise.checks.length === 0) {
+      window.setTimeout(() => {
+        if (pendingCheckRef.current) {
+          pendingCheckRef.current = false;
+          setCheckBanner({ status: 'pass', message: text.noChecksPassed });
+          onExerciseResult?.({ passedCount: 1, total: 1, completed: true });
+        }
+      }, 250);
+    }
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const handleReset = () => {
+    setCodes(curr => ({ ...curr, [selectedLanguage]: starterCode && selectedLanguage === editorLanguage ? starterCode : starters[selectedLanguage] }));
+    setCheckResults(null);
+    setCheckBanner(null);
+    setRuntimeError(null);
+    setConsoleLogs([]);
+  };
+
   return (
-    <section className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-[#0a0f1d]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-        <h2 className="font-semibold text-white">{text.title}</h2>
+    <section className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-[#1e1e1e] shadow-2xl">
+      {/* VS Code Title / Tab Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#252526] px-4 py-2.5">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            <span className="h-3 w-3 rounded-full bg-[#ff5f56]" />
+            <span className="h-3 w-3 rounded-full bg-[#ffbd2e]" />
+            <span className="h-3 w-3 rounded-full bg-[#27c93f]" />
+          </div>
+          <div className="flex items-center gap-1.5 rounded-t-md bg-[#1e1e1e] border border-white/10 border-b-0 px-3 py-1 font-mono text-xs text-slate-200">
+            <span className="text-neon-cyan">●</span>
+            <span>{FILE_NAMES[selectedLanguage]}</span>
+          </div>
+          <span className="hidden sm:inline text-[11px] text-slate-400">{text.title}</span>
+        </div>
+
         <div className="flex items-center gap-2">
-          <label htmlFor="lesson-playground-language" className="text-xs text-slate-400">{text.language}</label>
           <select
             id="lesson-playground-language"
+            aria-label={text.language}
             value={selectedLanguage}
             onChange={event => {
               setSelectedLanguage(event.target.value as PlaygroundLanguage);
               setCompletion(null);
+              setCheckBanner(null);
             }}
-            className="rounded-lg border border-white/10 bg-[#111827] px-2 py-1.5 text-xs text-white focus:border-neon-cyan focus:outline-none"
+            className="rounded-lg border border-white/10 bg-[#1e1e1e] px-2.5 py-1 text-xs text-slate-200 focus:border-neon-cyan focus:outline-none"
           >
             <option value="html">{text.html}</option>
             <option value="css">{text.css}</option>
             <option value="javascript">{text.javascript}</option>
           </select>
+          <button type="button" onClick={() => void handleCopy()} className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-white/10">
+            {copied ? text.copied : text.copy}
+          </button>
+          <button type="button" onClick={handleReset} className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-white/10">
+            {text.reset}
+          </button>
         </div>
       </div>
 
+      {/* Main Split View */}
       <div className="grid lg:grid-cols-2">
-        <div className="relative border-b border-white/10 p-4 lg:border-b-0 lg:border-r">
-          <label htmlFor="lesson-playground-code" className="mb-2 block text-xs font-medium text-slate-400">{text.editor}</label>
-          <textarea
-            ref={editorRef}
-            id="lesson-playground-code"
-            spellCheck={false}
-            value={code}
-            onChange={event => updateCode(event.target.value, event.target.selectionStart)}
-            onKeyDown={handleEditorKeyDown}
-            onClick={() => setCompletion(null)}
-            className="min-h-64 w-full resize-y rounded-xl border border-white/10 bg-[#060914] p-4 font-mono text-sm leading-6 text-emerald-200 outline-none focus:border-neon-cyan"
-            aria-label={text.editor}
-          />
-          {matches.length > 0 && (
-            <div className="absolute left-4 top-20 z-10 max-h-56 w-[calc(100%-2rem)] overflow-y-auto rounded-xl border border-white/15 bg-[#111827] p-2 shadow-2xl" role="listbox" aria-label={text.suggestions}>
-              {matches.map(item => (
-                <button
-                  key={item.label}
-                  type="button"
-                  role="option"
-                  aria-selected="true"
-                  onMouseDown={event => event.preventDefault()}
-                  onClick={() => acceptCompletion(item.label)}
-                  className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left hover:bg-neon-blue/15"
-                >
-                  <span className="font-mono text-sm text-neon-cyan">{item.label}</span>
-                  <span className="text-xs text-slate-400">{formatText(item.detail)}</span>
-                </button>
+        {/* Left: Code Editor */}
+        <div className="flex flex-col border-b border-white/10 lg:border-b-0 lg:border-r">
+          <div className="relative flex min-h-[280px] max-h-[420px] flex-1 bg-[#1e1e1e] overflow-hidden">
+            {/* Synchronized Line Numbers Gutter */}
+            <div
+              ref={gutterRef}
+              aria-hidden="true"
+              className="select-none overflow-hidden border-r border-white/5 bg-[#1e1e1e] px-3 py-4 text-right font-mono text-xs leading-6 text-[#858585]"
+            >
+              {Array.from({ length: lineCount }, (_, idx) => (
+                <div key={idx}>{idx + 1}</div>
               ))}
-              <p className="px-3 pt-1 text-[10px] text-slate-500">{text.accept}</p>
+            </div>
+
+            {/* Editor Textarea */}
+            <textarea
+              ref={editorRef}
+              id="lesson-playground-code"
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              value={code}
+              onScroll={e => {
+                if (gutterRef.current) gutterRef.current.scrollTop = e.currentTarget.scrollTop;
+              }}
+              onChange={e => updateCode(e.target.value, e.target.selectionStart)}
+              onKeyDown={handleEditorKeyDown}
+              onClick={e => {
+                updateCursorMeta(e.currentTarget.value, e.currentTarget.selectionStart);
+              }}
+              className="min-h-[280px] w-full flex-1 resize-none overflow-auto bg-transparent p-4 font-mono text-[13px] leading-6 text-[#d4d4d4] outline-none caret-neon-cyan"
+              aria-label={text.editor}
+            />
+          </div>
+
+          {/* Non-blocking Docked Suggestions Bar (NEVER covers code!) */}
+          {matches.length > 0 && (
+            <div className="border-t border-white/10 bg-[#252526] px-3 py-2" role="listbox" aria-label={text.suggestions}>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {matches.map((item, idx) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    role="option"
+                    aria-selected={idx === activeSuggestionIdx}
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={() => acceptCompletion(item)}
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[11px] transition ${
+                      idx === activeSuggestionIdx
+                        ? 'border-neon-cyan/50 bg-[#094771] text-white'
+                        : 'border-white/10 bg-[#1e1e1e] text-slate-300 hover:border-white/25'
+                    }`}
+                  >
+                    <span className="text-neon-cyan">{item.label}</span>
+                    <span className="hidden sm:inline text-[10px] text-slate-400 font-sans">{item.detail}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1 text-[10px] text-slate-500">{text.accept}</p>
             </div>
           )}
-          <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setPreview(createPreview(selectedLanguage, code));
-            }}
-            className="rounded-xl bg-gradient-to-r from-neon-blue to-neon-purple px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
-          >
-            ▶ {text.run}
-          </button>
-          {exercise && <button
-            type="button"
-            onClick={() => {
-              setCheckResults(null);
-              setPreview(createExercisePreview(selectedLanguage, code, exercise));
-            }}
-            className="rounded-xl border border-neon-cyan/30 bg-neon-cyan/10 px-4 py-2.5 text-sm font-semibold text-neon-cyan hover:bg-neon-cyan/15"
-          >
-            ✓ {text.check}
-          </button>}
+
+          {/* VS Code Status Bar */}
+          <div className="flex items-center justify-between border-t border-white/10 bg-[#007acc] px-3 py-1 font-mono text-[10px] text-white">
+            <span>{selectedLanguage.toUpperCase()} · UTF-8</span>
+            <span>Ln {cursorPos.line}, Col {cursorPos.col} · {lineCount} lines</span>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex flex-wrap gap-2 border-t border-white/10 bg-[#252526] p-3">
+            <button
+              type="button"
+              onClick={handleRun}
+              className="rounded-xl bg-gradient-to-r from-neon-blue to-neon-purple px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+            >
+              ▶ {text.run}
+            </button>
+            <button
+              type="button"
+              onClick={handleCheckExercise}
+              className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+            >
+              ✓ {text.check}
+            </button>
           </div>
         </div>
 
-        <div className="p-4">
-          <h3 className="mb-2 text-xs font-medium text-slate-400">{text.preview}</h3>
+        {/* Right: Live Preview + Console */}
+        <div className="flex flex-col bg-[#14171f] p-4 gap-3">
+          <h3 className="text-xs font-medium text-slate-400">{text.preview}</h3>
           {preview ? (
             <iframe
+              key={previewKey}
               ref={iframeRef}
               title={text.preview}
               sandbox="allow-scripts"
               srcDoc={preview}
-              className="h-72 w-full rounded-xl border border-white/10 bg-white"
+              className="h-64 w-full rounded-xl border border-white/10 bg-white"
             />
           ) : (
-            <div className="flex h-72 items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#060914] p-5 text-center text-sm text-slate-500">{text.empty}</div>
+            <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#0b0e16] p-5 text-center text-xs text-slate-500">
+              {text.empty}
+            </div>
+          )}
+
+          {(consoleLogs.length > 0 || runtimeError) && (
+            <div className="rounded-xl border border-white/10 bg-[#0b0e16] p-3 font-mono text-xs space-y-1 max-h-32 overflow-y-auto">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">{text.consoleTitle}</p>
+              {consoleLogs.map((line, i) => (
+                <div key={i} className="text-emerald-300">&gt; {line}</div>
+              ))}
+              {runtimeError && (
+                <div className="text-rose-400">✕ {runtimeError}</div>
+              )}
+            </div>
           )}
         </div>
       </div>
-      <div className="px-4 pb-4">
-        <CodeCoach
-          language={selectedLanguage}
-          code={code}
-          exercise={exercise}
-          checkResults={checkResults}
-          formatText={formatText}
-        />
-      </div>
-      {exercise && <div className="border-t border-white/10 p-4">
-        <h3 className="font-semibold text-white">{text.exercise}</h3>
-        <p className="mt-1 text-sm leading-6 text-slate-300">{formatText(exercise.instructions)}</p>
-        <ul className="mt-3 space-y-2">
-          {exercise.checks.map(check => (
-            <li key={check.id} className="flex items-start gap-2 text-sm">
-              <span aria-hidden="true" className={checkResults?.[check.id] ? 'text-emerald-300' : checkResults ? 'text-rose-300' : 'text-slate-500'}>{checkResults?.[check.id] ? '✓' : checkResults ? '✕' : '○'}</span>
-              <span className="text-slate-300">{formatText(check.label)}</span>
-              {checkResults && <span className={`ml-auto text-xs ${checkResults[check.id] ? 'text-emerald-300' : 'text-rose-300'}`}>{checkResults[check.id] ? text.passed : text.failed}</span>}
-            </li>
-          ))}
-        </ul>
-      </div>}
+
+      {/* Prominent Pass / Fail Result Banner */}
+      {checkBanner && (
+        <div
+          role="status"
+          className={`mx-4 my-3 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold ${
+            checkBanner.status === 'pass'
+              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
+              : 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+          }`}
+        >
+          <span className="text-base">{checkBanner.status === 'pass' ? '✅' : '❌'}</span>
+          <span>{checkBanner.message}</span>
+        </div>
+      )}
+
+      {/* Exercise Checklist */}
+      {exercise && (
+        <div className="border-t border-white/10 bg-[#1a1d26] p-4">
+          <h3 className="font-semibold text-white text-sm">{text.exercise}</h3>
+          <p className="mt-1 whitespace-pre-wrap text-xs leading-6 text-slate-300">{formatText(exercise.instructions)}</p>
+          {exercise.checks.length > 0 && (
+            <ul className="mt-3 space-y-2">
+              {exercise.checks.map(check => (
+                <li key={check.id} className="flex items-start gap-2 text-xs">
+                  <span
+                    aria-hidden="true"
+                    className={checkResults?.[check.id] ? 'text-emerald-300' : checkResults ? 'text-rose-300' : 'text-slate-500'}
+                  >
+                    {checkResults?.[check.id] ? '✓' : checkResults ? '✕' : '○'}
+                  </span>
+                  <span className="text-slate-300">{formatText(check.label)}</span>
+                  {checkResults && (
+                    <span className={`ml-auto font-semibold ${checkResults[check.id] ? 'text-emerald-300' : 'text-rose-300'}`}>
+                      {checkResults[check.id] ? text.passed : text.failed}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -51,6 +51,7 @@ export default function AdminAiGeneratorPage() {
   const [usedInfo, setUsedInfo] = useState<{ provider: string; model: string } | null>(null);
   const [lesson, setLesson] = useState<GeneratedLesson | null>(null);
   const [approved, setApproved] = useState(false);
+  const [autoTranslateAll, setAutoTranslateAll] = useState(true);
   const [activeTab, setActiveTab] = useState<'overview' | 'examples' | 'practice' | 'quiz' | 'preview'>('overview');
   const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
@@ -190,7 +191,60 @@ export default function AdminAiGeneratorPage() {
 
     setSaving(true);
     try {
-      const theoryMarkdown = formatLessonMarkdown(lesson, programmingLanguage);
+      const theoryMarkdown = formatLessonMarkdown(lesson, programmingLanguage, contentLanguage);
+      const translations: NonNullable<LevelItem['translations']> = {
+        [contentLanguage]: {
+          title: lesson.title.trim(),
+          description: lesson.shortDescription.trim(),
+          theory: theoryMarkdown,
+        },
+      };
+
+      // Optionally auto-translate to the other 2 supported languages so switching site language translates the full lesson.
+      if (autoTranslateAll) {
+        const { data: sessionData } = await getSupabase().auth.getSession();
+        const token = sessionData.session?.access_token;
+        const targetLocales = (['uz', 'ru', 'en'] as const).filter(loc => loc !== contentLanguage);
+        if (token) {
+          for (const targetLoc of targetLocales) {
+            try {
+              const tRes = await fetch('/api/admin/ai/translate', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  sourceLanguage: contentLanguage,
+                  targetLanguage: targetLoc,
+                  provider,
+                  allowFallback,
+                  fields: {
+                    title: lesson.title.trim(),
+                    description: lesson.shortDescription.trim(),
+                    theory: theoryMarkdown,
+                  },
+                }),
+              });
+              if (tRes.ok) {
+                const tJson = await tRes.json() as {
+                  translated?: { title?: string; description?: string; theory?: string };
+                };
+                if (tJson.translated?.title) {
+                  translations[targetLoc] = {
+                    title: tJson.translated.title,
+                    description: tJson.translated.description || lesson.shortDescription.trim(),
+                    theory: tJson.translated.theory || theoryMarkdown,
+                  };
+                }
+              }
+            } catch {
+              // Keep saving original lesson even if one optional translation fails.
+            }
+          }
+        }
+      }
+
       const editorLang = (() => {
         const lower = programmingLanguage.toLowerCase();
         if (lower === 'css') return 'css' as const;
@@ -218,13 +272,7 @@ export default function AdminAiGeneratorPage() {
               checks: [],
             }
           : null,
-        translations: {
-          [contentLanguage]: {
-            title: lesson.title.trim(),
-            description: lesson.shortDescription.trim(),
-            theory: theoryMarkdown,
-          },
-        },
+        translations,
       };
 
       const testItem: Omit<LevelItem, 'id'> = {
@@ -668,16 +716,22 @@ export default function AdminAiGeneratorPage() {
 
           {activeTab === 'preview' && (
             <div className="rounded-xl border border-white/10 bg-[#060914] p-5 max-h-[60vh] overflow-y-auto">
-              <LessonContent content={formatLessonMarkdown(lesson, programmingLanguage)} />
+              <LessonContent content={formatLessonMarkdown(lesson, programmingLanguage, contentLanguage)} />
             </div>
           )}
 
           {/* Approval Actions */}
-          <div className="flex flex-col gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
-              <input type="checkbox" checked={approved} onChange={e => setApproved(e.target.checked)} />
-              <span>{tr('Kontentni ko‘rib chiqdim va tasdiqlayman.', 'Я проверил контент и одобряю сохранение.', 'I have reviewed and approve this lesson and test.')}</span>
-            </label>
+          <div className="flex flex-col gap-3 border-t border-white/10 pt-4">
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                <input type="checkbox" checked={approved} onChange={e => setApproved(e.target.checked)} />
+                <span>{tr('Kontentni ko‘rib chiqdim va tasdiqlayman.', 'Я проверил контент и одобряю сохранение.', 'I have reviewed and approve this lesson and test.')}</span>
+              </label>
+              <label className="flex items-center gap-2 text-xs text-neon-cyan cursor-pointer">
+                <input type="checkbox" checked={autoTranslateAll} onChange={e => setAutoTranslateAll(e.target.checked)} />
+                <span>{tr('Saqlashda avtomatik UZ / RU / EN ga tarjima qilish', 'Автоматически перевести на UZ / RU / EN при сохранении', 'Auto-translate to UZ / RU / EN when saving')}</span>
+              </label>
+            </div>
 
             <div className="flex flex-wrap gap-2">
               <button
