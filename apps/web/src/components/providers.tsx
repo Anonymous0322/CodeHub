@@ -5,7 +5,6 @@ import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
 import { toModernUzbek } from '@/lib/utils';
 import { getSupabase } from '@/lib/supabase';
-import { CodeTutorWidget } from '@/components/layout/CodeTutorWidget';
 
 export type Language = 'en' | 'ru' | 'uz';
 
@@ -311,7 +310,6 @@ export function Providers({ children }: { children: ReactNode }) {
         </aside>
       )}
       {children}
-      <CodeTutorWidget />
     </ThemeContext.Provider>
   );
 }

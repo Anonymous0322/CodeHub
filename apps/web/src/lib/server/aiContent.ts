@@ -1,141 +1,310 @@
-import { decryptProviderKey, getAiTutorSettings } from '@/lib/server/aiTutor';
+import {
+  DEFAULT_GROQ_MODEL,
+  DEFAULT_OPENROUTER_MODEL,
+  isFreeOpenRouterModel,
+} from '@/lib/admin/generatedLessonSchema';
 
-export type AiProvider = 'gemini' | 'openai';
+export type AiProvider = 'groq' | 'openrouter';
 
-interface CompletionResult {
+export interface ProviderStatus {
+  provider: AiProvider;
+  configured: boolean;
+  defaultModel: string;
+  endpoint: string;
+}
+
+export interface AiRequestOptions {
+  provider?: AiProvider;
+  fallbackProvider?: AiProvider | null;
+  allowFallback?: boolean;
+  model?: string;
+  maxTokens?: number;
+  temperature?: number;
+  timeoutMs?: number;
+}
+
+interface CallResult {
+  ok: true;
   text: string;
   provider: AiProvider;
+  model: string;
 }
 
-function isRetryableStatus(status: number) {
-  return status === 429 || (status >= 500 && status <= 599);
+interface CallFailure {
+  ok: false;
+  status: number;
+  provider: AiProvider;
+  error: string;
+  retryable: boolean;
 }
 
-async function callGeminiJson(apiKey: string, systemPrompt: string, userPrompt: string, maxTokens: number) {
-  const response = await fetch(
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          maxOutputTokens: maxTokens,
-          temperature: 0.4,
-          responseMimeType: 'application/json',
-        },
-      }),
-      signal: AbortSignal.timeout(45000),
-      cache: 'no-store',
-    },
-  );
-  if (!response.ok) return { status: response.status, text: null as string | null };
-  const result = await response.json() as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const text = result.candidates?.[0]?.content?.parts?.map(part => part.text ?? '').join('').trim() || null;
-  return { status: response.status, text };
-}
+const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 
-async function callOpenAiJson(apiKey: string, systemPrompt: string, userPrompt: string, maxTokens: number) {
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: 'gpt-4o-mini',
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-      max_tokens: maxTokens,
-      temperature: 0.4,
-    }),
-    signal: AbortSignal.timeout(45000),
-    cache: 'no-store',
-  });
-  if (!response.ok) return { status: response.status, text: null as string | null };
-  const result = await response.json() as {
-    choices?: Array<{ message?: { content?: string | null } }>;
-  };
-  const text = result.choices?.[0]?.message?.content?.trim() || null;
-  return { status: response.status, text };
-}
-
-export function extractJsonObject<T>(rawText: string): T {
-  const cleaned = rawText
-    .replace(/^```(?:json)?\s*/i, '')
-    .replace(/\s*```$/i, '')
-    .trim();
-  try {
-    return JSON.parse(cleaned) as T;
-  } catch {
-    const start = cleaned.indexOf('{');
-    const end = cleaned.lastIndexOf('}');
-    if (start >= 0 && end > start) {
-      return JSON.parse(cleaned.slice(start, end + 1)) as T;
-    }
-    throw new Error('AI returned malformed JSON.');
+export function getProviderConfig(provider: AiProvider): {
+  apiKey: string | null;
+  defaultModel: string;
+  endpoint: string;
+} {
+  if (provider === 'groq') {
+    return {
+      apiKey: process.env.GROQ_API_KEY?.trim() || null,
+      defaultModel: process.env.GROQ_MODEL?.trim() || DEFAULT_GROQ_MODEL,
+      endpoint: GROQ_ENDPOINT,
+    };
   }
+  return {
+    apiKey: process.env.OPENROUTER_API_KEY?.trim() || null,
+    defaultModel: process.env.OPENROUTER_MODEL?.trim() || DEFAULT_OPENROUTER_MODEL,
+    endpoint: OPENROUTER_ENDPOINT,
+  };
+}
+
+export function getAllProviderStatuses(): ProviderStatus[] {
+  return (['groq', 'openrouter'] as AiProvider[]).map(provider => {
+    const config = getProviderConfig(provider);
+    return {
+      provider,
+      configured: Boolean(config.apiKey),
+      defaultModel: config.defaultModel,
+      endpoint: config.endpoint,
+    };
+  });
+}
+
+function sleep(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function classifyHttpError(provider: AiProvider, status: number, bodyText: string): { error: string; retryable: boolean } {
+  const label = provider === 'groq' ? 'Groq' : 'OpenRouter';
+  if (status === 401 || status === 403) {
+    return {
+      error: `${label} API key is invalid or unauthorized (HTTP ${status}). Check your server environment variable.`,
+      retryable: false,
+    };
+  }
+  if (status === 404) {
+    return {
+      error: `${label} model was not found or is unavailable (HTTP 404). Update the model ID in AI Settings or environment variables.`,
+      retryable: false,
+    };
+  }
+  if (status === 429) {
+    return {
+      error: `${label} rate limit exceeded (HTTP 429). Please wait a moment and try again, or enable OpenRouter free fallback.`,
+      retryable: true,
+    };
+  }
+  if (status >= 500 && status <= 599) {
+    return {
+      error: `${label} service is temporarily unavailable (HTTP ${status}).`,
+      retryable: true,
+    };
+  }
+  const snippet = bodyText.slice(0, 220).replace(/\s+/g, ' ').trim();
+  return {
+    error: `${label} rejected the request (HTTP ${status})${snippet ? `: ${snippet}` : '.'}`,
+    retryable: false,
+  };
+}
+
+async function callOpenAiCompatibleProvider(
+  provider: AiProvider,
+  systemPrompt: string,
+  userPrompt: string,
+  options: { model?: string; maxTokens: number; temperature: number; timeoutMs: number },
+): Promise<CallResult | CallFailure> {
+  const config = getProviderConfig(provider);
+  const label = provider === 'groq' ? 'Groq' : 'OpenRouter';
+
+  if (!config.apiKey) {
+    return {
+      ok: false,
+      status: 503,
+      provider,
+      error: `${label} API key is not configured on the server (${provider === 'groq' ? 'GROQ_API_KEY' : 'OPENROUTER_API_KEY'}).`,
+      retryable: true,
+    };
+  }
+
+  const chosenModel = (options.model?.trim() || config.defaultModel).trim();
+
+  // Strictly block any paid OpenRouter model.
+  if (provider === 'openrouter' && !isFreeOpenRouterModel(chosenModel)) {
+    return {
+      ok: false,
+      status: 400,
+      provider,
+      error: `Refusing to call OpenRouter model "${chosenModel}" because it is not a free model. Only "openrouter/free" or model IDs ending with ":free" are allowed.`,
+      retryable: false,
+    };
+  }
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${config.apiKey}`,
+  };
+
+  if (provider === 'openrouter') {
+    headers['HTTP-Referer'] = process.env.NEXT_PUBLIC_SITE_URL || 'https://codehub-uz.vercel.app';
+    headers['X-Title'] = 'CodeHub Admin Lesson Generator';
+  }
+
+  const maxAttempts = 3;
+  let lastFailure: CallFailure | null = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const response = await fetch(config.endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model: chosenModel,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          max_tokens: options.maxTokens,
+          temperature: options.temperature,
+        }),
+        signal: AbortSignal.timeout(options.timeoutMs),
+        cache: 'no-store',
+      });
+
+      if (!response.ok) {
+        const bodyText = await response.text().catch(() => '');
+        const { error, retryable } = classifyHttpError(provider, response.status, bodyText);
+        lastFailure = { ok: false, status: response.status, provider, error, retryable };
+        if (retryable && attempt < maxAttempts) {
+          await sleep(600 * Math.pow(2, attempt - 1));
+          continue;
+        }
+        return lastFailure;
+      }
+
+      const payload = await response.json() as {
+        choices?: Array<{ message?: { content?: string | null } }>;
+      };
+      const text = payload.choices?.[0]?.message?.content?.trim();
+      if (!text) {
+        lastFailure = {
+          ok: false,
+          status: 502,
+          provider,
+          error: `${label} returned an empty response. Try regenerating.`,
+          retryable: true,
+        };
+        if (attempt < maxAttempts) {
+          await sleep(500 * Math.pow(2, attempt - 1));
+          continue;
+        }
+        return lastFailure;
+      }
+
+      return { ok: true, text, provider, model: chosenModel };
+    } catch (err) {
+      const isTimeout = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+      lastFailure = {
+        ok: false,
+        status: isTimeout ? 504 : 503,
+        provider,
+        error: isTimeout
+          ? `${label} request timed out after ${Math.round(options.timeoutMs / 1000)}s.`
+          : `${label} network error: ${err instanceof Error ? err.message : 'connection failed'}.`,
+        retryable: true,
+      };
+      if (attempt < maxAttempts) {
+        await sleep(600 * Math.pow(2, attempt - 1));
+        continue;
+      }
+    }
+  }
+
+  return lastFailure ?? {
+    ok: false,
+    status: 503,
+    provider,
+    error: `${label} request failed after multiple attempts.`,
+    retryable: false,
+  };
 }
 
 export async function generateAdminAiJson(
   systemPrompt: string,
   userPrompt: string,
-  maxTokens = 4096,
-): Promise<{ ok: true; data: CompletionResult } | { ok: false; status: number; error: string }> {
-  const settings = await getAiTutorSettings();
-  const providers: AiProvider[] = [];
-  if (settings?.gemini_key_ciphertext) providers.push('gemini');
-  if (settings?.openai_key_ciphertext) providers.push('openai');
+  options: AiRequestOptions = {},
+): Promise<{ ok: true; data: { text: string; provider: AiProvider; model: string } } | { ok: false; status: number; error: string }> {
+  const primary: AiProvider = options.provider === 'openrouter' ? 'openrouter' : 'groq';
+  const maxTokens = Math.min(8192, Math.max(512, Number(options.maxTokens) || 4096));
+  const temperature = Math.min(1.5, Math.max(0, Number.isFinite(options.temperature) ? Number(options.temperature) : 0.4));
+  const timeoutMs = Math.min(90000, Math.max(10000, Number(options.timeoutMs) || 60000));
 
-  if (providers.length === 0) {
+  const primaryResult = await callOpenAiCompatibleProvider(primary, systemPrompt, userPrompt, {
+    model: options.model,
+    maxTokens,
+    temperature,
+    timeoutMs,
+  });
+
+  if (primaryResult.ok) {
+    return { ok: true, data: { text: primaryResult.text, provider: primaryResult.provider, model: primaryResult.model } };
+  }
+
+  const allowFallback = Boolean(options.allowFallback);
+  const secondary: AiProvider = primary === 'groq' ? 'openrouter' : 'groq';
+  const secondaryConfig = getProviderConfig(secondary);
+
+  if (allowFallback && secondaryConfig.apiKey && primaryResult.retryable) {
+    const fallbackResult = await callOpenAiCompatibleProvider(secondary, systemPrompt, userPrompt, {
+      maxTokens,
+      temperature,
+      timeoutMs,
+    });
+    if (fallbackResult.ok) {
+      return { ok: true, data: { text: fallbackResult.text, provider: fallbackResult.provider, model: fallbackResult.model } };
+    }
     return {
       ok: false,
-      status: 503,
-      error: 'No AI provider API key is configured. Add a Gemini or OpenAI API key in Admin Settings first.',
+      status: fallbackResult.status,
+      error: `${primaryResult.error} Fallback to ${secondary} also failed: ${fallbackResult.error}`,
     };
   }
 
-  const failures: number[] = [];
+  return { ok: false, status: primaryResult.status, error: primaryResult.error };
+}
 
-  for (const provider of providers) {
-    const apiKey = settings ? decryptProviderKey(settings, provider) : null;
-    if (!apiKey) continue;
-
-    const result = provider === 'gemini'
-      ? await callGeminiJson(apiKey, systemPrompt, userPrompt, maxTokens)
-      : await callOpenAiJson(apiKey, systemPrompt, userPrompt, maxTokens);
-
-    if (result.text) {
-      return { ok: true, data: { text: result.text, provider } };
+export function parseStrictJsonObject(rawText: string): { ok: true; value: unknown } | { ok: false; error: string } {
+  const trimmed = rawText.trim();
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, error: 'AI response must be a JSON object.' };
     }
-
-    failures.push(result.status);
-    if (!isRetryableStatus(result.status)) {
-      return {
-        ok: false,
-        status: 502,
-        error: `AI provider (${provider}) rejected the request (HTTP ${result.status}). Check your API key and quota in Admin Settings.`,
-      };
-    }
-  }
-
-  if (failures.length > 0) {
+    return { ok: true, value: parsed };
+  } catch (err) {
     return {
       ok: false,
-      status: 503,
-      error: 'All configured AI providers are temporarily unavailable or rate-limited. Please try again shortly.',
+      error: `AI returned invalid JSON: ${err instanceof Error ? err.message : 'parse error'}.`,
     };
   }
+}
 
-  return {
-    ok: false,
-    status: 503,
-    error: 'Could not decrypt any configured AI provider key. Re-save your API key in Admin Settings.',
-  };
+export async function testProviderConnection(
+  provider: AiProvider,
+  model?: string,
+): Promise<{ ok: boolean; provider: AiProvider; model?: string; latencyMs: number; error?: string }> {
+  const start = Date.now();
+  const result = await callOpenAiCompatibleProvider(
+    provider,
+    'Return a tiny JSON object: {"status":"ok"}.',
+    'Ping test.',
+    { model, maxTokens: 64, temperature: 0, timeoutMs: 20000 },
+  );
+  const latencyMs = Date.now() - start;
+  if (result.ok) {
+    return { ok: true, provider, model: result.model, latencyMs };
+  }
+  return { ok: false, provider, latencyMs, error: result.error };
 }

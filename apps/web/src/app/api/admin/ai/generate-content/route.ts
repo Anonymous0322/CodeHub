@@ -1,27 +1,12 @@
 import { NextResponse } from 'next/server';
-import { requireAdministrator } from '@/lib/server/aiTutor';
-import { extractJsonObject, generateAdminAiJson } from '@/lib/server/aiContent';
+import { requireAdministrator } from '@/lib/server/adminAuth';
+import { AiProvider, generateAdminAiJson, parseStrictJsonObject } from '@/lib/server/aiContent';
+import { generatedLessonSchema } from '@/lib/admin/generatedLessonSchema';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-interface GeneratedContentPayload {
-  title: string;
-  description: string;
-  theory: string;
-  codeExamples: Array<{ title: string; code: string; explanation: string }>;
-  practicalExercise: { instructions: string; tasks: string[] };
-  starterCode: string;
-  additionalTasks: string[];
-  quiz: Array<{
-    question: string;
-    options: [string, string, string, string];
-    correctIndex: number;
-    explanation: string;
-  }>;
-}
-
-const LANGUAGE_NAMES: Record<string, string> = {
+const LANGUAGE_NAMES: Record<'uz' | 'ru' | 'en', string> = {
   uz: 'Uzbek (Latin script using CodeHub orthography: Oʻ/oʻ -> Ö/ö, Gʻ/gʻ -> Ğ/ğ, sh -> Ş/ş, ch -> Ç/ç; no Cyrillic)',
   ru: 'Russian',
   en: 'English',
@@ -36,7 +21,7 @@ export async function POST(request: Request) {
 
     let body: Record<string, unknown>;
     try {
-      const parsed = await request.json();
+      const parsed: unknown = await request.json();
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
         return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
       }
@@ -48,102 +33,104 @@ export async function POST(request: Request) {
     const programmingLanguage = typeof body.programmingLanguage === 'string' ? body.programmingLanguage.trim() : '';
     const topic = typeof body.topic === 'string' ? body.topic.trim() : '';
     const difficulty = body.difficulty === 'intermediate' || body.difficulty === 'advanced' ? body.difficulty : 'beginner';
-    const contentLanguage = body.contentLanguage === 'ru' || body.contentLanguage === 'en' ? body.contentLanguage : 'uz';
-    const complexity = body.complexity === 'concise' || body.complexity === 'deep' ? body.complexity : 'standard';
-    const questionCountRaw = typeof body.questionCount === 'number' ? body.questionCount : Number(body.questionCount);
-    const questionCount = Number.isFinite(questionCountRaw)
-      ? Math.min(10, Math.max(5, Math.round(questionCountRaw)))
-      : 6;
+    const contentLanguage: 'uz' | 'ru' | 'en' = body.contentLanguage === 'ru' || body.contentLanguage === 'en' ? body.contentLanguage : 'uz';
+    const questionCountRaw = Number(body.questionCount);
+    const questionCount = questionCountRaw === 10 || questionCountRaw === 15 ? questionCountRaw : 5;
+    const provider: AiProvider = body.provider === 'openrouter' ? 'openrouter' : 'groq';
+    const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : undefined;
+    const allowFallback = Boolean(body.allowFallback);
+    const maxTokens = typeof body.maxTokens === 'number' ? body.maxTokens : 4096;
+    const temperature = typeof body.temperature === 'number' ? body.temperature : 0.4;
 
     if (!programmingLanguage || !topic) {
-      return NextResponse.json({ error: 'Programming language and topic are required.' }, { status: 400 });
+      return NextResponse.json({ error: 'Programming language and lesson topic are required.' }, { status: 400 });
     }
     if (topic.length > 200 || programmingLanguage.length > 60) {
-      return NextResponse.json({ error: 'Topic or programming language is too long.' }, { status: 400 });
+      return NextResponse.json({ error: 'Programming language or topic exceeds allowed length.' }, { status: 400 });
     }
 
-    const systemPrompt = `You are a Senior Programming Educator at CodeHub. Generate accurate, structured, production-quality educational lesson and quiz content as strict JSON only (no markdown fences outside JSON strings). All human-readable prose MUST be written in ${LANGUAGE_NAMES[contentLanguage]}. Code snippets must remain valid ${programmingLanguage} syntax.`;
+    const systemPrompt = `You are a Senior Programming Educator building interactive curriculum for CodeHub.
+Output ONLY a single valid JSON object matching the exact schema requested. Do not wrap in markdown code fences.
+All human-readable explanations MUST be written in ${LANGUAGE_NAMES[contentLanguage]}.
+Keep all code snippets syntactically valid ${programmingLanguage}.
+For Beginner difficulty, use simple, clear, encouraging explanations with zero unexplained jargon.`;
 
-    const userPrompt = `Create a complete ${difficulty} lesson for ${programmingLanguage} on the topic: "${topic}".
-Complexity level: ${complexity} (${complexity === 'concise' ? 'short and direct' : complexity === 'deep' ? 'thorough with edge cases and best practices' : 'balanced theory and practice'}).
-Include exactly ${questionCount} multiple-choice quiz questions.
+    const userPrompt = `Generate a complete ${difficulty}-level ${programmingLanguage} lesson about: "${topic}".
+You MUST include EXACTLY ${questionCount} multiple-choice quiz questions.
 
-Return a single JSON object matching this exact schema:
+Return a single JSON object with these EXACT keys:
 {
-  "title": "Lesson title",
-  "description": "1-2 sentence concise summary",
-  "theory": "Detailed explanation in Markdown (# headings, bullet points, inline \`code\`, and fenced code blocks)",
-  "codeExamples": [
-    { "title": "Example title", "code": "valid code snippet", "explanation": "clear explanation of what the code does" }
+  "title": "Clear lesson title",
+  "shortDescription": "1-2 sentence overview",
+  "learningObjectives": ["Objective 1", "Objective 2", "Objective 3"],
+  "theory": "Detailed theoretical explanation in Markdown using headings, bullets, and inline code",
+  "importantConcepts": [
+    { "term": "Concept name", "definition": "Clear definition" }
   ],
-  "practicalExercise": {
-    "instructions": "Step-by-step hands-on exercise instructions",
-    "tasks": ["task 1", "task 2"]
-  },
-  "starterCode": "Clean starter code for the learner to edit",
-  "additionalTasks": ["bonus challenge 1", "bonus challenge 2"],
+  "codeExamples": [
+    { "title": "Example title", "code": "valid code", "explanation": "step-by-step explanation of this example" }
+  ],
+  "practicalExercises": [
+    { "title": "Exercise title", "instructions": "Clear task instructions", "hint": "Optional helpful hint" }
+  ],
+  "starterCode": "Clean starter code for the learner",
+  "expectedOutput": "Exact expected console or visual output",
+  "commonMistakes": ["Mistake 1 and how to avoid it", "Mistake 2 and how to avoid it"],
+  "summary": "Concise recap of what the learner mastered",
   "quiz": [
     {
-      "question": "Question text",
+      "question": "Clear question text",
       "options": ["Option A", "Option B", "Option C", "Option D"],
       "correctIndex": 0,
-      "explanation": "Why this option is correct"
+      "explanation": "Why this answer is correct"
     }
   ]
 }`;
 
-    const result = await generateAdminAiJson(systemPrompt, userPrompt, 4096);
-    if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: result.status });
+    const aiResult = await generateAdminAiJson(systemPrompt, userPrompt, {
+      provider,
+      model,
+      allowFallback,
+      maxTokens,
+      temperature,
+    });
+
+    if (!aiResult.ok) {
+      return NextResponse.json({ error: aiResult.error }, { status: aiResult.status });
     }
 
-    const parsed = extractJsonObject<GeneratedContentPayload>(result.data.text);
-    const normalizedQuiz = Array.isArray(parsed.quiz)
-      ? parsed.quiz
-          .slice(0, 10)
-          .map(item => ({
-            question: String(item.question || '').trim(),
-            options: Array.isArray(item.options) && item.options.length === 4
-              ? item.options.map(opt => String(opt || '').trim())
-              : ['', '', '', ''],
-            correctIndex: Number.isInteger(item.correctIndex) && item.correctIndex >= 0 && item.correctIndex <= 3
-              ? item.correctIndex
-              : 0,
-            explanation: String(item.explanation || '').trim(),
-          }))
-          .filter(q => q.question && q.options.every(Boolean))
-      : [];
+    const jsonResult = parseStrictJsonObject(aiResult.data.text);
+    if (!jsonResult.ok) {
+      return NextResponse.json(
+        { error: `${jsonResult.error} Please click Regenerate to try again.` },
+        { status: 502 },
+      );
+    }
+
+    const validated = generatedLessonSchema.safeParse(jsonResult.value);
+    if (!validated.success) {
+      const issues = validated.error.issues
+        .slice(0, 6)
+        .map(issue => `${issue.path.join('.') || 'root'}: ${issue.message}`)
+        .join('; ');
+      return NextResponse.json(
+        {
+          error: `AI response failed schema validation: ${issues}. Click Regenerate to try again.`,
+          issues: validated.error.issues.slice(0, 10),
+        },
+        { status: 502 },
+      );
+    }
 
     return NextResponse.json({
-      provider: result.data.provider,
-      content: {
-        title: String(parsed.title || topic).trim(),
-        description: String(parsed.description || '').trim(),
-        theory: String(parsed.theory || '').trim(),
-        codeExamples: Array.isArray(parsed.codeExamples)
-          ? parsed.codeExamples.map(ex => ({
-              title: String(ex.title || '').trim(),
-              code: String(ex.code || ''),
-              explanation: String(ex.explanation || '').trim(),
-            }))
-          : [],
-        practicalExercise: {
-          instructions: String(parsed.practicalExercise?.instructions || '').trim(),
-          tasks: Array.isArray(parsed.practicalExercise?.tasks)
-            ? parsed.practicalExercise.tasks.map(t => String(t).trim()).filter(Boolean)
-            : [],
-        },
-        starterCode: String(parsed.starterCode || ''),
-        additionalTasks: Array.isArray(parsed.additionalTasks)
-          ? parsed.additionalTasks.map(t => String(t).trim()).filter(Boolean)
-          : [],
-        quiz: normalizedQuiz,
-      },
+      provider: aiResult.data.provider,
+      model: aiResult.data.model,
+      lesson: validated.data,
     });
   } catch (error) {
-    console.error('AI content generation failed.', error);
+    console.error('AI lesson generation failed.', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to generate AI content.' },
+      { error: error instanceof Error ? error.message : 'Unexpected server error during lesson generation.' },
       { status: 500 },
     );
   }

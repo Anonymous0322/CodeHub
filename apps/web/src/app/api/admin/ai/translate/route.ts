@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireAdministrator } from '@/lib/server/aiTutor';
-import { extractJsonObject, generateAdminAiJson } from '@/lib/server/aiContent';
+import { requireAdministrator } from '@/lib/server/adminAuth';
+import { AiProvider, generateAdminAiJson, parseStrictJsonObject } from '@/lib/server/aiContent';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
 
     let body: Record<string, unknown>;
     try {
-      const parsed = await request.json();
+      const parsed: unknown = await request.json();
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
         return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
       }
@@ -35,6 +35,8 @@ export async function POST(request: Request) {
     const targetLanguage = body.targetLanguage === 'uz' || body.targetLanguage === 'ru' || body.targetLanguage === 'en'
       ? body.targetLanguage
       : 'en';
+    const provider: AiProvider = body.provider === 'openrouter' ? 'openrouter' : 'groq';
+    const allowFallback = Boolean(body.allowFallback);
 
     if (sourceLanguage === targetLanguage) {
       return NextResponse.json({ error: 'Source and target languages must be different.' }, { status: 400 });
@@ -45,17 +47,33 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Fields object is required for translation.' }, { status: 400 });
     }
 
-    const systemPrompt = `You are a professional technical translator for the CodeHub programming education platform. Translate the values of the provided JSON object accurately from ${LANGUAGE_LABELS[sourceLanguage]} to ${LANGUAGE_LABELS[targetLanguage]}. Preserve all JSON keys, Markdown formatting, code blocks, backtick identifiers, and HTML tags exactly as-is. Do not translate code itself. Return valid JSON only.`;
+    const systemPrompt = `You are a professional technical translator for the CodeHub programming education platform.
+Translate the values of the provided JSON object accurately from ${LANGUAGE_LABELS[sourceLanguage]} to ${LANGUAGE_LABELS[targetLanguage]}.
+Preserve all JSON keys, Markdown formatting, code blocks, backtick identifiers, and HTML tags exactly as-is. Do not translate code itself.
+Return ONLY a valid JSON object.`;
 
     const userPrompt = `Translate this JSON object:\n${JSON.stringify(fields, null, 2)}`;
 
-    const result = await generateAdminAiJson(systemPrompt, userPrompt, 4096);
+    const result = await generateAdminAiJson(systemPrompt, userPrompt, {
+      provider,
+      allowFallback,
+      maxTokens: 4096,
+      temperature: 0.2,
+    });
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
 
-    const translated = extractJsonObject<Record<string, unknown>>(result.data.text);
-    return NextResponse.json({ provider: result.data.provider, translated });
+    const jsonResult = parseStrictJsonObject(result.data.text);
+    if (!jsonResult.ok) {
+      return NextResponse.json({ error: jsonResult.error }, { status: 502 });
+    }
+
+    return NextResponse.json({
+      provider: result.data.provider,
+      model: result.data.model,
+      translated: jsonResult.value,
+    });
   } catch (error) {
     console.error('AI translation failed.', error);
     return NextResponse.json(

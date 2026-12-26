@@ -1,58 +1,115 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useI18n } from '@/components/providers';
 import { useCourseStore, LevelItem } from '@/store/courseStore';
 import { getSupabase } from '@/lib/supabase';
 import { LessonContent } from '@/components/lesson/LessonContent';
+import {
+  formatLessonMarkdown,
+  FREE_GROQ_MODELS,
+  FREE_OPENROUTER_MODELS,
+  GeneratedLesson,
+} from '@/lib/admin/generatedLessonSchema';
 import { IconSparkles } from '@/lib/admin/icons';
 
-interface GeneratedDraft {
-  title: string;
-  description: string;
-  theory: string;
-  codeExamples: Array<{ title: string; code: string; explanation: string }>;
-  practicalExercise: { instructions: string; tasks: string[] };
-  starterCode: string;
-  additionalTasks: string[];
-  quiz: Array<{
-    question: string;
-    options: string[];
-    correctIndex: number;
-    explanation: string;
-  }>;
+type AiProvider = 'groq' | 'openrouter';
+
+interface ProviderStatus {
+  provider: AiProvider;
+  configured: boolean;
+  defaultModel: string;
 }
+
+const PREFS_KEY = 'codehub-admin-ai-prefs';
 
 export default function AdminAiGeneratorPage() {
   const { tr, formatText } = useI18n();
   const { courses, addLevels } = useCourseStore();
 
+  // Provider statuses (fetched from server, never exposes keys)
+  const [providerStatuses, setProviderStatuses] = useState<ProviderStatus[]>([]);
+
   // Form state
-  const [targetCourseId, setTargetCourseId] = useState('');
   const [programmingLanguage, setProgrammingLanguage] = useState('JavaScript');
   const [topic, setTopic] = useState('');
   const [difficulty, setDifficulty] = useState<'beginner' | 'intermediate' | 'advanced'>('beginner');
   const [contentLanguage, setContentLanguage] = useState<'uz' | 'ru' | 'en'>('uz');
-  const [complexity, setComplexity] = useState<'concise' | 'standard' | 'deep'>('standard');
-  const [questionCount, setQuestionCount] = useState(6);
+  const [targetCourseId, setTargetCourseId] = useState('');
+  const [lessonOrder, setLessonOrder] = useState<number>(1);
+  const [questionCount, setQuestionCount] = useState<5 | 10 | 15>(5);
+  const [provider, setProvider] = useState<AiProvider>('groq');
+  const [model, setModel] = useState<string>('');
+  const [allowFallback, setAllowFallback] = useState<boolean>(true);
+  const [maxTokens, setMaxTokens] = useState<number>(4096);
+  const [temperature, setTemperature] = useState<number>(0.4);
 
   // Workflow state
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [providerUsed, setProviderUsed] = useState<string | null>(null);
-  const [draft, setDraft] = useState<GeneratedDraft | null>(null);
+  const [usedInfo, setUsedInfo] = useState<{ provider: string; model: string } | null>(null);
+  const [lesson, setLesson] = useState<GeneratedLesson | null>(null);
   const [approved, setApproved] = useState(false);
-  const [activeTab, setActiveTab] = useState<'lesson' | 'examples' | 'exercise' | 'quiz'>('lesson');
-  const [showMarkdownPreview, setShowMarkdownPreview] = useState(false);
+  const [activeTab, setActiveTab] = useState<'overview' | 'examples' | 'practice' | 'quiz' | 'preview'>('overview');
   const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   const selectedCourse = courses.find(c => c.id === targetCourseId) || courses[0] || null;
 
-  const handleGenerate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (selectedCourse) {
+      setLessonOrder(selectedCourse.levels.length + 1);
+    }
+  }, [selectedCourse?.id, selectedCourse?.levels.length]);
+
+  // Load saved non-secret preferences
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const saved = window.localStorage.getItem(PREFS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<{
+          primaryProvider: AiProvider;
+          groqModel: string;
+          openrouterModel: string;
+          allowFallback: boolean;
+          maxTokens: number;
+          temperature: number;
+        }>;
+        if (parsed.primaryProvider === 'groq' || parsed.primaryProvider === 'openrouter') {
+          setProvider(parsed.primaryProvider);
+          setModel(parsed.primaryProvider === 'groq' ? parsed.groqModel || '' : parsed.openrouterModel || '');
+        }
+        if (typeof parsed.allowFallback === 'boolean') setAllowFallback(parsed.allowFallback);
+        if (typeof parsed.maxTokens === 'number') setMaxTokens(parsed.maxTokens);
+        if (typeof parsed.temperature === 'number') setTemperature(parsed.temperature);
+      }
+    } catch {
+      // ignore corrupted preferences
+    }
+
+    void (async () => {
+      try {
+        const { data } = await getSupabase().auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) return;
+        const res = await fetch('/api/admin/ai/status', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const json = await res.json() as { providers?: ProviderStatus[] };
+        if (Array.isArray(json.providers)) setProviderStatuses(json.providers);
+      } catch {
+        // ignore status check error
+      }
+    })();
+  }, []);
+
+  const handleGenerate = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!topic.trim()) {
-      setNotice({ text: tr('Mavzuni kiriting.', 'Введите тему.', 'Please enter a topic.'), type: 'error' });
+      setNotice({ text: tr('Dars mavzusini kiriting.', 'Введите тему урока.', 'Please enter a lesson topic.'), type: 'error' });
       return;
     }
 
@@ -76,29 +133,34 @@ export default function AdminAiGeneratorPage() {
           topic: topic.trim(),
           difficulty,
           contentLanguage,
-          complexity,
           questionCount,
+          provider,
+          model: model.trim() || undefined,
+          allowFallback,
+          maxTokens,
+          temperature,
         }),
       });
 
       const result = await response.json() as {
         provider?: string;
-        content?: GeneratedDraft;
+        model?: string;
+        lesson?: GeneratedLesson;
         error?: string;
       };
 
-      if (!response.ok || !result.content) {
-        throw new Error(result.error || tr('AI kontent yarata olmadi.', 'Не удалось сгенерировать контент.', 'Failed to generate AI content.'));
+      if (!response.ok || !result.lesson) {
+        throw new Error(result.error || tr('AI dars yarata olmadi.', 'Не удалось сгенерировать урок.', 'AI could not generate the lesson.'));
       }
 
-      setDraft(result.content);
-      setProviderUsed(result.provider || null);
-      setActiveTab('lesson');
+      setLesson(result.lesson);
+      setUsedInfo({ provider: result.provider || provider, model: result.model || model });
+      setActiveTab('overview');
       setNotice({
         text: tr(
-          'Kontent yaratildi! Saqlashdan oldin ko‘rib chiqing va tahrirlang.',
-          'Контент сгенерирован! Проверьте и отредактируйте перед сохранением.',
-          'Content generated! Review and edit before approving and saving to Supabase.',
+          'Dars va test muvaffaqiyatli yaratildi! Saqlashdan oldin barcha bo‘limlarni ko‘rib chiqing va tahrirlang.',
+          'Урок и тест сгенерированы! Проверьте и отредактируйте перед сохранением.',
+          'Lesson & quiz generated and validated! Review and edit before approving and saving.',
         ),
         type: 'success',
       });
@@ -112,14 +174,14 @@ export default function AdminAiGeneratorPage() {
     }
   };
 
-  const handleSaveToCourse = async (publish: boolean) => {
-    if (!draft || !selectedCourse) return;
+  const handleSave = async (publish: boolean) => {
+    if (!lesson || !selectedCourse) return;
     if (!approved) {
       setNotice({
         text: tr(
-          'Avval AI kontentini ko‘rib chiqib, tasdiqlash belgisini yoqing.',
-          'Сначала отметьте подтверждение после проверки контента.',
-          'Please check the approval box after reviewing the generated content.',
+          'Avval tasdiqlash katakchasini belgilang.',
+          'Сначала отметьте подтверждение проверки.',
+          'Please check the approval checkbox before saving.',
         ),
         type: 'error',
       });
@@ -128,90 +190,84 @@ export default function AdminAiGeneratorPage() {
 
     setSaving(true);
     try {
-      const examplesMd = draft.codeExamples.length
-        ? '\n\n## Code Examples\n\n' +
-          draft.codeExamples
-            .map(ex => `### ${ex.title}\n\n\`\`\`${programmingLanguage.toLowerCase()}\n${ex.code}\n\`\`\`\n\n${ex.explanation}`)
-            .join('\n\n')
-        : '';
-
-      const bonusMd = draft.additionalTasks.length
-        ? '\n\n## Additional Learning Tasks\n\n' + draft.additionalTasks.map(t => `- ${t}`).join('\n')
-        : '';
-
+      const theoryMarkdown = formatLessonMarkdown(lesson, programmingLanguage);
       const editorLang = (() => {
         const lower = programmingLanguage.toLowerCase();
-        if (lower.includes('css')) return 'css' as const;
-        if (lower.includes('js') || lower.includes('javascript')) return 'javascript' as const;
+        if (lower === 'css') return 'css' as const;
+        if (lower === 'javascript') return 'javascript' as const;
         return 'html' as const;
       })();
 
+      const baseOrder = Math.max(0, (lessonOrder || selectedCourse.levels.length + 1) - 1);
       const lessonItem: Omit<LevelItem, 'id'> = {
         kind: 'lesson',
-        levelIndex: selectedCourse.levels.length,
-        orderIndex: selectedCourse.levels.length,
-        title: draft.title,
-        description: draft.description,
-        theory: `${draft.theory}${examplesMd}${bonusMd}`,
+        levelIndex: baseOrder,
+        orderIndex: baseOrder,
+        title: lesson.title.trim(),
+        description: lesson.shortDescription.trim(),
+        theory: theoryMarkdown,
         editorLanguage: editorLang,
-        starterCode: draft.starterCode,
+        starterCode: lesson.starterCode,
         difficulty,
         isDraft: !publish,
-        exercise: draft.practicalExercise.instructions
+        exercise: lesson.practicalExercises.length > 0
           ? {
-              instructions: [
-                draft.practicalExercise.instructions,
-                ...draft.practicalExercise.tasks.map((t, i) => `${i + 1}. ${t}`),
-              ].join('\n'),
+              instructions: lesson.practicalExercises
+                .map((ex, i) => `${i + 1}. ${ex.title}: ${ex.instructions}${ex.hint ? ` (${ex.hint})` : ''}`)
+                .join('\n'),
               checks: [],
             }
           : null,
         translations: {
           [contentLanguage]: {
-            title: draft.title,
-            description: draft.description,
-            theory: `${draft.theory}${examplesMd}${bonusMd}`,
+            title: lesson.title.trim(),
+            description: lesson.shortDescription.trim(),
+            theory: theoryMarkdown,
           },
         },
       };
 
-      const items: Omit<LevelItem, 'id'>[] = [lessonItem];
+      const testItem: Omit<LevelItem, 'id'> = {
+        kind: 'test',
+        levelIndex: baseOrder + 1,
+        orderIndex: baseOrder + 1,
+        title: `${lesson.title.trim()} — Test`,
+        description: lesson.shortDescription.trim(),
+        difficulty,
+        isDraft: !publish,
+        exercise: null,
+        quiz: lesson.quiz.map((q, idx) => ({
+          id: `ai-q-${idx + 1}-${crypto.randomUUID().slice(0, 6)}`,
+          question: q.question.trim(),
+          options: q.options.map(o => o.trim()),
+          correctIndex: q.correctIndex,
+          explanation: q.explanation.trim(),
+        })),
+      };
 
-      if (draft.quiz.length > 0) {
-        items.push({
-          kind: 'test',
-          levelIndex: selectedCourse.levels.length + 1,
-          orderIndex: selectedCourse.levels.length + 1,
-          title: `${draft.title} — Test`,
-          description: draft.description,
-          difficulty,
-          isDraft: !publish,
-          exercise: null,
-          quiz: draft.quiz.map((q, idx) => ({
-            id: `ai-q-${idx + 1}-${crypto.randomUUID().slice(0, 6)}`,
-            question: q.question,
-            options: q.options,
-            correctIndex: q.correctIndex,
-            explanation: q.explanation,
-          })),
-        });
-      }
-
-      const res = await addLevels(selectedCourse.id, items);
+      const res = await addLevels(selectedCourse.id, [lessonItem, testItem]);
       setNotice({
         text: res.success
           ? tr(
               publish ? 'Dars va test Supabase’ga chop etildi!' : 'Dars va test qoralama sifatida saqlandi!',
               publish ? 'Урок и тест опубликованы в Supabase!' : 'Урок и тест сохранены как черновики!',
-              publish ? 'Lesson & test approved and published to Supabase!' : 'Lesson & test saved as drafts in Supabase!',
+              publish ? 'Approved lesson & test published to Supabase!' : 'Lesson & test saved as drafts in Supabase!',
             )
           : res.message,
         type: res.success ? 'success' : 'error',
       });
+      if (res.success) {
+        setLesson(null);
+        setApproved(false);
+      }
     } finally {
       setSaving(false);
     }
   };
+
+  const groqStatus = providerStatuses.find(p => p.provider === 'groq');
+  const openRouterStatus = providerStatuses.find(p => p.provider === 'openrouter');
+  const modelOptions = provider === 'groq' ? FREE_GROQ_MODELS : FREE_OPENROUTER_MODELS;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -223,36 +279,41 @@ export default function AdminAiGeneratorPage() {
           </h1>
           <p className="mt-1 text-xs text-slate-400 sm:text-sm">
             {tr(
-              'Jarayon: Yaratish → Ko‘rish → Tahrirlash → Tasdiqlash → Saqlash → Chop etish.',
-              'Процесс: Генерация → Просмотр → Правка → Одобрение → Сохранение → Публикация.',
-              'Workflow: Generate → Preview → Edit → Approve → Save to Supabase → Publish.',
+              'Groq (bepul) va OpenRouter (:free) orqali to‘liq dars va testlarni yarating, tahrirlang va Supabase’ga saqlang.',
+              'Создавайте полные уроки и тесты через бесплатный Groq API и OpenRouter (:free), редактируйте и сохраняйте в Supabase.',
+              'Generate complete Zod-validated lessons & quizzes with Groq (free tier) or OpenRouter (:free fallback).',
             )}
           </p>
         </div>
+
         <Link
           href="/admin/settings"
           className="rounded-xl border border-violet-400/30 bg-violet-500/10 px-3.5 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-500/20 w-fit"
         >
-          {tr('API kalitlarni sozlash', 'Настроить API ключи', 'Configure AI keys')}
+          {tr('AI sozlamalari', 'Настройки AI', 'AI Settings')}
         </Link>
       </div>
 
+      {/* Server Provider Status Badges */}
+      <div className="flex flex-wrap gap-2 text-[11px] font-mono">
+        <span className={`rounded-full border px-3 py-1 ${groqStatus?.configured ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-200'}`}>
+          Groq: {groqStatus ? (groqStatus.configured ? 'CONFIGURED' : 'MISSING GROQ_API_KEY') : 'CHECKING...'}
+        </span>
+        <span className={`rounded-full border px-3 py-1 ${openRouterStatus?.configured ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-500/30 bg-white/5 text-slate-400'}`}>
+          OpenRouter (:free): {openRouterStatus ? (openRouterStatus.configured ? 'CONFIGURED' : 'NOT CONFIGURED (OPTIONAL)') : 'CHECKING...'}
+        </span>
+      </div>
+
       {notice && (
-        <div
-          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-medium ${
-            notice.type === 'success'
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-              : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-          }`}
-        >
+        <div className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-medium ${notice.type === 'success' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-rose-500/30 bg-rose-500/10 text-rose-300'}`}>
           <span>{notice.text}</span>
           <button type="button" onClick={() => setNotice(null)} className="text-slate-400 hover:text-white">✕</button>
         </div>
       )}
 
-      {/* Input Form */}
+      {/* Generator Form */}
       <form onSubmit={handleGenerate} className="admin-card rounded-2xl border border-white/10 bg-[#0a0f24]/80 p-5 space-y-4 text-xs">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="space-y-1.5 text-slate-300">
             <span className="font-semibold">{tr('Dasturlash tili', 'Язык программирования', 'Programming language')}</span>
             <select
@@ -263,15 +324,12 @@ export default function AdminAiGeneratorPage() {
               <option value="HTML">HTML</option>
               <option value="CSS">CSS</option>
               <option value="JavaScript">JavaScript</option>
-              <option value="TypeScript">TypeScript</option>
               <option value="Python">Python</option>
-              <option value="React">React</option>
-              <option value="SQL">SQL</option>
             </select>
           </label>
 
-          <label className="space-y-1.5 text-slate-300 sm:col-span-1 lg:col-span-2">
-            <span className="font-semibold">{tr('Mavzu', 'Тема урока', 'Topic')} *</span>
+          <label className="space-y-1.5 text-slate-300 sm:col-span-1 lg:col-span-3">
+            <span className="font-semibold">{tr('Dars mavzusi', 'Тема урока', 'Lesson topic')} *</span>
             <input
               required
               value={topic}
@@ -308,32 +366,7 @@ export default function AdminAiGeneratorPage() {
           </label>
 
           <label className="space-y-1.5 text-slate-300">
-            <span className="font-semibold">{tr('Batafsillik', 'Детализация', 'Complexity')}</span>
-            <select
-              value={complexity}
-              onChange={e => setComplexity(e.target.value as 'concise' | 'standard' | 'deep')}
-              className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2.5 text-white"
-            >
-              <option value="concise">{tr('Qisqa va aniq', 'Кратко', 'Concise')}</option>
-              <option value="standard">{tr('Standart', 'Стандартный', 'Standard')}</option>
-              <option value="deep">{tr('Chuqur tahlil', 'Подробный', 'Deep dive')}</option>
-            </select>
-          </label>
-
-          <label className="space-y-1.5 text-slate-300">
-            <span className="font-semibold">{tr('Test savollari soni', 'Кол-во вопросов', 'Quiz questions')} (5–10)</span>
-            <input
-              type="number"
-              min={5}
-              max={10}
-              value={questionCount}
-              onChange={e => setQuestionCount(Math.min(10, Math.max(5, Number(e.target.value) || 5)))}
-              className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2.5 text-white"
-            />
-          </label>
-
-          <label className="space-y-1.5 text-slate-300 sm:col-span-1 lg:col-span-2">
-            <span className="font-semibold">{tr('Saqlash uchun kurs', 'Целевой курс', 'Destination course')}</span>
+            <span className="font-semibold">{tr('Kurs', 'Курс', 'Course')}</span>
             <select
               value={selectedCourse?.id || ''}
               onChange={e => setTargetCourseId(e.target.value)}
@@ -344,102 +377,173 @@ export default function AdminAiGeneratorPage() {
               ))}
             </select>
           </label>
+
+          <label className="space-y-1.5 text-slate-300">
+            <span className="font-semibold">{tr('Dars raqami', 'Номер урока', 'Lesson number')}</span>
+            <input
+              type="number"
+              min={1}
+              value={lessonOrder}
+              onChange={e => setLessonOrder(Math.max(1, Number(e.target.value) || 1))}
+              className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2.5 text-white"
+            />
+          </label>
+
+          <label className="space-y-1.5 text-slate-300">
+            <span className="font-semibold">{tr('Test savollari', 'Кол-во вопросов', 'Test questions')}</span>
+            <select
+              value={questionCount}
+              onChange={e => setQuestionCount(Number(e.target.value) as 5 | 10 | 15)}
+              className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2.5 text-white"
+            >
+              <option value={5}>5 {tr('savol', 'вопросов', 'questions')}</option>
+              <option value={10}>10 {tr('savol', 'вопросов', 'questions')}</option>
+              <option value={15}>15 {tr('savol', 'вопросов', 'questions')}</option>
+            </select>
+          </label>
+
+          <label className="space-y-1.5 text-slate-300">
+            <span className="font-semibold">{tr('AI provayder', 'AI провайдер', 'AI provider')}</span>
+            <select
+              value={provider}
+              onChange={e => {
+                const next = e.target.value as AiProvider;
+                setProvider(next);
+                setModel('');
+              }}
+              className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2.5 text-white"
+            >
+              <option value="groq">Groq (Free Tier — Primary)</option>
+              <option value="openrouter">OpenRouter (:free only)</option>
+            </select>
+          </label>
+
+          <label className="space-y-1.5 text-slate-300 lg:col-span-2">
+            <span className="font-semibold">{tr('Model (ixtiyoriy)', 'Модель (необязательно)', 'Model (optional)')}</span>
+            <select
+              value={model}
+              onChange={e => setModel(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2.5 text-white font-mono text-[11px]"
+            >
+              <option value="">{tr('Standart (env dan)', 'По умолчанию (из env)', 'Server default (from env)')}</option>
+              {modelOptions.map(m => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          </label>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-          <p className="text-[11px] text-slate-400">
-            {tr(
-              'AI tomonidan yaratilgan kontent avtomatik chop etilmaydi. API kalitlar serverda xavfsiz saqlanadi.',
-              'Сгенерированный контент НЕ публикуется автоматически. API-ключи остаются на сервере.',
-              'AI-generated content is never auto-published. API keys remain encrypted server-side.',
-            )}
-          </p>
+        <div className="flex flex-col gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={allowFallback}
+              onChange={e => setAllowFallback(e.target.checked)}
+            />
+            <span>
+              {tr(
+                'Limit tugasa OpenRouter (:free) ga o‘tish',
+                'Переключаться на OpenRouter (:free) при лимите',
+                'Allow optional fallback to free secondary provider on rate limit',
+              )}
+            </span>
+          </label>
+
           <button
             type="submit"
             disabled={generating}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-500/20 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 px-6 py-3 text-xs font-bold text-white shadow-lg shadow-violet-500/25 hover:opacity-95 disabled:opacity-50"
           >
-            <IconSparkles width={14} height={14} />
-            <span>{generating ? tr('Yaratilmoqda...', 'Генерация...', 'Generating...') : tr('AI bilan yaratish', 'Сгенерировать', 'Generate draft')}</span>
+            <IconSparkles width={15} height={15} />
+            <span>
+              {generating
+                ? tr('Yaratilmoqda...', 'Генерация...', 'Generating lesson...')
+                : tr('AI bilan dars yaratish', 'Сгенерировать урок с AI', 'Generate Lesson with AI')}
+            </span>
           </button>
         </div>
       </form>
 
-      {/* Review & Edit Stage */}
-      {draft && (
+      {/* Editable Preview & Approval */}
+      {lesson && (
         <div className="admin-card rounded-2xl border border-violet-400/30 bg-[#0a0f24]/90 p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
             <div>
-              <h2 className="text-base font-bold text-white">{tr('Ko‘rib chiqish va tahrirlash', 'Проверка и редактирование', 'Preview & Edit Generated Draft')}</h2>
-              {providerUsed && (
-                <p className="text-[11px] text-violet-300 font-mono uppercase">
-                  Provider: {providerUsed} · {draft.quiz.length} quiz questions
+              <h2 className="text-base font-bold text-white">{tr('Ko‘rib chiqish va tahrirlash', 'Проверка и редактирование', 'Editable Preview & Approval')}</h2>
+              {usedInfo && (
+                <p className="text-[11px] font-mono text-violet-300">
+                  {usedInfo.provider.toUpperCase()} · {usedInfo.model} · {lesson.quiz.length} quiz questions
                 </p>
               )}
             </div>
+
             <div className="flex flex-wrap gap-1.5 text-xs">
-              {(['lesson', 'examples', 'exercise', 'quiz'] as const).map(t => (
+              {(['overview', 'examples', 'practice', 'quiz', 'preview'] as const).map(tab => (
                 <button
-                  key={t}
+                  key={tab}
                   type="button"
-                  onClick={() => setActiveTab(t)}
+                  onClick={() => setActiveTab(tab)}
                   className={`rounded-lg px-3 py-1.5 font-semibold transition ${
-                    activeTab === t ? 'bg-violet-500/25 text-violet-200 border border-violet-400/40' : 'text-slate-400 hover:text-white'
+                    activeTab === tab
+                      ? 'bg-violet-500/25 border border-violet-400/40 text-violet-200'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  {t === 'lesson' ? tr('Nazariya', 'Теория', 'Theory') : t === 'examples' ? tr('Misollar', 'Примеры', 'Examples') : t === 'exercise' ? tr('Amaliyot', 'Практика', 'Exercise') : tr('Testlar', 'Тест', 'Quiz')}
+                  {tab === 'overview'
+                    ? tr('Nazariya', 'Теория', 'Theory & Concepts')
+                    : tab === 'examples'
+                    ? tr('Misollar', 'Примеры', 'Examples')
+                    : tab === 'practice'
+                    ? tr('Amaliyot', 'Практика', 'Practice')
+                    : tab === 'quiz'
+                    ? `${tr('Testlar', 'Тест', 'Quiz')} (${lesson.quiz.length})`
+                    : tr('Markdown ko‘rinish', 'Предпросмотр', 'Preview')}
                 </button>
               ))}
             </div>
           </div>
 
-          {activeTab === 'lesson' && (
+          {activeTab === 'overview' && (
             <div className="space-y-4 text-xs">
-              <input
-                value={draft.title}
-                onChange={e => setDraft({ ...draft, title: e.target.value })}
-                className="w-full rounded-xl border border-white/10 bg-[#060914] px-3.5 py-2.5 text-sm font-bold text-white"
-              />
-              <textarea
-                rows={2}
-                value={draft.description}
-                onChange={e => setDraft({ ...draft, description: e.target.value })}
-                className="w-full rounded-xl border border-white/10 bg-[#060914] px-3.5 py-2 text-white"
-              />
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowMarkdownPreview(v => !v)}
-                  className="text-xs text-neon-cyan hover:underline"
-                >
-                  {showMarkdownPreview ? tr('Tahrirlashga qaytish', 'Редактировать', 'Edit Markdown') : tr('Ko‘rinishini ochish', 'Предпросмотр', 'Preview Markdown')}
-                </button>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="text-slate-400 font-semibold">{tr('Dars nomi', 'Название', 'Lesson title')}</span>
+                  <input value={lesson.title} onChange={e => setLesson({ ...lesson, title: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-sm font-bold text-white" />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-slate-400 font-semibold">{tr('Qisqa tavsif', 'Краткое описание', 'Short description')}</span>
+                  <input value={lesson.shortDescription} onChange={e => setLesson({ ...lesson, shortDescription: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white" />
+                </label>
               </div>
-              {showMarkdownPreview ? (
-                <div className="rounded-xl border border-white/10 bg-[#060914] p-4">
-                  <LessonContent content={draft.theory} />
-                </div>
-              ) : (
-                <textarea
-                  rows={12}
-                  value={draft.theory}
-                  onChange={e => setDraft({ ...draft, theory: e.target.value })}
-                  className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 font-mono text-xs text-slate-200"
-                />
-              )}
+              <label className="block space-y-1">
+                <span className="text-slate-400 font-semibold">{tr('O‘quv maqsadlari (har bir qator bitta)', 'Цели обучения', 'Learning objectives (one per line)')}</span>
+                <textarea rows={3} value={lesson.learningObjectives.join('\n')} onChange={e => setLesson({ ...lesson, learningObjectives: e.target.value.split('\n').filter(Boolean) })} className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 text-white" />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-slate-400 font-semibold">{tr('Nazariy tushuntirish (Markdown)', 'Теория (Markdown)', 'Theoretical explanation (Markdown)')}</span>
+                <textarea rows={9} value={lesson.theory} onChange={e => setLesson({ ...lesson, theory: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 font-mono text-xs text-slate-200" />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-slate-400 font-semibold">{tr('Ko‘p uchraydigan xatolar', 'Частые ошибки', 'Common mistakes (one per line)')}</span>
+                <textarea rows={3} value={lesson.commonMistakes.join('\n')} onChange={e => setLesson({ ...lesson, commonMistakes: e.target.value.split('\n').filter(Boolean) })} className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 text-white" />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-slate-400 font-semibold">{tr('Xulosa', 'Итог', 'Summary')}</span>
+                <textarea rows={2} value={lesson.summary} onChange={e => setLesson({ ...lesson, summary: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 text-white" />
+              </label>
             </div>
           )}
 
           {activeTab === 'examples' && (
             <div className="space-y-4 text-xs">
-              {draft.codeExamples.map((ex, idx) => (
+              {lesson.codeExamples.map((ex, idx) => (
                 <div key={idx} className="rounded-xl border border-white/10 bg-[#060914] p-4 space-y-2">
                   <input
                     value={ex.title}
                     onChange={e => {
-                      const next = [...draft.codeExamples];
+                      const next = [...lesson.codeExamples];
                       next[idx] = { ...ex, title: e.target.value };
-                      setDraft({ ...draft, codeExamples: next });
+                      setLesson({ ...lesson, codeExamples: next });
                     }}
                     className="w-full rounded-lg border border-white/10 bg-[#0a0f24] px-3 py-1.5 font-semibold text-white"
                   />
@@ -447,9 +551,9 @@ export default function AdminAiGeneratorPage() {
                     rows={5}
                     value={ex.code}
                     onChange={e => {
-                      const next = [...draft.codeExamples];
+                      const next = [...lesson.codeExamples];
                       next[idx] = { ...ex, code: e.target.value };
-                      setDraft({ ...draft, codeExamples: next });
+                      setLesson({ ...lesson, codeExamples: next });
                     }}
                     className="w-full rounded-lg border border-white/10 bg-[#0a0f24] p-2.5 font-mono text-emerald-200"
                   />
@@ -457,9 +561,9 @@ export default function AdminAiGeneratorPage() {
                     rows={2}
                     value={ex.explanation}
                     onChange={e => {
-                      const next = [...draft.codeExamples];
+                      const next = [...lesson.codeExamples];
                       next[idx] = { ...ex, explanation: e.target.value };
-                      setDraft({ ...draft, codeExamples: next });
+                      setLesson({ ...lesson, codeExamples: next });
                     }}
                     className="w-full rounded-lg border border-white/10 bg-[#0a0f24] p-2.5 text-slate-300"
                   />
@@ -468,63 +572,79 @@ export default function AdminAiGeneratorPage() {
             </div>
           )}
 
-          {activeTab === 'exercise' && (
+          {activeTab === 'practice' && (
             <div className="space-y-4 text-xs">
+              {lesson.practicalExercises.map((ex, idx) => (
+                <div key={idx} className="rounded-xl border border-white/10 bg-[#060914] p-4 space-y-2">
+                  <input
+                    value={ex.title}
+                    onChange={e => {
+                      const next = [...lesson.practicalExercises];
+                      next[idx] = { ...ex, title: e.target.value };
+                      setLesson({ ...lesson, practicalExercises: next });
+                    }}
+                    className="w-full rounded-lg border border-white/10 bg-[#0a0f24] px-3 py-1.5 font-semibold text-white"
+                  />
+                  <textarea
+                    rows={3}
+                    value={ex.instructions}
+                    onChange={e => {
+                      const next = [...lesson.practicalExercises];
+                      next[idx] = { ...ex, instructions: e.target.value };
+                      setLesson({ ...lesson, practicalExercises: next });
+                    }}
+                    className="w-full rounded-lg border border-white/10 bg-[#0a0f24] p-2.5 text-slate-200"
+                  />
+                </div>
+              ))}
               <label className="block space-y-1">
-                <span className="font-semibold text-slate-300">{tr('Amaliy vazifa yo‘riqnomasi', 'Инструкция к заданию', 'Practical exercise instructions')}</span>
-                <textarea
-                  rows={4}
-                  value={draft.practicalExercise.instructions}
-                  onChange={e => setDraft({ ...draft, practicalExercise: { ...draft.practicalExercise, instructions: e.target.value } })}
-                  className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 text-white"
-                />
+                <span className="text-slate-400 font-semibold">{tr('Boshlang‘ich kod', 'Начальный код', 'Starter code')}</span>
+                <textarea rows={6} value={lesson.starterCode} onChange={e => setLesson({ ...lesson, starterCode: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 font-mono text-emerald-200" />
               </label>
               <label className="block space-y-1">
-                <span className="font-semibold text-slate-300">{tr('Boshlang‘ich kod (Starter Code)', 'Начальный код', 'Starter code')}</span>
-                <textarea
-                  rows={6}
-                  value={draft.starterCode}
-                  onChange={e => setDraft({ ...draft, starterCode: e.target.value })}
-                  className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 font-mono text-emerald-200"
-                />
+                <span className="text-slate-400 font-semibold">{tr('Kutilgan natija', 'Ожидаемый вывод', 'Expected output')}</span>
+                <textarea rows={3} value={lesson.expectedOutput} onChange={e => setLesson({ ...lesson, expectedOutput: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 font-mono text-cyan-200" />
               </label>
             </div>
           )}
 
           {activeTab === 'quiz' && (
-            <div className="space-y-3 text-xs">
-              {draft.quiz.map((q, qIdx) => (
+            <div className="space-y-3 text-xs max-h-[55vh] overflow-y-auto pr-1">
+              {lesson.quiz.map((q, qIdx) => (
                 <div key={qIdx} className="rounded-xl border border-white/10 bg-[#060914] p-4 space-y-2">
-                  <input
-                    value={q.question}
-                    onChange={e => {
-                      const next = [...draft.quiz];
-                      next[qIdx] = { ...q, question: e.target.value };
-                      setDraft({ ...draft, quiz: next });
-                    }}
-                    className="w-full rounded-lg border border-white/10 bg-[#0a0f24] px-3 py-2 font-semibold text-white"
-                  />
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-bold text-neon-cyan">Q{qIdx + 1}</span>
+                    <input
+                      value={q.question}
+                      onChange={e => {
+                        const next = [...lesson.quiz];
+                        next[qIdx] = { ...q, question: e.target.value };
+                        setLesson({ ...lesson, quiz: next });
+                      }}
+                      className="flex-1 rounded-lg border border-white/10 bg-[#0a0f24] px-3 py-1.5 font-semibold text-white"
+                    />
+                  </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {q.options.map((opt, optIdx) => (
                       <div key={optIdx} className="flex items-center gap-2">
                         <input
                           type="radio"
-                          name={`ai-correct-${qIdx}`}
+                          name={`groq-q-${qIdx}`}
                           checked={q.correctIndex === optIdx}
                           onChange={() => {
-                            const next = [...draft.quiz];
+                            const next = [...lesson.quiz];
                             next[qIdx] = { ...q, correctIndex: optIdx };
-                            setDraft({ ...draft, quiz: next });
+                            setLesson({ ...lesson, quiz: next });
                           }}
                         />
                         <input
                           value={opt}
                           onChange={e => {
-                            const next = [...draft.quiz];
-                            const opts = [...q.options];
+                            const next = [...lesson.quiz];
+                            const opts = [...q.options] as [string, string, string, string];
                             opts[optIdx] = e.target.value;
                             next[qIdx] = { ...q, options: opts };
-                            setDraft({ ...draft, quiz: next });
+                            setLesson({ ...lesson, quiz: next });
                           }}
                           className="flex-1 rounded-lg border border-white/10 bg-[#0a0f24] px-2.5 py-1.5 text-white"
                         />
@@ -534,9 +654,9 @@ export default function AdminAiGeneratorPage() {
                   <input
                     value={q.explanation}
                     onChange={e => {
-                      const next = [...draft.quiz];
+                      const next = [...lesson.quiz];
                       next[qIdx] = { ...q, explanation: e.target.value };
-                      setDraft({ ...draft, quiz: next });
+                      setLesson({ ...lesson, quiz: next });
                     }}
                     className="w-full rounded-lg border border-white/10 bg-[#0a0f24] px-3 py-1.5 text-slate-300"
                     placeholder="Explanation..."
@@ -546,38 +666,50 @@ export default function AdminAiGeneratorPage() {
             </div>
           )}
 
-          {/* Approval Bar */}
+          {activeTab === 'preview' && (
+            <div className="rounded-xl border border-white/10 bg-[#060914] p-5 max-h-[60vh] overflow-y-auto">
+              <LessonContent content={formatLessonMarkdown(lesson, programmingLanguage)} />
+            </div>
+          )}
+
+          {/* Approval Actions */}
           <div className="flex flex-col gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={approved}
-                onChange={e => setApproved(e.target.checked)}
-              />
-              <span>
-                {tr(
-                  'Men kontentni ko‘rib chiqdim va saqlashni tasdiqlayman.',
-                  'Я проверил контент и подтверждаю сохранение.',
-                  'I reviewed this generated content and approve saving it.',
-                )}
-              </span>
+              <input type="checkbox" checked={approved} onChange={e => setApproved(e.target.checked)} />
+              <span>{tr('Kontentni ko‘rib chiqdim va tasdiqlayman.', 'Я проверил контент и одобряю сохранение.', 'I have reviewed and approve this lesson and test.')}</span>
             </label>
+
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled={!approved || saving || !selectedCourse}
-                onClick={() => void handleSaveToCourse(false)}
-                className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10 disabled:opacity-40"
+                onClick={() => { setLesson(null); setApproved(false); }}
+                className="rounded-xl border border-white/15 px-3.5 py-2 text-xs text-slate-300 hover:bg-white/5"
               >
-                {tr('Qoralama saqlash', 'Сохранить черновик', 'Save as draft')}
+                {tr('Bekor qilish', 'Отмена', 'Cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={generating}
+                onClick={() => void handleGenerate()}
+                className="rounded-xl border border-violet-400/30 bg-violet-500/15 px-3.5 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-500/25 disabled:opacity-40"
+              >
+                {tr('Qayta yaratish', 'Перегенерировать', 'Regenerate')}
               </button>
               <button
                 type="button"
                 disabled={!approved || saving || !selectedCourse}
-                onClick={() => void handleSaveToCourse(true)}
+                onClick={() => void handleSave(false)}
+                className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10 disabled:opacity-40"
+              >
+                {tr('Qoralama saqlash', 'Сохранить черновик', 'Save draft')}
+              </button>
+              <button
+                type="button"
+                disabled={!approved || saving || !selectedCourse}
+                onClick={() => void handleSave(true)}
                 className="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2 text-xs font-bold text-white shadow-md disabled:opacity-40"
               >
-                {saving ? tr('Saqlanmoqda...', 'Сохранение...', 'Saving...') : tr('Tasdiqlash va chop etish', 'Опубликовать в Supabase', 'Approve & Publish')}
+                {saving ? tr('Saqlanmoqda...', 'Сохранение...', 'Saving...') : tr('Tasdiqlash va saqlash', 'Одобрить и сохранить', 'Approve & Save')}
               </button>
             </div>
           </div>

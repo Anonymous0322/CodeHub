@@ -5,6 +5,18 @@ import { useCourseStore } from '@/store/courseStore';
 import { useAuthStore } from '@/store/authStore';
 import { useI18n } from '@/components/providers';
 import { getSupabase } from '@/lib/supabase';
+import { FREE_GROQ_MODELS, FREE_OPENROUTER_MODELS } from '@/lib/admin/generatedLessonSchema';
+
+type AiProvider = 'groq' | 'openrouter';
+
+interface ProviderStatus {
+  provider: AiProvider;
+  configured: boolean;
+  defaultModel: string;
+  endpoint: string;
+}
+
+const PREFS_KEY = 'codehub-admin-ai-prefs';
 
 export default function AdminSettingsPage() {
   const courses = useCourseStore(state => state.courses);
@@ -12,17 +24,18 @@ export default function AdminSettingsPage() {
   const coursesInitialized = useCourseStore(state => state.initialized);
   const { currentUser } = useAuthStore();
   const { tr } = useI18n();
-  const [mode, setMode] = useState<'rules' | 'ai'>('rules');
-  const [hasGeminiKey, setHasGeminiKey] = useState(false);
-  const [hasOpenAiKey, setHasOpenAiKey] = useState(false);
-  const [geminiApiKey, setGeminiApiKey] = useState('');
-  const [openAiApiKey, setOpenAiApiKey] = useState('');
-  const [clearGeminiKey, setClearGeminiKey] = useState(false);
-  const [clearOpenAiKey, setClearOpenAiKey] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
+
+  // AI Settings (Groq & OpenRouter — NO API keys stored in browser or DB!)
+  const [statuses, setStatuses] = useState<ProviderStatus[]>([]);
+  const [loadingStatus, setLoadingStatus] = useState(true);
+  const [primaryProvider, setPrimaryProvider] = useState<AiProvider>('groq');
+  const [groqModel, setGroqModel] = useState<string>(FREE_GROQ_MODELS[0]);
+  const [openrouterModel, setOpenrouterModel] = useState<string>(FREE_OPENROUTER_MODELS[0]);
+  const [allowFallback, setAllowFallback] = useState(true);
+  const [maxTokens, setMaxTokens] = useState(4096);
+  const [temperature, setTemperature] = useState(0.4);
+  const [aiMessage, setAiMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [testingProvider, setTestingProvider] = useState<AiProvider | null>(null);
 
   // Website settings state
   const [siteName, setSiteName] = useState('CodeHub');
@@ -37,7 +50,46 @@ export default function AdminSettingsPage() {
   const [siteMessage, setSiteMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(PREFS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<{
+          primaryProvider: AiProvider;
+          groqModel: string;
+          openrouterModel: string;
+          allowFallback: boolean;
+          maxTokens: number;
+          temperature: number;
+        }>;
+        if (parsed.primaryProvider === 'groq' || parsed.primaryProvider === 'openrouter') setPrimaryProvider(parsed.primaryProvider);
+        if (parsed.groqModel) setGroqModel(parsed.groqModel);
+        if (parsed.openrouterModel) setOpenrouterModel(parsed.openrouterModel);
+        if (typeof parsed.allowFallback === 'boolean') setAllowFallback(parsed.allowFallback);
+        if (typeof parsed.maxTokens === 'number') setMaxTokens(parsed.maxTokens);
+        if (typeof parsed.temperature === 'number') setTemperature(parsed.temperature);
+      }
+    } catch {
+      // ignore
+    }
+
     let active = true;
+    void (async () => {
+      try {
+        const { data } = await getSupabase().auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) return;
+        const res = await fetch('/api/admin/ai/status', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const json = await res.json() as { providers?: ProviderStatus[] };
+        if (active && Array.isArray(json.providers)) setStatuses(json.providers);
+      } finally {
+        if (active) setLoadingStatus(false);
+      }
+    })();
+
     void (async () => {
       try {
         const { data, error } = await getSupabase().from('site_settings').select('*').eq('id', 'default').maybeSingle();
@@ -53,11 +105,49 @@ export default function AdminSettingsPage() {
         setAnnouncementEnabled(Boolean(data.announcement_enabled));
         setAnnouncementText(data.announcement_text || '');
       } catch {
-        // Optional migration table may not be applied yet.
+        // Optional migration table may not exist yet.
       }
     })();
+
     return () => { active = false; };
   }, []);
+
+  const saveAiPrefs = (e: FormEvent) => {
+    e.preventDefault();
+    window.localStorage.setItem(
+      PREFS_KEY,
+      JSON.stringify({ primaryProvider, groqModel, openrouterModel, allowFallback, maxTokens, temperature }),
+    );
+    setAiMessage({ text: tr('AI generator sozlamalari saqlandi.', 'Настройки AI генератора сохранены.', 'AI generator preferences saved.'), type: 'success' });
+  };
+
+  const handleTestProvider = async (provider: AiProvider) => {
+    setTestingProvider(provider);
+    setAiMessage(null);
+    try {
+      const { data } = await getSupabase().auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error('Please sign in again.');
+      const model = provider === 'groq' ? groqModel : openrouterModel;
+      const res = await fetch('/api/admin/ai/test-connection', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ provider, model }),
+      });
+      const json = await res.json() as { ok?: boolean; model?: string; latencyMs?: number; error?: string };
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || `${provider} connection test failed.`);
+      }
+      setAiMessage({
+        text: `${provider.toUpperCase()} connected successfully (${json.model}, ${json.latencyMs}ms).`,
+        type: 'success',
+      });
+    } catch (err) {
+      setAiMessage({ text: err instanceof Error ? err.message : 'Connection test failed.', type: 'error' });
+    } finally {
+      setTestingProvider(null);
+    }
+  };
 
   const saveSiteSettings = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -89,95 +179,23 @@ export default function AdminSettingsPage() {
     }
   };
 
-  useEffect(() => {
-    let active = true;
-    fetch('/api/ai/tutor', { cache: 'no-store' })
-      .then(async response => {
-        const result = await response.json() as {
-          mode?: 'rules' | 'ai';
-          hasGeminiKey?: boolean;
-          hasOpenAiKey?: boolean;
-          error?: string;
-        };
-        if (!response.ok) throw new Error(result.error || 'AI sozlamalarini yuklab bo‘lmadi.');
-        if (!active) return;
-        setMode(result.mode === 'ai' ? 'ai' : 'rules');
-        setHasGeminiKey(Boolean(result.hasGeminiKey));
-        setHasOpenAiKey(Boolean(result.hasOpenAiKey));
-      })
-      .catch(error => {
-        if (active) setErrorMessage(error instanceof Error ? error.message : 'AI sozlamalarini yuklab bo‘lmadi.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, []);
-
-  const saveAiSettings = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSaving(true);
-    setErrorMessage('');
-    setSuccessMessage('');
-    try {
-      const { data, error: sessionError } = await getSupabase().auth.getSession();
-      if (sessionError) throw sessionError;
-      const token = data.session?.access_token;
-      if (!token) throw new Error(tr('Sozlamani o‘zgartirish uchun qayta tizimga kiring.', 'Войдите снова, чтобы изменить настройки.', 'Sign in again to change these settings.'));
-
-      const response = await fetch('/api/ai/tutor', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          mode,
-          geminiApiKey,
-          openaiApiKey: openAiApiKey,
-          clearGeminiKey,
-          clearOpenAiKey: clearOpenAiKey,
-        }),
-      });
-      const result = await response.json() as {
-        mode?: 'rules' | 'ai';
-        hasGeminiKey?: boolean;
-        hasOpenAiKey?: boolean;
-        error?: string;
-      };
-      if (!response.ok) throw new Error(result.error || tr('AI sozlamalarini saqlab bo‘lmadi.', 'Не удалось сохранить настройки ИИ.', 'Could not save AI settings.'));
-
-      setMode(result.mode === 'ai' ? 'ai' : 'rules');
-      setHasGeminiKey(Boolean(result.hasGeminiKey));
-      setHasOpenAiKey(Boolean(result.hasOpenAiKey));
-      setGeminiApiKey('');
-      setOpenAiApiKey('');
-      setClearGeminiKey(false);
-      setClearOpenAiKey(false);
-      setSuccessMessage(tr('AI Ustoz sozlamalari saqlandi.', 'Настройки наставника сохранены.', 'AI tutor settings saved.'));
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : tr('AI sozlamalarini saqlab bo‘lmadi.', 'Не удалось сохранить настройки ИИ.', 'Could not save AI settings.'));
-    } finally {
-      setSaving(false);
-    }
-  };
+  const groqStatus = statuses.find(s => s.provider === 'groq');
+  const openrouterStatus = statuses.find(s => s.provider === 'openrouter');
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       <div className="pb-4 border-b border-white/10">
-        <h1 className="font-[Space_Grotesk] text-2xl sm:text-3xl font-bold text-white flex items-center gap-2">
-          <span>⚙️</span> {tr('Tizim sozlamalari', 'Настройки системы', 'System settings')}
+        <h1 className="font-[Space_Grotesk] text-2xl sm:text-3xl font-bold text-white">
+          {tr('Tizim va AI sozlamalari', 'Настройки системы и AI', 'System & AI Settings')}
         </h1>
         <p className="text-xs text-slate-400 mt-1">
-          {tr('CodeHub platformasi va ma’lumotlar bazasi holati.', 'Состояние платформы CodeHub и базы данных.', 'CodeHub platform and database status.')}
+          {tr('Platforma holati, Groq / OpenRouter AI provayderlari va umumiy sayt sozlamalari.', 'Состояние платформы, провайдеры Groq / OpenRouter и общие настройки сайта.', 'Platform status, Groq / OpenRouter AI configuration, and website settings.')}
         </p>
       </div>
 
       {/* System info */}
-      <div className="p-6 rounded-2xl border border-white/10 bg-[#0a0f24]">
-        <h2 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
-          <span>ℹ️</span> {tr('Tizim holati', 'Состояние системы', 'System status')}
-        </h2>
+      <div className="admin-card p-6 rounded-2xl border border-white/10 bg-[#0a0f24]">
+        <h2 className="text-sm font-bold text-white mb-4">{tr('Tizim holati', 'Состояние системы', 'System status')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
             <span className="text-slate-400 block mb-1">{tr('Platforma:', 'Платформа:', 'Platform:')}</span>
@@ -193,123 +211,117 @@ export default function AdminSettingsPage() {
           </div>
           <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
             <span className="text-slate-400 block mb-1">{tr('Ma’lumotlar bazasi:', 'База данных:', 'Database:')}</span>
-            <span className={`font-mono font-bold ${syncError ? 'text-red-300' : 'text-purple-300'}`}>{syncError ? tr('Ulaniş xatosi', 'Ошибка подключения', 'Connection error') : coursesInitialized ? tr('Supabase bilan ulangan', 'Подключено к Supabase', 'Connected to Supabase') : tr('Supabase’ga ulanmoqda...', 'Подключение к Supabase...', 'Connecting to Supabase...')}</span>
+            <span className={`font-mono font-bold ${syncError ? 'text-red-300' : 'text-purple-300'}`}>
+              {syncError ? tr('Ulaniş xatosi', 'Ошибка подключения', 'Connection error') : coursesInitialized ? tr('Supabase bilan ulangan', 'Подключено к Supabase', 'Connected to Supabase') : tr('Ulanmoqda...', 'Подключение...', 'Connecting...')}
+            </span>
           </div>
         </div>
       </div>
 
-      <form onSubmit={saveAiSettings} className="space-y-5 rounded-2xl border border-violet-400/20 bg-[#0a0f24] p-5 sm:p-6">
+      {/* Groq & OpenRouter AI Settings */}
+      <form onSubmit={saveAiPrefs} className="admin-card space-y-5 rounded-2xl border border-violet-400/20 bg-[#0a0f24] p-5 sm:p-6 text-xs">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-bold text-white">
-            <span>🤖</span> {tr('AI Ustoz boshqaruvi', 'Управление AI-наставником', 'AI tutor controls')}
-          </h2>
-          <p className="mt-1 text-xs leading-5 text-slate-400">
+          <h2 className="text-base font-bold text-white">{tr('AI Dars Generator sozlamalari', 'Настройки AI генератора уроков', 'AI Lesson Generator Settings')}</h2>
+          <p className="mt-1 text-slate-400">
             {tr(
-              'AI Ustozning ishlash rejimini tanlang. API kalitlari serverda shifrlangan holda saqlanadi.',
-              'Выберите режим наставника. API-ключи хранятся на сервере в зашифрованном виде.',
-              'Choose how the tutor works. API keys are encrypted and stored on the server.',
+              'API kalitlari faqat server muhit o‘zgaruvchilarida (GROQ_API_KEY, OPENROUTER_API_KEY) saqlanadi va frontendga uzatilmaydi.',
+              'API-ключи хранятся только в серверных переменных окружения (GROQ_API_KEY, OPENROUTER_API_KEY) и никогда не передаются в браузер.',
+              'API keys are strictly server-only environment variables (GROQ_API_KEY, OPENROUTER_API_KEY) and are never stored in browser localStorage.',
             )}
           </p>
         </div>
 
-        <fieldset className="grid gap-3 sm:grid-cols-2" disabled={loading || saving}>
-          <legend className="sr-only">{tr('AI Ustoz rejimi', 'Режим AI-наставника', 'AI tutor mode')}</legend>
-          <label className={`cursor-pointer rounded-xl border p-4 transition-colors ${mode === 'rules' ? 'border-cyan-400/50 bg-cyan-400/[0.08]' : 'border-white/10 bg-white/[0.02]'}`}>
-            <span className="flex items-center gap-2 text-sm font-semibold text-white">
-              <input type="radio" name="ai-tutor-mode" value="rules" checked={mode === 'rules'} onChange={() => setMode('rules')} />
-              {tr('1-rejim: tayyor qoidalar', 'Режим 1: готовые правила', 'Mode 1: predefined rules')}
-            </span>
-            <span className="mt-2 block text-xs leading-5 text-slate-400">
-              {tr('API kaliti kerak emas. Oldindan yozilgan qoidalar asosida javob beradi.', 'API-ключ не нужен. Ответы формируются по заранее заданным правилам.', 'No API key needed. Replies follow predefined rules.')}
-            </span>
-          </label>
-          <label className={`cursor-pointer rounded-xl border p-4 transition-colors ${mode === 'ai' ? 'border-violet-400/50 bg-violet-400/[0.08]' : 'border-white/10 bg-white/[0.02]'}`}>
-            <span className="flex items-center gap-2 text-sm font-semibold text-white">
-              <input type="radio" name="ai-tutor-mode" value="ai" checked={mode === 'ai'} onChange={() => setMode('ai')} />
-              {tr('2-rejim: haqiqiy AI', 'Режим 2: настоящий ИИ', 'Mode 2: real AI')}
-            </span>
-            <span className="mt-2 block text-xs leading-5 text-slate-400">
-              {tr('Ikkala kalit ham saqlansa, Gemini avval sinab ko‘riladi; limiti tugasa OpenAI ishlaydi. Har yangi savolda Gemini qayta sinab ko‘riladi.', 'Если сохранены оба ключа, сначала используется Gemini; при исчерпании лимита — OpenAI. Для каждого нового вопроса Gemini проверяется снова.', 'If both keys are saved, Gemini is tried first; OpenAI takes over when its limit is reached. Gemini is retried for every new question.')}
-            </span>
-          </label>
-        </fieldset>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.02] p-4">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="gemini-api-key" className="text-sm font-semibold text-white">Google Gemini</label>
-              <span className={`text-[10px] ${hasGeminiKey && !clearGeminiKey ? 'text-emerald-300' : 'text-slate-500'}`}>
-                {hasGeminiKey && !clearGeminiKey ? tr('Kalit saqlangan', 'Ключ сохранён', 'Key saved') : tr('Kalit kiritilmagan', 'Ключ не добавлен', 'No key added')}
+        {/* Provider Status Cards */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-white">Groq (Primary Free)</span>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-mono ${groqStatus?.configured ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-200'}`}>
+                {loadingStatus ? '...' : groqStatus?.configured ? 'CONFIGURED' : 'NOT SET'}
               </span>
             </div>
-            <input
-              id="gemini-api-key"
-              type="password"
-              autoComplete="new-password"
-              maxLength={500}
-              value={geminiApiKey}
-              onChange={event => { setGeminiApiKey(event.target.value); setClearGeminiKey(false); }}
-              placeholder={hasGeminiKey ? tr('Yangi kalit kiritish uchun yozing', 'Введите новый ключ для замены', 'Enter a new key to replace it') : 'Gemini API key'}
-              className="w-full rounded-lg border border-white/10 bg-[#060913] px-3 py-2.5 text-xs text-white outline-none placeholder:text-slate-500 focus:border-violet-400/50"
-            />
-            {hasGeminiKey && (
-              <label className="flex items-center gap-2 text-[11px] text-slate-400">
-                <input type="checkbox" checked={clearGeminiKey} onChange={event => { setClearGeminiKey(event.target.checked); setGeminiApiKey(''); }} />
-                {tr('Saqlangan Gemini kalitini o‘chirish', 'Удалить сохранённый ключ Gemini', 'Remove saved Gemini key')}
-              </label>
-            )}
+            <p className="font-mono text-[10px] text-slate-500">ENV: GROQ_API_KEY / GROQ_MODEL</p>
+            <select
+              value={groqModel}
+              onChange={e => setGroqModel(e.target.value)}
+              className="w-full rounded-lg border border-white/10 bg-[#060913] px-2.5 py-2 font-mono text-[11px] text-white"
+            >
+              {FREE_GROQ_MODELS.map(m => <option key={m} value={m}>{m}</option>)}
+            </select>
+            <button
+              type="button"
+              disabled={testingProvider !== null || !groqStatus?.configured}
+              onClick={() => void handleTestProvider('groq')}
+              className="rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-3 py-1.5 text-[11px] font-semibold text-cyan-200 disabled:opacity-40"
+            >
+              {testingProvider === 'groq' ? 'Testing...' : 'Test Groq Connection'}
+            </button>
           </div>
 
-          <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.02] p-4">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="openai-api-key" className="text-sm font-semibold text-white">OpenAI</label>
-              <span className={`text-[10px] ${hasOpenAiKey && !clearOpenAiKey ? 'text-emerald-300' : 'text-slate-500'}`}>
-                {hasOpenAiKey && !clearOpenAiKey ? tr('Kalit saqlangan', 'Ключ сохранён', 'Key saved') : tr('Kalit kiritilmagan', 'Ключ не добавлен', 'No key added')}
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-white">OpenRouter (:free only)</span>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-mono ${openrouterStatus?.configured ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-500/15 text-slate-400'}`}>
+                {loadingStatus ? '...' : openrouterStatus?.configured ? 'CONFIGURED' : 'OPTIONAL'}
               </span>
             </div>
-            <input
-              id="openai-api-key"
-              type="password"
-              autoComplete="new-password"
-              maxLength={500}
-              value={openAiApiKey}
-              onChange={event => { setOpenAiApiKey(event.target.value); setClearOpenAiKey(false); }}
-              placeholder={hasOpenAiKey ? tr('Yangi kalit kiritish uchun yozing', 'Введите новый ключ для замены', 'Enter a new key to replace it') : 'OpenAI API key'}
-              className="w-full rounded-lg border border-white/10 bg-[#060913] px-3 py-2.5 text-xs text-white outline-none placeholder:text-slate-500 focus:border-violet-400/50"
-            />
-            {hasOpenAiKey && (
-              <label className="flex items-center gap-2 text-[11px] text-slate-400">
-                <input type="checkbox" checked={clearOpenAiKey} onChange={event => { setClearOpenAiKey(event.target.checked); setOpenAiApiKey(''); }} />
-                {tr('Saqlangan OpenAI kalitini o‘chirish', 'Удалить сохранённый ключ OpenAI', 'Remove saved OpenAI key')}
-              </label>
-            )}
+            <p className="font-mono text-[10px] text-slate-500">ENV: OPENROUTER_API_KEY / OPENROUTER_MODEL</p>
+            <select
+              value={openrouterModel}
+              onChange={e => setOpenrouterModel(e.target.value)}
+              className="w-full rounded-lg border border-white/10 bg-[#060913] px-2.5 py-2 font-mono text-[11px] text-white"
+            >
+              {FREE_OPENROUTER_MODELS.map(m => <option key={m} value={m}>{m}</option>)}
+            </select>
+            <button
+              type="button"
+              disabled={testingProvider !== null || !openrouterStatus?.configured}
+              onClick={() => void handleTestProvider('openrouter')}
+              className="rounded-lg border border-violet-400/30 bg-violet-500/10 px-3 py-1.5 text-[11px] font-semibold text-violet-200 disabled:opacity-40"
+            >
+              {testingProvider === 'openrouter' ? 'Testing...' : 'Test OpenRouter Connection'}
+            </button>
           </div>
         </div>
 
-        <p className="rounded-lg border border-amber-400/20 bg-amber-400/[0.05] p-3 text-[11px] leading-5 text-amber-100/80">
-          {tr(
-            'Haqiqiy AI rejimida foydalanuvchi savollari Gemini yoki OpenAI’ga uzatiladi va API tarifiga qarab haq olinishi mumkin. Kalitlar qayta ko‘rsatilmaydi; kalitni almashtirish uchun yangisini kiriting.',
-            'В режиме настоящего ИИ вопросы пользователей отправляются в Gemini или OpenAI и могут тарифицироваться по условиям API. Сохранённые ключи повторно не показываются; для замены введите новый.',
-            'In real-AI mode, user questions are sent to Gemini or OpenAI and may incur API charges. Saved keys are never displayed again; enter a new key to replace one.',
-          )}
-        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <label className="space-y-1 text-slate-300">
+            <span className="font-semibold">{tr('Asosiy provayder', 'Основной провайдер', 'Primary provider')}</span>
+            <select value={primaryProvider} onChange={e => setPrimaryProvider(e.target.value as AiProvider)} className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white">
+              <option value="groq">Groq</option>
+              <option value="openrouter">OpenRouter (:free)</option>
+            </select>
+          </label>
+          <label className="space-y-1 text-slate-300">
+            <span className="font-semibold">{tr('Max output tokens', 'Макс. токенов', 'Max output length')}</span>
+            <input type="number" min={512} max={8192} value={maxTokens} onChange={e => setMaxTokens(Math.min(8192, Math.max(512, Number(e.target.value) || 4096)))} className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white" />
+          </label>
+          <label className="space-y-1 text-slate-300">
+            <span className="font-semibold">Temperature ({temperature})</span>
+            <input type="range" min={0} max={1} step={0.1} value={temperature} onChange={e => setTemperature(Number(e.target.value))} className="w-full mt-2" />
+          </label>
+        </div>
 
-        {errorMessage && <p role="alert" className="text-xs text-rose-300">{errorMessage}</p>}
-        {successMessage && <p role="status" className="text-xs text-emerald-300">{successMessage}</p>}
-        <div className="flex flex-col gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[11px] text-slate-500">
-            {loading
-              ? tr('Sozlamalar yuklanmoqda...', 'Загрузка настроек...', 'Loading settings...')
-              : tr('Holat faqat kalit bor-yo‘qligini ko‘rsatadi; kalitning o‘zi ochilmaydi.', 'Показывается только наличие ключа, сам ключ не раскрывается.', 'Only whether a key exists is shown; the key itself is never revealed.')}
+        <label className="flex items-center gap-2 text-slate-200 cursor-pointer">
+          <input type="checkbox" checked={allowFallback} onChange={e => setAllowFallback(e.target.checked)} />
+          <span>{tr('Rate limit yoki vaqtinchalik xatoda ikkinchi bepul provayderga o‘tish', 'Использовать резервный бесплатный провайдер при лимите', 'Automatically fall back to the secondary free provider on rate limit or temporary outage')}</span>
+        </label>
+
+        {aiMessage && (
+          <p role="status" className={aiMessage.type === 'success' ? 'text-emerald-300' : 'text-rose-300'}>
+            {aiMessage.text}
           </p>
-          <button type="submit" disabled={loading || saving} className="min-h-11 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-500/20 disabled:cursor-not-allowed disabled:opacity-50">
-            {saving ? tr('Saqlanmoqda...', 'Сохранение...', 'Saving...') : tr('AI sozlamalarini saqlash', 'Сохранить настройки ИИ', 'Save AI settings')}
+        )}
+
+        <div className="flex justify-end border-t border-white/10 pt-4">
+          <button type="submit" className="rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-500/20">
+            {tr('AI sozlamalarini saqlash', 'Сохранить настройки AI', 'Save AI preferences')}
           </button>
         </div>
       </form>
 
       {/* Website Settings */}
-      <form onSubmit={saveSiteSettings} className="space-y-4 rounded-2xl border border-white/10 bg-[#0a0f24] p-5 sm:p-6 text-xs">
+      <form onSubmit={saveSiteSettings} className="admin-card space-y-4 rounded-2xl border border-white/10 bg-[#0a0f24] p-5 sm:p-6 text-xs">
         <div>
           <h2 className="text-base font-bold text-white">{tr('Sayt sozlamalari', 'Настройки сайта', 'Website settings')}</h2>
           <p className="mt-1 text-slate-400">
