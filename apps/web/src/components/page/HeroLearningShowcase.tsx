@@ -6,12 +6,13 @@ import gsap from 'gsap';
 import { useI18n } from '@/components/providers';
 
 interface TechNode {
-  id: 'html' | 'css' | 'js' | 'python';
+  id: string;
   name: string;
   short: string;
   color: string;
   glow: string;
-  angle: number; // degrees around orbit
+  orbit: 'a' | 'b';
+  phase: number;
   uz: { role: string; project: string };
   ru: { role: string; project: string };
   en: { role: string; project: string };
@@ -23,21 +24,23 @@ const TECH_NODES: TechNode[] = [
     name: 'HTML5',
     short: 'HTML',
     color: '#fb923c',
-    glow: 'rgba(251, 146, 60, 0.45)',
-    angle: -135,
-    uz: { role: 'Sahifa tuzilmasi', project: 'Vizitka & Blog sahifalari' },
-    ru: { role: 'Структура сайта', project: 'Страница-визитка и блог' },
-    en: { role: 'Web structure', project: 'Personal & blog pages' },
+    glow: 'rgba(251, 146, 60, 0.5)',
+    orbit: 'a',
+    phase: 0,
+    uz: { role: 'Sahifa tuzilmasi', project: 'Vizitka & Blog sahifasi' },
+    ru: { role: 'Структура сайта', project: 'Страница-визитка' },
+    en: { role: 'Web structure', project: 'Personal & blog page' },
   },
   {
     id: 'css',
     name: 'CSS3',
     short: 'CSS',
     color: '#38bdf8',
-    glow: 'rgba(56, 189, 248, 0.45)',
-    angle: -45,
-    uz: { role: 'Dizayn va animatsiya', project: 'Responsive landing UI' },
-    ru: { role: 'Дизайн и анимации', project: 'Адаптивные лендинги' },
+    glow: 'rgba(56, 189, 248, 0.5)',
+    orbit: 'a',
+    phase: (Math.PI * 2) / 3,
+    uz: { role: 'Dizayn & animatsiya', project: 'Responsive landing UI' },
+    ru: { role: 'Дизайн и анимации', project: 'Адаптивный лендинг' },
     en: { role: 'Design & motion', project: 'Responsive landing UI' },
   },
   {
@@ -45,22 +48,36 @@ const TECH_NODES: TechNode[] = [
     name: 'JavaScript',
     short: 'JS',
     color: '#facc15',
-    glow: 'rgba(250, 204, 21, 0.45)',
-    angle: 45,
-    uz: { role: 'Mantiq va interaktivlik', project: 'To-Do & Quiz ilovalar' },
-    ru: { role: 'Логика и интерактив', project: 'To-Do и Quiz приложения' },
-    en: { role: 'Logic & apps', project: 'Interactive web apps' },
+    glow: 'rgba(250, 204, 21, 0.5)',
+    orbit: 'a',
+    phase: (Math.PI * 4) / 3,
+    uz: { role: 'Mantiq & ilovalar', project: 'To-Do & Quiz ilova' },
+    ru: { role: 'Логика и приложения', project: 'To-Do и Quiz' },
+    en: { role: 'Logic & web apps', project: 'Interactive web app' },
   },
   {
     id: 'python',
     name: 'Python',
     short: 'PY',
     color: '#34d399',
-    glow: 'rgba(52, 211, 153, 0.45)',
-    angle: 135,
-    uz: { role: 'Avtomatlashtirish & AI', project: 'Botlar va algoritmlar' },
-    ru: { role: 'Автоматизация и ИИ', project: 'Боты и алгоритмы' },
-    en: { role: 'Automation & AI', project: 'Scripts, bots & logic' },
+    glow: 'rgba(52, 211, 153, 0.5)',
+    orbit: 'b',
+    phase: 0.4,
+    uz: { role: 'Algoritm & AI asoslari', project: 'Skriptlar va botlar' },
+    ru: { role: 'Алгоритмы и ИИ', project: 'Скрипты и боты' },
+    en: { role: 'Automation & AI', project: 'Scripts & bots' },
+  },
+  {
+    id: 'react',
+    name: 'React',
+    short: 'UI',
+    color: '#60a5fa',
+    glow: 'rgba(96, 165, 250, 0.5)',
+    orbit: 'b',
+    phase: 0.4 + Math.PI,
+    uz: { role: 'Komponentlar', project: 'Zamonaviy web ilova' },
+    ru: { role: 'Компоненты', project: 'Современные веб-приложения' },
+    en: { role: 'Modern UI apps', project: 'Dynamic dashboard' },
   },
 ];
 
@@ -68,7 +85,9 @@ export function HeroLearningShowcase() {
   const { language, tr } = useI18n();
   const stageRef = useRef<HTMLDivElement>(null);
   const tiltRef = useRef<HTMLDivElement>(null);
-  const [activeId, setActiveId] = useState<TechNode['id']>('js');
+  const nodeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const pausedRef = useRef(false);
+  const [activeId, setActiveId] = useState<string>('js');
 
   const activeNode = TECH_NODES.find(n => n.id === activeId) || TECH_NODES[2];
   const activeCopy = activeNode[language] || activeNode.en;
@@ -79,198 +98,207 @@ export function HeroLearningShowcase() {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const ctx = gsap.context(() => {
-      // Gentle spinning orbital rings
-      gsap.to('.orbit-ring-slow', {
+      gsap.to('.orbit-ring-spin-a', {
         rotation: 360,
-        duration: 42,
+        duration: 28,
         repeat: -1,
         ease: 'none',
-        transformOrigin: '50% 50%',
       });
-      gsap.to('.orbit-ring-reverse', {
+      gsap.to('.orbit-ring-spin-b', {
         rotation: -360,
-        duration: 58,
+        duration: 36,
         repeat: -1,
         ease: 'none',
-        transformOrigin: '50% 50%',
       });
-
-      // Soft pulsing core aura
-      gsap.to('.hub-core-pulse', {
-        scale: 1.12,
-        opacity: 0.75,
-        duration: 2.6,
+      gsap.to('.sphere-glow-pulse', {
+        scale: 1.16,
+        opacity: 0.85,
+        duration: 2.8,
         repeat: -1,
         yoyo: true,
         ease: 'sine.inOut',
       });
-
-      // Floating tech nodes
-      gsap.utils.toArray<HTMLElement>('.orbit-node').forEach((node, i) => {
-        gsap.to(node, {
-          y: i % 2 === 0 ? -9 : 9,
-          duration: 2.4 + i * 0.35,
-          repeat: -1,
-          yoyo: true,
-          ease: 'sine.inOut',
-        });
-      });
-
-      // Floating feature badges
-      gsap.utils.toArray<HTMLElement>('.float-badge').forEach((badge, i) => {
-        gsap.to(badge, {
-          y: i % 2 === 0 ? -7 : 7,
-          duration: 3 + i * 0.4,
-          repeat: -1,
-          yoyo: true,
-          ease: 'sine.inOut',
-        });
-      });
     }, container);
 
-    return () => ctx.revert();
+    let rafId = 0;
+    let t = 0;
+    let lastTime = performance.now();
+
+    const animate = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      if (!pausedRef.current) {
+        t += dt * 0.42;
+      }
+
+      const width = container.clientWidth || 440;
+      const isCompact = width < 380;
+      const rxA = isCompact ? 128 : 168;
+      const ryA = isCompact ? 54 : 72;
+      const rxB = isCompact ? 112 : 148;
+      const ryB = isCompact ? 76 : 98;
+
+      for (const node of TECH_NODES) {
+        const el = nodeRefs.current[node.id];
+        if (!el) continue;
+
+        let x = 0;
+        let y = 0;
+        let z = 0;
+
+        if (node.orbit === 'a') {
+          const angle = t + node.phase;
+          const baseX = Math.cos(angle) * rxA;
+          const baseY = Math.sin(angle) * ryA;
+          x = baseX * Math.cos(-0.24) - baseY * Math.sin(-0.24);
+          y = baseX * Math.sin(-0.24) + baseY * Math.cos(-0.24);
+          z = Math.sin(angle);
+        } else {
+          const angle = -t * 0.82 + node.phase;
+          const baseX = Math.cos(angle) * rxB;
+          const baseY = Math.sin(angle) * ryB;
+          x = baseX * Math.cos(0.45) - baseY * Math.sin(0.45);
+          y = baseX * Math.sin(0.45) + baseY * Math.cos(0.45);
+          z = Math.sin(angle);
+        }
+
+        const scale = 0.78 + (z + 1) * 0.16;
+        const opacity = 0.55 + (z + 1) * 0.225;
+        const zIndex = z > 0 ? 30 : 10;
+
+        el.style.transform = `translate(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px)) scale(${scale.toFixed(3)})`;
+        el.style.opacity = opacity.toFixed(3);
+        el.style.zIndex = String(zIndex);
+      }
+
+      rafId = requestAnimationFrame(animate);
+    };
+
+    rafId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      ctx.revert();
+    };
   }, []);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const card = tiltRef.current;
-    if (!card) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!card || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const rect = card.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
     const y = (e.clientY - rect.top) / rect.height - 0.5;
     gsap.to(card, {
-      rotateY: x * 10,
-      rotateX: -y * 10,
+      rotateY: x * 14,
+      rotateX: -y * 12,
       duration: 0.45,
       ease: 'power2.out',
-      transformPerspective: 900,
+      transformPerspective: 1000,
     });
   };
 
   const handleMouseLeave = () => {
+    pausedRef.current = false;
     const card = tiltRef.current;
     if (!card) return;
     gsap.to(card, {
       rotateY: 0,
       rotateX: 0,
-      duration: 0.7,
-      ease: 'elastic.out(1, 0.5)',
+      duration: 0.75,
+      ease: 'elastic.out(1, 0.45)',
     });
   };
 
   return (
     <div
       ref={stageRef}
+      onMouseEnter={() => { pausedRef.current = true; }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative mx-auto flex w-full max-w-[540px] flex-col items-center justify-center py-4 lg:ml-auto lg:mr-0"
-      style={{ perspective: 1000 }}
+      className="relative mx-auto flex w-full max-w-[540px] flex-col items-center justify-center lg:ml-auto lg:mr-0"
+      style={{ perspective: 1100 }}
     >
-      {/* 3D Interactive Orbital Stage */}
       <div
         ref={tiltRef}
-        className="relative flex h-[340px] w-full items-center justify-center sm:h-[390px]"
+        className="relative flex h-[320px] w-full items-center justify-center sm:h-[380px]"
         style={{ transformStyle: 'preserve-3d' }}
       >
-        {/* Ambient radial energy behind core */}
         <div
           aria-hidden="true"
-          className="hub-core-pulse pointer-events-none absolute h-56 w-56 rounded-full blur-3xl transition-colors duration-500 sm:h-72 sm:w-72"
+          className="sphere-glow-pulse pointer-events-none absolute h-52 w-52 rounded-full blur-[65px] transition-colors duration-500 sm:h-64 sm:w-64"
           style={{ backgroundColor: activeNode.glow }}
         />
 
-        {/* Outer dashed orbital ring */}
         <div
           aria-hidden="true"
-          className="orbit-ring-reverse pointer-events-none absolute h-[290px] w-[290px] rounded-full border border-dashed border-white/15 sm:h-[340px] sm:w-[340px]"
-        />
+          className="pointer-events-none absolute h-[300px] w-[300px] sm:h-[350px] sm:w-[350px]"
+          style={{ transform: 'rotate(-14deg) rotateX(65deg)', transformStyle: 'preserve-3d' }}
+        >
+          <div className="orbit-ring-spin-a h-full w-full rounded-full border border-cyan-400/35 shadow-[0_0_24px_rgba(34,211,238,0.18)]">
+            <span className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-neon-cyan shadow-[0_0_16px_rgba(25,212,255,1)]" />
+          </div>
+        </div>
 
-        {/* Inner glowing orbital ring */}
         <div
           aria-hidden="true"
-          className="orbit-ring-slow pointer-events-none absolute h-[210px] w-[210px] rounded-full border border-indigo-400/25 sm:h-[250px] sm:w-[250px]"
+          className="pointer-events-none absolute h-[270px] w-[270px] sm:h-[320px] sm:w-[320px]"
+          style={{ transform: 'rotate(26deg) rotateX(60deg)', transformStyle: 'preserve-3d' }}
         >
-          <span className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-neon-cyan shadow-[0_0_16px_rgba(25,212,255,0.9)]" />
-          <span className="absolute -bottom-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-violet-400 shadow-[0_0_14px_rgba(167,139,250,0.9)]" />
+          <div className="orbit-ring-spin-b h-full w-full rounded-full border border-dashed border-violet-400/40 shadow-[0_0_20px_rgba(167,139,250,0.15)]">
+            <span className="absolute -bottom-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-violet-400 shadow-[0_0_14px_rgba(167,139,250,1)]" />
+          </div>
         </div>
 
-        {/* Center Core Hub */}
         <div
-          className="relative z-10 flex h-24 w-24 flex-col items-center justify-center rounded-3xl border border-white/20 bg-gradient-to-br from-[#141c38]/95 to-[#0b1022]/95 shadow-[0_20px_50px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-xl sm:h-28 sm:w-28"
-          style={{ transform: 'translateZ(35px)' }}
+          aria-hidden="true"
+          className="relative z-20 flex h-24 w-24 items-center justify-center rounded-full border border-white/25 bg-[radial-gradient(circle_at_30%_30%,rgba(255,255,255,0.28),rgba(59,130,246,0.22)_40%,rgba(12,18,38,0.96)_80%)] shadow-[0_0_60px_rgba(59,130,246,0.45),inset_0_0_24px_rgba(255,255,255,0.15)] backdrop-blur-xl sm:h-28 sm:w-28"
         >
-          <span
-            className="font-mono text-2xl font-bold tracking-tight transition-colors duration-300 sm:text-3xl"
-            style={{ color: activeNode.color }}
-          >
-            &lt;/&gt;
-          </span>
-          <span className="mt-1 text-[10px] font-semibold tracking-wider text-slate-300 uppercase">
-            CodeHub
-          </span>
+          <div className="text-center">
+            <span
+              className="block font-mono text-2xl font-black tracking-tight transition-colors duration-300 sm:text-3xl"
+              style={{ color: activeNode.color, textShadow: `0 0 18px ${activeNode.glow}` }}
+            >
+              &lt;/&gt;
+            </span>
+            <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-slate-200">
+              CodeHub
+            </span>
+          </div>
         </div>
 
-        {/* Orbiting Interactive Language Nodes */}
         {TECH_NODES.map(node => {
-          const rad = (node.angle * Math.PI) / 180;
-          const radiusPercent = 38;
-          const left = `${50 + Math.cos(rad) * radiusPercent}%`;
-          const top = `${50 + Math.sin(rad) * radiusPercent}%`;
           const isActive = node.id === activeId;
           return (
             <button
               key={node.id}
+              ref={el => { nodeRefs.current[node.id] = el; }}
               type="button"
               onClick={() => setActiveId(node.id)}
               onMouseEnter={() => setActiveId(node.id)}
               aria-pressed={isActive}
-              className="orbit-node group absolute z-20 -translate-x-1/2 -translate-y-1/2 focus:outline-none"
-              style={{ left, top, transform: 'translate(-50%, -50%) translateZ(45px)' }}
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 focus:outline-none"
             >
               <div
-                className={`flex h-16 w-16 flex-col items-center justify-center rounded-2xl border backdrop-blur-xl transition-all duration-300 sm:h-[74px] sm:w-[74px] ${
-                  isActive
-                    ? 'scale-110 bg-[#131b35]/95 shadow-[0_14px_34px_rgba(0,0,0,0.5)]'
-                    : 'bg-[#0d1326]/85 hover:scale-105'
-                }`}
+                className="flex h-14 w-14 flex-col items-center justify-center rounded-2xl border backdrop-blur-xl transition-colors duration-300 sm:h-16 sm:w-16"
                 style={{
-                  borderColor: isActive ? node.color : 'rgba(255,255,255,0.12)',
-                  boxShadow: isActive ? `0 0 28px ${node.glow}` : undefined,
+                  backgroundColor: isActive ? 'rgba(18, 26, 52, 0.96)' : 'rgba(11, 16, 36, 0.88)',
+                  borderColor: isActive ? node.color : 'rgba(255,255,255,0.16)',
+                  boxShadow: isActive ? `0 0 28px ${node.glow}, inset 0 1px 0 rgba(255,255,255,0.2)` : '0 10px 25px rgba(0,0,0,0.45)',
                 }}
               >
-                <span className="font-mono text-sm font-extrabold sm:text-base" style={{ color: node.color }}>
+                <span className="font-mono text-xs font-extrabold sm:text-sm" style={{ color: node.color }}>
                   {node.short}
                 </span>
-                <span className="mt-0.5 text-[9px] font-medium text-slate-400 group-hover:text-slate-200">
-                  {node.name}
-                </span>
+                <span className="text-[8px] font-medium text-slate-300">{node.name}</span>
               </div>
             </button>
           );
         })}
-
-        {/* Floating SaaS Accent Pills */}
-        <div
-          className="float-badge pointer-events-none absolute left-2 top-6 z-20 hidden rounded-xl border border-white/10 bg-[#0d1326]/85 px-3 py-2 text-[10px] font-semibold text-slate-200 shadow-xl backdrop-blur-md sm:flex sm:items-center sm:gap-2"
-          style={{ transform: 'translateZ(25px)' }}
-        >
-          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-emerald-400/15 text-emerald-300">✓</span>
-          <span>{tr('Amaliy mashqlar', 'Практика кода', 'Hands-on practice')}</span>
-        </div>
-
-        <div
-          className="float-badge pointer-events-none absolute bottom-6 right-2 z-20 hidden rounded-xl border border-white/10 bg-[#0d1326]/85 px-3 py-2 text-[10px] font-semibold text-slate-200 shadow-xl backdrop-blur-md sm:flex sm:items-center sm:gap-2"
-          style={{ transform: 'translateZ(25px)' }}
-        >
-          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-violet-400/15 text-violet-300">★</span>
-          <span>{tr('Real portfolio', 'Портфолио', 'Portfolio ready')}</span>
-        </div>
       </div>
 
-      {/* Interactive Selected Skill Spotlight Card */}
       <div
-        className="relative z-20 mt-2 flex w-full max-w-[420px] items-center justify-between gap-4 rounded-2xl border bg-[#0c1224]/90 px-4 py-3.5 shadow-[0_14px_40px_rgba(0,0,0,0.4)] backdrop-blur-xl transition-colors duration-300"
-        style={{ borderColor: `${activeNode.color}44` }}
+        className="relative z-30 flex w-full max-w-[430px] items-center justify-between gap-4 rounded-2xl border bg-[#0c1224]/92 px-4 py-3.5 shadow-[0_18px_45px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-colors duration-300"
+        style={{ borderColor: `${activeNode.color}55` }}
       >
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -282,7 +310,7 @@ export function HeroLearningShowcase() {
             <span className="text-[10px] text-slate-400">· {activeCopy.role}</span>
           </div>
           <p className="mt-0.5 truncate text-[11px] text-slate-400">
-            {tr('Loyiha:', 'Проект:', 'Build:')} <span className="text-slate-200">{activeCopy.project}</span>
+            {tr('Natija:', 'Проект:', 'Build:')} <span className="font-medium text-slate-200">{activeCopy.project}</span>
           </p>
         </div>
 
