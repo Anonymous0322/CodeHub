@@ -673,13 +673,18 @@ export default function AdminAiGeneratorPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setLesson({
-                      ...lesson,
-                      exerciseChecks: [
-                        ...(lesson.exerciseChecks || []),
-                        { id: `chk-${crypto.randomUUID().slice(0, 6)}`, label: 'New check', selector: 'p', type: 'style', property: 'color', expected: 'red' },
-                      ],
-                    })}
+                    onClick={() => {
+                      const lower = programmingLanguage.toLowerCase();
+                      const defaultCheck = lower === 'css'
+                        ? { id: `chk-${crypto.randomUUID().slice(0, 6)}`, label: 'CSS style check', selector: 'p', type: 'style' as const, property: 'color', expected: 'red' }
+                        : lower === 'javascript' || lower === 'js'
+                        ? { id: `chk-${crypto.randomUUID().slice(0, 6)}`, label: 'Output text check', selector: '#output', type: 'text' as const, expected: '' }
+                        : { id: `chk-${crypto.randomUUID().slice(0, 6)}`, label: 'Element exists check', selector: 'h1', type: 'element' as const };
+                      setLesson({
+                        ...lesson,
+                        exerciseChecks: [...(lesson.exerciseChecks || []), defaultCheck],
+                      });
+                    }}
                     className="rounded-lg border border-neon-cyan/30 bg-neon-cyan/10 px-2.5 py-1 text-[11px] font-semibold text-neon-cyan"
                   >
                     + {tr('Tekshiruv', 'Проверка', 'Add check')}

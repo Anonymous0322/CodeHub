@@ -61,6 +61,27 @@ For "exerciseChecks":
 - Use type "style" to check CSS properties (e.g. selector: "p", property: "color", expected: "red" — NO trailing semicolon!).
 - Return [] for Python lessons (no browser DOM checks).`;
 
+    const exampleCheckByLang = (() => {
+      const lower = programmingLanguage.toLowerCase();
+      if (lower === 'css') {
+        return `[
+    { "id": "chk-1", "label": "Paragraph color is styled", "selector": "p", "type": "style", "property": "color", "expected": "red" }
+  ]`;
+      }
+      if (lower === 'javascript' || lower === 'js') {
+        return `[
+    { "id": "chk-1", "label": "Output element shows the expected result", "selector": "#output", "type": "text", "expected": "EXPECTED_RESULT" }
+  ]`;
+      }
+      if (lower === 'python' || lower === 'py') {
+        return `[]`;
+      }
+      return `[
+    { "id": "chk-1", "label": "Has required HTML element", "selector": "h1", "type": "element" },
+    { "id": "chk-2", "label": "Element contains expected text", "selector": "p", "type": "text", "expected": "Hello" }
+  ]`;
+    })();
+
     const userPrompt = `Generate a complete ${difficulty}-level ${programmingLanguage} lesson about: "${topic}".
 You MUST include EXACTLY ${questionCount} multiple-choice quiz questions.
 
@@ -79,10 +100,8 @@ Return a single JSON object with these EXACT keys:
   "practicalExercises": [
     { "title": "Exercise title", "instructions": "Clear task instructions", "hint": "Optional helpful hint" }
   ],
-  "exerciseChecks": [
-    { "id": "chk-1", "label": "Short requirement label", "selector": "p", "type": "style", "property": "color", "expected": "red" }
-  ],
-  "starterCode": "Incomplete starter code in the EXACT requested language with a short TODO comment (DO NOT give the finished answer!)",
+  "exerciseChecks": ${exampleCheckByLang},
+  "starterCode": "Incomplete starter code in the EXACT requested language (${programmingLanguage}) with a short TODO comment (DO NOT give the finished answer!)",
   "expectedOutput": "Exact expected console or visual output",
   "commonMistakes": ["Mistake 1 and how to avoid it", "Mistake 2 and how to avoid it"],
   "summary": "Concise recap of what the learner mastered",

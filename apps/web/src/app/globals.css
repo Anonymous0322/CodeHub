@@ -480,9 +480,19 @@ html.theme-light section > div[class*="bg-[radial-gradient"] {
   opacity: 0.28 !important;
 }
 
-/* High-contrast readable text */
-html.theme-light .text-white {
+/* High-contrast readable text — exclude buttons/links with solid dark/gradient backgrounds */
+html.theme-light .text-white:not([class*="from-"]):not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-red-"]):not([class*="bg-blue-"]):not([class*="bg-violet-"]):not([class*="bg-indigo-"]) {
   color: #0f172a !important;
+}
+
+html.theme-light .bg-gradient-to-r,
+html.theme-light .bg-gradient-to-br {
+  --tw-text-opacity: 1;
+}
+
+html.theme-light button[class*="bg-gradient-to-"],
+html.theme-light a[class*="bg-gradient-to-"] {
+  color: #ffffff !important;
 }
 
 html.theme-light .text-slate-100,

@@ -34,29 +34,35 @@ export function SmoothScrollProvider() {
     gsap.ticker.add(onTick);
     gsap.ticker.lagSmoothing(0);
 
-    // Subtle ScrollTrigger reveal for sections marked with .gsap-reveal
+    // Animate marked .gsap-reveal sections AND primary page containers across ALL routes
     const revealTimer = window.setTimeout(() => {
-      const elements = gsap.utils.toArray<HTMLElement>('.gsap-reveal');
-      elements.forEach(el => {
+      const explicitReveals = gsap.utils.toArray<HTMLElement>('.gsap-reveal');
+      const fallbackSections = explicitReveals.length === 0
+        ? gsap.utils.toArray<HTMLElement>('main > section, main > div > section').slice(0, 12)
+        : [];
+      const elements = [...explicitReveals, ...fallbackSections];
+
+      elements.forEach((el, index) => {
         gsap.fromTo(
           el,
-          { opacity: 0, y: 28 },
+          { opacity: 0, y: 22 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.75,
+            duration: 0.65,
+            delay: fallbackSections.length > 0 && index === 0 ? 0.05 : 0,
             ease: 'power3.out',
             clearProps: 'transform',
             scrollTrigger: {
               trigger: el,
-              start: 'top 86%',
+              start: 'top 90%',
               once: true,
             },
           },
         );
       });
       ScrollTrigger.refresh();
-    }, 80);
+    }, 60);
 
     return () => {
       window.clearTimeout(revealTimer);
