@@ -192,7 +192,24 @@ export function Providers({ children }: { children: ReactNode }) {
     language === 'uz' ? formatText(uz) : language === 'ru' ? ru : en
   ), [formatText, language]);
   const translateKey = useCallback((key: TranslationKey) => formatText(translations[language][key]), [formatText, language]);
-  const toggleTheme = useCallback(() => setTheme(current => current === 'dark' ? 'light' : 'dark'), []);
+  const toggleTheme = useCallback(() => {
+    setTheme(current => {
+      const next = current === 'dark' ? 'light' : 'dark';
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('codehub-theme', next);
+        document.documentElement.classList.toggle('theme-light', next === 'light');
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const savedTheme = window.localStorage.getItem('codehub-theme');
+    if (savedTheme === 'light' || savedTheme === 'dark') {
+      setTheme(savedTheme);
+      document.documentElement.classList.toggle('theme-light', savedTheme === 'light');
+    }
+  }, []);
   useEffect(() => {
     useAuthStore.getState().initialize();
     void useCourseStore.getState().initialize();

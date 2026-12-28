@@ -54,7 +54,12 @@ export async function POST(request: Request) {
 Output ONLY a single valid JSON object matching the exact schema requested. Do not wrap in markdown code fences.
 All human-readable explanations MUST be written in ${LANGUAGE_NAMES[contentLanguage]}.
 Keep all code snippets syntactically valid ${programmingLanguage}.
-For Beginner difficulty, use simple, clear, encouraging explanations with zero unexplained jargon.`;
+For Beginner difficulty, use simple, clear, encouraging explanations with zero unexplained jargon.
+For "exerciseChecks":
+- Use type "element" to check that a tag/selector exists (e.g. selector: "h1").
+- Use type "text" ONLY to check text inside an element (never for CSS colors!).
+- Use type "style" to check CSS properties (e.g. selector: "p", property: "color", expected: "red" — NO trailing semicolon!).
+- Return [] for Python lessons (no browser DOM checks).`;
 
     const userPrompt = `Generate a complete ${difficulty}-level ${programmingLanguage} lesson about: "${topic}".
 You MUST include EXACTLY ${questionCount} multiple-choice quiz questions.
@@ -73,6 +78,9 @@ Return a single JSON object with these EXACT keys:
   ],
   "practicalExercises": [
     { "title": "Exercise title", "instructions": "Clear task instructions", "hint": "Optional helpful hint" }
+  ],
+  "exerciseChecks": [
+    { "id": "chk-1", "label": "Short requirement label", "selector": "p", "type": "style", "property": "color", "expected": "red" }
   ],
   "starterCode": "Clean starter code for the learner",
   "expectedOutput": "Exact expected console or visual output",

@@ -23,16 +23,12 @@ import {
   IconLogout,
   IconMenu,
   IconMessage,
-  IconMoon,
   IconSettings,
   IconSparkles,
-  IconSun,
   IconTests,
   IconTranslations,
   IconUsers,
 } from '@/lib/admin/icons';
-
-type AdminTheme = 'dark' | 'light';
 
 interface NavGroup {
   title: string;
@@ -53,23 +49,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const courseSyncError = useCourseStore(state => state.syncError);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [adminTheme, setAdminTheme] = useState<AdminTheme>('dark');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const savedTheme = window.localStorage.getItem('codehub-admin-theme');
-    if (savedTheme === 'light' || savedTheme === 'dark') setAdminTheme(savedTheme);
     const savedCollapsed = window.localStorage.getItem('codehub-admin-sidebar-collapsed');
     if (savedCollapsed === 'true') setCollapsed(true);
   }, []);
-
-  const toggleAdminTheme = () => {
-    setAdminTheme(current => {
-      const next: AdminTheme = current === 'dark' ? 'light' : 'dark';
-      window.localStorage.setItem('codehub-admin-theme', next);
-      return next;
-    });
-  };
 
   const toggleCollapsed = () => {
     setCollapsed(current => {
@@ -221,7 +206,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const activeItem = flatItems.find(item => item.href === pathname) || flatItems[0];
 
   return (
-    <div className={clsx('admin-shell min-h-screen flex bg-[#060913] text-slate-100', adminTheme === 'light' && 'admin-light')}>
+    <div className="admin-shell min-h-screen flex bg-[#060913] text-slate-100">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <button
@@ -419,17 +404,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <option value="ru">RU</option>
               <option value="en">EN</option>
             </select>
-
-            {/* Dark/Light Theme Toggle */}
-            <button
-              type="button"
-              onClick={toggleAdminTheme}
-              title={adminTheme === 'dark' ? tr('Yoruğ rejim', 'Светлая тема', 'Switch to light mode') : tr('Qorong‘i rejim', 'Тёмная тема', 'Switch to dark mode')}
-              aria-label={adminTheme === 'dark' ? tr('Yoruğ rejim', 'Светлая тема', 'Switch to light mode') : tr('Qorong‘i rejim', 'Тёмная тема', 'Switch to dark mode')}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-slate-300 hover:text-white hover:border-white/20 transition-colors"
-            >
-              {adminTheme === 'dark' ? <IconSun width={16} height={16} /> : <IconMoon width={16} height={16} />}
-            </button>
 
             {/* Quick AI link */}
             <Link

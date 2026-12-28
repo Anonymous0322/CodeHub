@@ -19,6 +19,15 @@ export const generatedQuizQuestionSchema = z.object({
   explanation: z.string().min(1).max(1500),
 });
 
+export const generatedExerciseCheckSchema = z.object({
+  id: z.string().min(1).max(60),
+  label: z.string().min(1).max(200),
+  selector: z.string().min(1).max(120),
+  type: z.enum(['element', 'text', 'style']),
+  property: z.string().max(80).optional(),
+  expected: z.string().max(200).optional(),
+});
+
 export const generatedLessonSchema = z.object({
   title: z.string().min(1).max(200),
   shortDescription: z.string().min(1).max(600),
@@ -38,6 +47,7 @@ export const generatedLessonSchema = z.object({
       hint: z.string().max(600).optional().default(''),
     }),
   ).min(1).max(5),
+  exerciseChecks: z.array(generatedExerciseCheckSchema).max(6).optional().default([]),
   starterCode: z.string().max(10000),
   expectedOutput: z.string().min(1).max(4000),
   commonMistakes: z.array(z.string().min(1).max(600)).min(1).max(8),

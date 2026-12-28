@@ -269,7 +269,14 @@ export default function AdminAiGeneratorPage() {
               instructions: lesson.practicalExercises
                 .map((ex, i) => `${i + 1}. ${ex.title}: ${ex.instructions}${ex.hint ? ` (${ex.hint})` : ''}`)
                 .join('\n'),
-              checks: [],
+              checks: (lesson.exerciseChecks || []).map((check, i) => ({
+                id: check.id || `chk-${i + 1}`,
+                label: check.label,
+                selector: check.selector,
+                type: check.type,
+                ...(check.property ? { property: check.property } : {}),
+                ...(check.expected ? { expected: check.expected.replace(/;+$/, '').trim() } : {}),
+              })),
             }
           : null,
         translations,

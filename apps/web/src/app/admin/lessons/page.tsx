@@ -717,7 +717,13 @@ export default function AdminLessonsPage() {
               <section className="space-y-3 rounded-xl border border-white/10 p-4">
                 <div>
                   <h3 className="font-semibold text-white">{text.exercise}</h3>
-                  <p className="mt-1 text-[10px] text-slate-400">Tekshiruvlar brauzerda, sandbox ichida bajariladi.</p>
+                  <p className="mt-1 text-[10px] leading-4 text-slate-400">
+                    {tr(
+                      'Muhim: Rang yoki CSS uslubini tekshirish uchun "CSS qiymati" turini tanlang (masalan: selector = p, property = color, kutilgan = red — oxirida ";" yozmang). "Matn ichida bor" faqat element ichidagi matnni tekshiradi.',
+                      'Важно: для проверки цвета или CSS выбирайте тип «CSS-свойство» (например: selector = p, property = color, expected = red — без ";"). «Текст внутри» проверяет только текст элемента.',
+                      'Tip: Use "CSS style" to verify colors/layout (e.g. selector = p, property = color, expected = red — without ";"). Use "Text contains" only for visible text.',
+                    )}
+                  </p>
                 </div>
                 <label className="block text-slate-300">
                   {text.instructions}

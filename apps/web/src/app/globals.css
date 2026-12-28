@@ -402,3 +402,181 @@ button, a {
 .admin-shell.admin-light pre code {
   color: #a7f3d0 !important;
 }
+
+/* =====================================================================
+   GLOBAL FULL-SITE LIGHT MODE (html.theme-light)
+   Ensures high-contrast readability across ALL public & admin pages
+   without hiding text or breaking code blocks.
+   ===================================================================== */
+html.theme-light,
+html.theme-light body {
+  --bg-primary: #f8fafc;
+  --bg-secondary: #eef2f7;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --border-subtle: rgba(15, 23, 42, 0.12);
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html.theme-light nav,
+html.theme-light header,
+html.theme-light footer,
+html.theme-light .admin-sidebar,
+html.theme-light .admin-topbar {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.theme-light main,
+html.theme-light .admin-main,
+html.theme-light .admin-shell {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+/* Convert dark section/card backgrounds to crisp white/slate surfaces */
+html.theme-light [class*="bg-[#050711"],
+html.theme-light [class*="bg-[#060913"],
+html.theme-light [class*="bg-[#060914"],
+html.theme-light [class*="bg-[#070b17"],
+html.theme-light [class*="bg-[#080c17"],
+html.theme-light [class*="bg-[#080d1d"],
+html.theme-light [class*="bg-[#080d1f"],
+html.theme-light [class*="bg-[#090d1b"],
+html.theme-light [class*="bg-[#090e1f"],
+html.theme-light [class*="bg-[#0a0f24"],
+html.theme-light [class*="bg-[#0b1022"],
+html.theme-light [class*="bg-[#0b1024"],
+html.theme-light [class*="bg-[#0b1122"],
+html.theme-light [class*="bg-[#0c1224"],
+html.theme-light [class*="bg-[#0d1326"],
+html.theme-light [class*="bg-[#0d132b"],
+html.theme-light [class*="bg-[#10152b"],
+html.theme-light [class*="bg-[#111727"],
+html.theme-light [class*="bg-[#111827"],
+html.theme-light [class*="bg-[#14171f"],
+html.theme-light [class*="bg-[#1a1d26"] {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.theme-light [class*="bg-white/["] {
+  background-color: #f1f5f9 !important;
+}
+
+html.theme-light [class*="bg-white/5"],
+html.theme-light [class*="bg-white/10"] {
+  background-color: #eef2f7 !important;
+}
+
+html.theme-light [class*="border-white/"] {
+  border-color: #cbd5e1 !important;
+}
+
+/* Invert hero background dark gradients cleanly */
+html.theme-light section > div[class*="bg-[radial-gradient"] {
+  opacity: 0.28 !important;
+}
+
+/* High-contrast readable text */
+html.theme-light .text-white {
+  color: #0f172a !important;
+}
+
+html.theme-light .text-slate-100,
+html.theme-light .text-slate-200 {
+  color: #1e293b !important;
+}
+
+html.theme-light .text-slate-300 {
+  color: #334155 !important;
+}
+
+html.theme-light .text-slate-400,
+html.theme-light .text-slate-500 {
+  color: #475569 !important;
+}
+
+html.theme-light .gradient-text,
+html.theme-light .hero-title-accent {
+  background: linear-gradient(110deg, #0f172a 10%, #2563eb 52%, #7c3aed 92%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+}
+
+/* Preserve white text on solid gradient/colored CTA buttons */
+html.theme-light a[class*="from-[#7346ff]"],
+html.theme-light button[class*="from-[#7346ff]"],
+html.theme-light a[class*="from-[#3b82f6]"],
+html.theme-light button[class*="from-[#3b82f6]"],
+html.theme-light a[class*="from-neon-blue"],
+html.theme-light button[class*="from-neon-blue"],
+html.theme-light button[class*="from-violet-500"],
+html.theme-light button[class*="from-emerald-500"],
+html.theme-light a[class*="from-violet-500"],
+html.theme-light .bg-\[\#007acc\] {
+  color: #ffffff !important;
+}
+
+html.theme-light a[class*="from-[#7346ff]"] span,
+html.theme-light button[class*="from-[#7346ff]"] span,
+html.theme-light button[class*="from-violet-500"] span,
+html.theme-light button[class*="from-neon-blue"] span,
+html.theme-light button[class*="from-emerald-500"] span {
+  color: #ffffff !important;
+}
+
+/* Form controls */
+html.theme-light input,
+html.theme-light select,
+html.theme-light textarea {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.theme-light input::placeholder,
+html.theme-light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Keep code blocks & Mini VS Code dark for developer ergonomics */
+html.theme-light pre,
+html.theme-light pre code,
+html.theme-light section[class*="bg-[#1e1e1e]"],
+html.theme-light section[class*="bg-[#1e1e1e]"] textarea,
+html.theme-light section[class*="bg-[#1e1e1e]"] div[class*="bg-[#1e1e1e]"],
+html.theme-light section[class*="bg-[#1e1e1e]"] div[class*="bg-[#252526]"],
+html.theme-light section[class*="bg-[#1e1e1e]"] div[class*="bg-[#0b0e16]"] {
+  background-color: #1e1e1e !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
+html.theme-light section[class*="bg-[#1e1e1e]"] .text-white,
+html.theme-light section[class*="bg-[#1e1e1e]"] .text-slate-200,
+html.theme-light section[class*="bg-[#1e1e1e]"] .text-slate-300 {
+  color: #e2e8f0 !important;
+}
+
+html.theme-light pre code {
+  color: #a7f3d0 !important;
+}
+
+/* Subtle shadows on light mode cards */
+html.theme-light .admin-card,
+html.theme-light .stats-card {
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06) !important;
+}
+
+html.theme-light ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+html.theme-light ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
