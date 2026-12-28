@@ -5,6 +5,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
 import { toModernUzbek } from '@/lib/utils';
 import { getSupabase } from '@/lib/supabase';
+import { SmoothScrollProvider } from '@/components/layout/SmoothScrollProvider';
 
 export type Language = 'en' | 'ru' | 'uz';
 
@@ -309,6 +310,7 @@ export function Providers({ children }: { children: ReactNode }) {
           </div>
         </aside>
       )}
+      <SmoothScrollProvider />
       {children}
     </ThemeContext.Provider>
   );

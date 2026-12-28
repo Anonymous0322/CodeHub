@@ -106,7 +106,7 @@ export default function HomePage() {
 
       <InteractivePathShowcase courseCount={courses.length} />
 
-      <section id="languages" className="relative border-b border-white/10 py-10 sm:py-12">
+      <section id="languages" className="gsap-reveal relative border-b border-white/10 py-10 sm:py-12">
         <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
           <div className="mb-5 flex items-end justify-between gap-4">
             <div><p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">{t('basics')}</p><h2 className="font-[Space_Grotesk] text-xl font-semibold text-white sm:text-2xl">{t('choose')}</h2></div>
@@ -116,7 +116,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="roadmap" className="py-14 bg-bg-secondary/50">
+      <section id="roadmap" className="gsap-reveal py-14 bg-bg-secondary/50">
         <div className="max-w-7xl mx-auto px-4">
           <h2 className="text-3xl font-bold text-text-primary mb-12 text-center gradient-text">{t('why')}</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -127,14 +127,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="py-14">
+      <section className="gsap-reveal py-14">
         <div className="max-w-7xl mx-auto px-4">
           <h2 className="text-3xl font-bold text-text-primary mb-12 text-center gradient-text">{t('byTheNumbers')}</h2>
           <StatsSection stats={stats} />
         </div>
       </section>
 
-      <section className="py-14 bg-bg-secondary/50">
+      <section className="gsap-reveal py-14 bg-bg-secondary/50">
         <div className="max-w-7xl mx-auto px-4">
           <h2 className="text-3xl font-bold text-text-primary mb-12 text-center gradient-text">{t('howItWorks')}</h2>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
