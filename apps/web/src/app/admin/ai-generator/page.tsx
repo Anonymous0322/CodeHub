@@ -248,7 +248,8 @@ export default function AdminAiGeneratorPage() {
       const editorLang = (() => {
         const lower = programmingLanguage.toLowerCase();
         if (lower === 'css') return 'css' as const;
-        if (lower === 'javascript') return 'javascript' as const;
+        if (lower === 'javascript' || lower === 'js') return 'javascript' as const;
+        if (lower === 'python' || lower === 'py') return 'python' as const;
         return 'html' as const;
       })();
 

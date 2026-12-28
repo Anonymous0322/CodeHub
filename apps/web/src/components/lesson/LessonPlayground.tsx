@@ -135,6 +135,7 @@ const labels = {
     someFailed: 'Not quite right yet. Fix the failed checks below and try again.',
     runtimeError: 'Error in your code:',
     emptyCode: 'Please write some code before checking the exercise.',
+    unchangedCode: 'Write your own solution first — the starter code has not been changed yet.',
     noChecksPassed: 'Correct! Your code ran without errors. You can now mark the lesson complete.',
   },
   ru: {
@@ -162,6 +163,7 @@ const labels = {
     someFailed: 'Есть ошибки. Исправьте пункты ниже и попробуйте снова.',
     runtimeError: 'Ошибка в коде:',
     emptyCode: 'Сначала напишите код перед проверкой задания.',
+    unchangedCode: 'Сначала напишите решение — начальный код не был изменён.',
     noChecksPassed: 'Правильно! Код выполнился без ошибок. Теперь можно завершить урок.',
   },
   uz: {
@@ -189,6 +191,7 @@ const labels = {
     someFailed: 'Xato! Quyidagi qizil bandlarni töğrilab, qayta tekşiring.',
     runtimeError: 'Kodingizda xatolik:',
     emptyCode: 'Tekşirişdan oldin avval kod yozing.',
+    unchangedCode: 'Avval öz yechimingizni yozing — boşlanğiç kod hali özgartirilmagan.',
     noChecksPassed: 'Töğri! Kodingiz xatosiz işladi. Endi darsni yakunlashingiz mumkin.',
   },
 } as const;
@@ -425,9 +428,18 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
   };
 
   const handleCheckExercise = () => {
-    if (!code.trim()) {
+    const trimmed = code.trim();
+    const initial = (starterCode && selectedLanguage === editorLanguage ? starterCode : starters[selectedLanguage]).trim();
+
+    if (!trimmed) {
       setCheckBanner({ status: 'fail', message: text.emptyCode });
       onExerciseResult?.({ passedCount: 0, total: Math.max(1, exercise?.checks.length || 1), completed: false });
+      return;
+    }
+
+    if (exercise && (!exercise.checks || exercise.checks.length === 0) && trimmed === initial) {
+      setCheckBanner({ status: 'fail', message: text.unchangedCode });
+      onExerciseResult?.({ passedCount: 0, total: 1, completed: false });
       return;
     }
 

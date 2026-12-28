@@ -495,8 +495,78 @@ html.theme-light .text-slate-300 {
 }
 
 html.theme-light .text-slate-400,
-html.theme-light .text-slate-500 {
+html.theme-light .text-slate-500,
+html.theme-light .text-slate-600 {
   color: #475569 !important;
+}
+
+/* Fix pale accent/neon text utilities that disappear on white backgrounds */
+html.theme-light .text-neon-cyan,
+html.theme-light .text-cyan-100,
+html.theme-light .text-cyan-200,
+html.theme-light .text-cyan-300,
+html.theme-light .text-cyan-400 {
+  color: #0e7490 !important;
+}
+
+html.theme-light .text-indigo-100,
+html.theme-light .text-indigo-200,
+html.theme-light .text-indigo-300 {
+  color: #4338ca !important;
+}
+
+html.theme-light .text-violet-100,
+html.theme-light .text-violet-200,
+html.theme-light .text-violet-300,
+html.theme-light .text-purple-200,
+html.theme-light .text-purple-300 {
+  color: #6d28d9 !important;
+}
+
+html.theme-light .text-emerald-100,
+html.theme-light .text-emerald-200,
+html.theme-light .text-emerald-300,
+html.theme-light .text-emerald-400 {
+  color: #047857 !important;
+}
+
+html.theme-light .text-amber-100,
+html.theme-light .text-amber-200,
+html.theme-light .text-amber-300 {
+  color: #b45309 !important;
+}
+
+html.theme-light .text-rose-100,
+html.theme-light .text-rose-200,
+html.theme-light .text-rose-300,
+html.theme-light .text-red-200,
+html.theme-light .text-red-300,
+html.theme-light .text-red-400 {
+  color: #be123c !important;
+}
+
+html.theme-light .text-blue-200,
+html.theme-light .text-blue-300,
+html.theme-light .text-blue-400,
+html.theme-light .text-sky-200,
+html.theme-light .text-sky-300 {
+  color: #1d4ed8 !important;
+}
+
+html.theme-light .text-neon-blue {
+  color: #2563eb !important;
+}
+
+/* Keep light text readable inside dark code editors & pre blocks */
+html.theme-light section[class*="bg-[#1e1e1e]"] .text-neon-cyan,
+html.theme-light section[class*="bg-[#1e1e1e]"] .text-cyan-200,
+html.theme-light section[class*="bg-[#1e1e1e]"] .text-emerald-200,
+html.theme-light section[class*="bg-[#1e1e1e]"] .text-emerald-300,
+html.theme-light section[class*="bg-[#1e1e1e]"] .text-rose-200,
+html.theme-light section[class*="bg-[#1e1e1e]"] .text-rose-400,
+html.theme-light section[class*="bg-[#1e1e1e]"] .text-slate-400,
+html.theme-light section[class*="bg-[#1e1e1e]"] .text-slate-500 {
+  color: #e2e8f0 !important;
 }
 
 html.theme-light .gradient-text,
@@ -511,6 +581,8 @@ html.theme-light .hero-title-accent {
 /* Preserve white text on solid gradient/colored CTA buttons */
 html.theme-light a[class*="from-[#7346ff]"],
 html.theme-light button[class*="from-[#7346ff]"],
+html.theme-light a[class*="from-[#5b8cff]"],
+html.theme-light button[class*="from-[#5b8cff]"],
 html.theme-light a[class*="from-[#3b82f6]"],
 html.theme-light button[class*="from-[#3b82f6]"],
 html.theme-light a[class*="from-neon-blue"],
@@ -524,6 +596,8 @@ html.theme-light .bg-\[\#007acc\] {
 
 html.theme-light a[class*="from-[#7346ff]"] span,
 html.theme-light button[class*="from-[#7346ff]"] span,
+html.theme-light a[class*="from-[#5b8cff]"] span,
+html.theme-light button[class*="from-[#5b8cff]"] span,
 html.theme-light button[class*="from-violet-500"] span,
 html.theme-light button[class*="from-neon-blue"] span,
 html.theme-light button[class*="from-emerald-500"] span {

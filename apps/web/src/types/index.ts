@@ -36,7 +36,7 @@ export interface Lesson {
   theory?: string;
   description?: string;
   videoUrl?: string;
-  editorLanguage?: 'html' | 'css' | 'javascript';
+  editorLanguage?: 'html' | 'css' | 'javascript' | 'python';
   starterCode?: string;
   quiz?: { id: string; question: string; options: string[]; correctIndex: number; explanation?: string }[];
   exercise?: {

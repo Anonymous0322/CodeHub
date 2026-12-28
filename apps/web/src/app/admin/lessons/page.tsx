@@ -29,7 +29,10 @@ const lessonLocales = [
 
 const getEditorLanguage = (languageCode: string): NonNullable<LevelItem['editorLanguage']> => {
   const normalized = languageCode.toLowerCase();
-  return normalized === 'css' || normalized === 'javascript' ? normalized : 'html';
+  if (normalized === 'css') return 'css';
+  if (normalized === 'javascript' || normalized === 'js') return 'javascript';
+  if (normalized === 'python' || normalized === 'py') return 'python';
+  return 'html';
 };
 
 export default function AdminLessonsPage() {
@@ -698,6 +701,7 @@ export default function AdminLessonsPage() {
                   <option value="html">HTML</option>
                   <option value="css">CSS</option>
                   <option value="javascript">JavaScript</option>
+                  <option value="python">Python</option>
                 </select>
               </div>
 

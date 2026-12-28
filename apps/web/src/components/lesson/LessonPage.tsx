@@ -42,7 +42,7 @@ export function LessonPage({ lesson, course, previousLessonHref, nextLessonHref,
   const lessonId = `${course.id}:${lesson.id}`;
   const quizResult = useLearningProgressStore(state => state.quizResults[lessonId]);
   const isTest = lesson.kind === 'test';
-  const requiresExerciseCheck = !isTest && Boolean(lesson.exercise && lesson.exercise.checks.length > 0);
+  const requiresExerciseCheck = !isTest && Boolean(lesson.exercise);
 
   const handleComplete = async () => {
     if (isCompleted || saving) return;

@@ -82,7 +82,7 @@ Return a single JSON object with these EXACT keys:
   "exerciseChecks": [
     { "id": "chk-1", "label": "Short requirement label", "selector": "p", "type": "style", "property": "color", "expected": "red" }
   ],
-  "starterCode": "Clean starter code for the learner",
+  "starterCode": "Incomplete starter code in the EXACT requested language with a short TODO comment (DO NOT give the finished answer!)",
   "expectedOutput": "Exact expected console or visual output",
   "commonMistakes": ["Mistake 1 and how to avoid it", "Mistake 2 and how to avoid it"],
   "summary": "Concise recap of what the learner mastered",

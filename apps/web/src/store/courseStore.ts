@@ -44,7 +44,7 @@ export interface LevelItem {
   title: string;
   description: string;
   theory?: string;
-  editorLanguage?: 'html' | 'css' | 'javascript';
+  editorLanguage?: 'html' | 'css' | 'javascript' | 'python';
   starterCode?: string;
   difficulty?: 'beginner' | 'intermediate' | 'advanced';
   videoUrl?: string;
