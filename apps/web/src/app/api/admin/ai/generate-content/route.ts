@@ -152,6 +152,27 @@ Return a single JSON object with these EXACT keys:
         instructions: normalizeEscapedText(ex.instructions),
         hint: normalizeEscapedText(ex.hint || ''),
       })),
+      exerciseChecks: programmingLanguage.toLowerCase() === 'python'
+        ? []
+        : (data.exerciseChecks || [])
+            .map((check, i) => {
+              const selector = check.selector.trim();
+              const property = check.property?.trim() || undefined;
+              const expected = check.expected?.replace(/;+$/, '').trim() || undefined;
+              const inferredType = property && check.type !== 'style' ? 'style' : check.type;
+              if (!selector) return null;
+              if (inferredType === 'style' && (!property || !expected)) return null;
+              if (inferredType === 'text' && !expected) return null;
+              return {
+                id: check.id || `chk-${i + 1}`,
+                label: normalizeEscapedText(check.label),
+                selector,
+                type: inferredType,
+                ...(property ? { property } : {}),
+                ...(expected ? { expected } : {}),
+              };
+            })
+            .filter((item): item is NonNullable<typeof item> => item !== null),
       starterCode: normalizeEscapedText(data.starterCode),
       expectedOutput: normalizeEscapedText(data.expectedOutput),
       commonMistakes: data.commonMistakes.map(normalizeEscapedText),

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useI18n } from '@/components/providers';
 import { HeroLearningShowcase } from '@/components/page/HeroLearningShowcase';
@@ -9,92 +10,107 @@ interface HeroSectionProps {
 }
 
 export function HeroSection({ ctaLink }: HeroSectionProps) {
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const reduceMotion = useReducedMotion();
-  const enterFromBelow = reduceMotion ? {} : { opacity: 0, y: 18 };
-  const enterTransition = { duration: reduceMotion ? 0 : 0.55, ease: 'easeOut' as const };
+
+  const enterProps = reduceMotion ? {} : { opacity: 0, y: 20 };
+  const transition = { duration: reduceMotion ? 0 : 0.6, ease: 'easeOut' as const };
 
   return (
-    <section className="relative overflow-hidden border-b border-white/10 bg-[#050711]">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_72%_25%,rgba(39,73,224,0.22),transparent_33%),radial-gradient(circle_at_20%_35%,rgba(126,47,255,0.12),transparent_32%),linear-gradient(180deg,#080b18_0%,#050711_100%)]" />
-      <div className="premium-grid absolute inset-0 opacity-50" />
+    <section className="relative overflow-hidden border-b border-white/[0.08] bg-[#04060f]">
+      {/* Architectural multi-layer ambient backdrop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_50%_at_50%_-10%,rgba(91,140,255,0.28),transparent_70%),radial-gradient(circle_at_15%_40%,rgba(168,85,247,0.14),transparent_40%),radial-gradient(circle_at_85%_55%,rgba(25,212,255,0.12),transparent_40%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="premium-grid pointer-events-none absolute inset-0 opacity-45"
+      />
 
-      <div className="relative z-10 mx-auto max-w-[1220px] px-4 pb-6 pt-12 sm:px-6 sm:pt-16 lg:px-8 lg:pt-20">
-        <div className="grid items-center gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-2">
-          <motion.div
-            className="relative z-20 max-w-xl lg:pr-4"
-            initial={enterFromBelow}
-            animate={{ opacity: 1, y: 0 }}
-            transition={enterTransition}
-          >
-            <motion.div
-              className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10px] font-medium text-slate-300 shadow-lg"
-              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...enterTransition, delay: reduceMotion ? 0 : 0.12 }}
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-neon-cyan shadow-[0_0_10px_rgba(25,212,255,0.8)]" aria-hidden="true" />
-              {t('heroBadge')}
-            </motion.div>
-            <h1 className="font-[Space_Grotesk] text-4xl font-semibold leading-[1.04] tracking-[-0.04em] text-white sm:text-5xl lg:text-[3.7rem]">
-              <motion.span
-                className="block"
-                initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ ...enterTransition, delay: reduceMotion ? 0 : 0.2 }}
-              >
-                {t('heroTitleFirst')}
-              </motion.span>
-              <motion.span
-                className="hero-title-accent block"
-                initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ ...enterTransition, delay: reduceMotion ? 0 : 0.32 }}
-              >
-                {t('heroTitleSecond')}
-              </motion.span>
-            </h1>
-            <motion.p
-              className="mt-5 max-w-md text-sm leading-6 text-slate-400 sm:text-base"
-              initial={reduceMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion ? 0 : 0.42 }}
-            >
-              {t('heroText')}
-            </motion.p>
-            <motion.div
-              className="mt-7 flex flex-wrap gap-3"
-              initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...enterTransition, delay: reduceMotion ? 0 : 0.5 }}
-            >
-              <a href={ctaLink} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#7346ff] to-[#a83dff] px-5 py-2.5 text-xs font-bold text-white shadow-[0_8px_25px_rgba(132,65,255,0.32)] transition-transform hover:-translate-y-0.5">{t('start')}<span>→</span></a>
-              <a href="#languages" className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.04] px-5 py-2.5 text-xs font-semibold text-slate-200 hover:border-white/40"><span>◎</span> {t('explore')}</a>
-            </motion.div>
-          </motion.div>
+      <div className="relative z-10 mx-auto max-w-[1220px] px-4 pb-12 pt-12 sm:px-6 sm:pt-16 lg:px-8 lg:pt-20">
+        {/* Centered Editorial Header */}
+        <motion.div
+          className="mx-auto flex max-w-3xl flex-col items-center text-center"
+          initial={enterProps}
+          animate={{ opacity: 1, y: 0 }}
+          transition={transition}
+        >
+          <span className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-4 py-1.5 text-[11px] font-semibold tracking-wide text-indigo-200 backdrop-blur-md">
+            <span className="h-2 w-2 rounded-full bg-neon-cyan shadow-[0_0_12px_rgba(25,212,255,0.9)] motion-safe:animate-pulse" aria-hidden="true" />
+            {t('heroBadge')}
+          </span>
 
+          <h1 className="mt-6 font-[Space_Grotesk] text-4xl font-bold leading-[1.03] tracking-[-0.04em] text-white sm:text-6xl lg:text-[4.6rem]">
+            <span className="block">{t('heroTitleFirst')}</span>
+            <span className="hero-title-accent block mt-1">{t('heroTitleSecond')}</span>
+          </h1>
+
+          <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base lg:text-lg">
+            {t('heroText')}
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/auth/register"
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#5b8cff] via-[#7346ff] to-[#a83dff] px-7 py-3.5 text-sm font-bold text-white shadow-[0_14px_40px_rgba(115,70,255,0.38)] transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_48px_rgba(115,70,255,0.52)]"
+            >
+              <span>{tr('Bepul boshlash', 'Начать бесплатно', 'Start learning free')}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+            <Link
+              href={ctaLink}
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.04] px-6 py-3.5 text-sm font-semibold text-white backdrop-blur transition-all hover:-translate-y-0.5 hover:border-neon-cyan/50 hover:bg-white/[0.08]"
+            >
+              <span>{t('explore')}</span>
+            </Link>
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-400">
+            <span className="flex items-center gap-1.5">
+              <span className="text-emerald-400 font-bold">✓</span>
+              {tr('Tajriba talab qilinmaydi', 'Без опыта', 'Zero experience needed')}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="text-cyan-400 font-bold">✓</span>
+              {tr('Brauzerda Mini VS Code', 'Mini VS Code в браузере', 'Built-in Mini VS Code')}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="text-violet-400 font-bold">✓</span>
+              {tr('UZ / RU / EN darslar', 'Уроки на UZ / RU / EN', 'UZ / RU / EN tracks')}
+            </span>
+          </div>
+        </motion.div>
+
+        {/* Expansive Centerpiece 3D Orbital Stage */}
+        <motion.div
+          className="relative mx-auto mt-10 max-w-4xl rounded-[2rem] border border-white/10 bg-gradient-to-b from-white/[0.04] to-transparent p-4 shadow-[0_30px_100px_rgba(0,0,0,0.55)] backdrop-blur-sm sm:p-8"
+          initial={reduceMotion ? false : { opacity: 0, y: 26 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.75, delay: reduceMotion ? 0 : 0.2 }}
+        >
           <HeroLearningShowcase />
-        </div>
+        </motion.div>
 
-        <div className="relative z-20 mt-7 grid grid-cols-2 overflow-hidden rounded-xl border border-white/10 bg-[#10152b]/80 shadow-[0_12px_35px_rgba(0,0,0,0.25)] backdrop-blur sm:grid-cols-4">
+        {/* Sleek 4-Metric Architecture Strip */}
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            ['◉', t('interactiveLessons'), t('learnByDoing')],
-            ['✥', t('realProjects'), t('buildPortfolio')],
-            ['◎', t('multiLanguage'), 'EN / RU / UZ'],
-            ['⌁', t('trackProgress'), t('seeGrowth')],
-          ].map(([icon, label, text]) => (
+            { icon: '⌨', title: t('interactiveLessons'), sub: t('learnByDoing') },
+            { icon: '🚀', title: t('realProjects'), sub: t('buildPortfolio') },
+            { icon: '🌐', title: t('multiLanguage'), sub: 'UZ / RU / EN' },
+            { icon: '📈', title: t('trackProgress'), sub: t('seeGrowth') },
+          ].map(item => (
             <div
-              key={label}
-              className="group relative flex items-center gap-2 border-white/10 px-3 py-3 transition-colors duration-300 hover:bg-indigo-400/[0.08] active:bg-indigo-400/[0.12] first:border-0 sm:border-l sm:px-5 motion-reduce:transition-none"
+              key={item.title}
+              className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#0a0f20]/80 px-4 py-3.5 backdrop-blur-md transition-colors hover:border-indigo-400/35"
             >
-              <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-indigo-500/[0.09] via-purple-500/[0.04] to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none" />
-              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-indigo-300/10 bg-indigo-500/15 text-sm text-purple-300 shadow-[0_0_0_rgba(99,102,241,0)] transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:border-indigo-300/30 group-hover:bg-indigo-500/25 group-hover:text-white group-hover:shadow-[0_0_18px_rgba(99,102,241,0.3)] motion-reduce:transform-none motion-reduce:transition-none">
-                {icon}
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-sm">
+                {item.icon}
               </span>
-              <span className="relative min-w-0">
-                <strong className="block truncate text-[9px] font-medium text-white transition-colors duration-300 group-hover:text-indigo-100 sm:text-[10px] motion-reduce:transition-none">{label}</strong>
-                <small className="block truncate text-[8px] text-slate-500 transition-colors duration-300 group-hover:text-slate-300 motion-reduce:transition-none">{text}</small>
-              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-white">{item.title}</p>
+                <p className="truncate text-[10px] text-slate-400">{item.sub}</p>
+              </div>
             </div>
           ))}
         </div>

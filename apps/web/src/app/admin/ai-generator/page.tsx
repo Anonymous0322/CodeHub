@@ -660,6 +660,109 @@ export default function AdminAiGeneratorPage() {
                 <span className="text-slate-400 font-semibold">{tr('Kutilgan natija', 'Ожидаемый вывод', 'Expected output')}</span>
                 <textarea rows={3} value={lesson.expectedOutput} onChange={e => setLesson({ ...lesson, expectedOutput: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 font-mono text-cyan-200" />
               </label>
+
+              {/* Editable Automated Exercise Checks */}
+              <div className="space-y-3 rounded-xl border border-cyan-500/20 bg-[#060914] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-bold text-white">{tr('Avtomatik tekshiruv shartlari', 'Автоматические проверки', 'Automated exercise checks')} ({(lesson.exerciseChecks || []).length})</p>
+                    <p className="text-[10px] text-slate-400">
+                      {tr('Rang/CSS uchun "style", matn uchun "text", teg borligi uchun "element" ishlating.', 'Для CSS используйте "style", для текста — "text", для наличия тега — "element".', 'Use "style" for CSS/color, "text" for inner text, "element" for tag existence.')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setLesson({
+                      ...lesson,
+                      exerciseChecks: [
+                        ...(lesson.exerciseChecks || []),
+                        { id: `chk-${crypto.randomUUID().slice(0, 6)}`, label: 'New check', selector: 'p', type: 'style', property: 'color', expected: 'red' },
+                      ],
+                    })}
+                    className="rounded-lg border border-neon-cyan/30 bg-neon-cyan/10 px-2.5 py-1 text-[11px] font-semibold text-neon-cyan"
+                  >
+                    + {tr('Tekshiruv', 'Проверка', 'Add check')}
+                  </button>
+                </div>
+
+                {(lesson.exerciseChecks || []).length === 0 ? (
+                  <p className="text-[11px] text-slate-500">{tr('Hozircha avtomatik tekshiruv yo‘q (kod xatosiz ishlasa to‘g‘ri deb qabul qilinadi).', 'Автоматических проверок нет.', 'No automated DOM checks (exercise passes if code runs without errors).')}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {(lesson.exerciseChecks || []).map((check, idx) => (
+                      <div key={check.id || idx} className="grid grid-cols-1 gap-2 rounded-lg border border-white/10 bg-[#0a0f24] p-2.5 sm:grid-cols-5">
+                        <input
+                          value={check.label}
+                          onChange={e => {
+                            const next = [...(lesson.exerciseChecks || [])];
+                            next[idx] = { ...check, label: e.target.value };
+                            setLesson({ ...lesson, exerciseChecks: next });
+                          }}
+                          placeholder="Label"
+                          className="rounded-md border border-white/10 bg-[#060914] px-2 py-1 text-white"
+                        />
+                        <input
+                          value={check.selector}
+                          onChange={e => {
+                            const next = [...(lesson.exerciseChecks || [])];
+                            next[idx] = { ...check, selector: e.target.value };
+                            setLesson({ ...lesson, exerciseChecks: next });
+                          }}
+                          placeholder="selector (p, h1)"
+                          className="rounded-md border border-white/10 bg-[#060914] px-2 py-1 font-mono text-cyan-200"
+                        />
+                        <select
+                          value={check.type}
+                          onChange={e => {
+                            const next = [...(lesson.exerciseChecks || [])];
+                            next[idx] = { ...check, type: e.target.value as 'element' | 'text' | 'style' };
+                            setLesson({ ...lesson, exerciseChecks: next });
+                          }}
+                          className="rounded-md border border-white/10 bg-[#060914] px-2 py-1 text-white"
+                        >
+                          <option value="element">element</option>
+                          <option value="text">text</option>
+                          <option value="style">style (CSS)</option>
+                        </select>
+                        <input
+                          value={check.type === 'style' ? (check.property || '') : ''}
+                          disabled={check.type !== 'style'}
+                          onChange={e => {
+                            const next = [...(lesson.exerciseChecks || [])];
+                            next[idx] = { ...check, property: e.target.value };
+                            setLesson({ ...lesson, exerciseChecks: next });
+                          }}
+                          placeholder={check.type === 'style' ? 'color' : '—'}
+                          className="rounded-md border border-white/10 bg-[#060914] px-2 py-1 font-mono text-white disabled:opacity-40"
+                        />
+                        <div className="flex gap-1.5">
+                          <input
+                            value={check.type === 'element' ? '' : (check.expected || '')}
+                            disabled={check.type === 'element'}
+                            onChange={e => {
+                              const next = [...(lesson.exerciseChecks || [])];
+                              next[idx] = { ...check, expected: e.target.value };
+                              setLesson({ ...lesson, exerciseChecks: next });
+                            }}
+                            placeholder={check.type === 'element' ? '—' : 'red'}
+                            className="min-w-0 flex-1 rounded-md border border-white/10 bg-[#060914] px-2 py-1 font-mono text-emerald-200 disabled:opacity-40"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = (lesson.exerciseChecks || []).filter((_, i) => i !== idx);
+                              setLesson({ ...lesson, exerciseChecks: next });
+                            }}
+                            className="rounded-md px-2 text-rose-300 hover:bg-rose-500/10"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

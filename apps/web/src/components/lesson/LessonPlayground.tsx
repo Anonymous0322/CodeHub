@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/components/providers';
 import { LessonExercise } from '@/store/courseStore';
 
-type PlaygroundLanguage = 'html' | 'css' | 'javascript';
+type PlaygroundLanguage = 'html' | 'css' | 'javascript' | 'python';
 
 interface CompletionItem {
   label: string;
@@ -23,12 +23,14 @@ const starters: Record<PlaygroundLanguage, string> = {
   html: '<h1>Salom, dunyo!</h1>\n<p>Bu mening birinchi HTML sahifam.</p>',
   css: 'h1 {\n  color: #06b6d4;\n}\n\np {\n  font-size: 18px;\n}',
   javascript: 'const message = "Salom, JavaScript!";\nconsole.log(message);\ndocument.querySelector("#output").textContent = message;',
+  python: 'name = "Developer"\nprint(f"Salom, {name}!")',
 };
 
 const FILE_NAMES: Record<PlaygroundLanguage, string> = {
   html: 'index.html',
   css: 'styles.css',
   javascript: 'script.js',
+  python: 'main.py',
 };
 
 const COMPLETIONS: Record<PlaygroundLanguage, CompletionItem[]> = {
@@ -93,6 +95,18 @@ const COMPLETIONS: Record<PlaygroundLanguage, CompletionItem[]> = {
     { label: 'addEventListener', insertText: 'addEventListener("click", () => {\n  \n})', detail: 'Hodisa tinglash' },
     { label: 'textContent', insertText: 'textContent = ', detail: 'Matnni o‘zgartirish' },
   ],
+  python: [
+    { label: 'print', insertText: 'print()', detail: 'Ekranga chiqarish' },
+    { label: 'def', insertText: 'def func_name():\n  ', detail: 'Funksiya yaratish' },
+    { label: 'for', insertText: 'for item in items:\n  ', detail: 'Sikl' },
+    { label: 'if', insertText: 'if condition:\n  ', detail: 'Shart' },
+    { label: 'elif', insertText: 'elif condition:\n  ', detail: 'Qo‘shimcha shart' },
+    { label: 'else', insertText: 'else:\n  ', detail: 'Aks holda' },
+    { label: 'return', insertText: 'return ', detail: 'Qiymat qaytarish' },
+    { label: 'len', insertText: 'len()', detail: 'Uzunlik' },
+    { label: 'range', insertText: 'range(10)', detail: 'Sonlar oralig‘i' },
+    { label: 'input', insertText: 'input("Savol: ")', detail: 'Foydalanuvchi kiritishi' },
+  ],
 };
 
 const labels = {
@@ -107,6 +121,7 @@ const labels = {
     html: 'HTML',
     css: 'CSS',
     javascript: 'JavaScript',
+    python: 'Python',
     editor: 'Code editor',
     preview: 'Live preview',
     consoleTitle: 'Console output',
@@ -133,6 +148,7 @@ const labels = {
     html: 'HTML',
     css: 'CSS',
     javascript: 'JavaScript',
+    python: 'Python',
     editor: 'Редактор кода',
     preview: 'Результат',
     consoleTitle: 'Вывод консоли',
@@ -159,6 +175,7 @@ const labels = {
     html: 'HTML',
     css: 'CSS',
     javascript: 'JavaScript',
+    python: 'Python',
     editor: 'Kod muharriri',
     preview: 'Jonli natija',
     consoleTitle: 'Konsol natijasi',
@@ -189,6 +206,9 @@ function buildDocument(language: PlaygroundLanguage, code: string, exercise?: Le
   } else if (language === 'javascript') {
     const safeScript = code.replace(/<\/script/gi, '<\\/script');
     page = `<!doctype html><html><head><meta charset="utf-8">${policy}${baseStyle}${CONSOLE_BRIDGE}</head><body><h1>JavaScript natijasi</h1><p id="output"></p><script>try{${safeScript}}catch(err){parent.postMessage({type:'codehub-runtime-error',message:String(err)},'*')}</script></body></html>`;
+  } else if (language === 'python') {
+    const escaped = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    page = `<!doctype html><html><head><meta charset="utf-8">${policy}${baseStyle}</head><body style="background:#0f172a;color:#e2e8f0;font-family:monospace"><div><strong>Python Preview</strong><p style="font-size:12px;color:#94a3b8">Browser sandbox previews code structure (use print() checks or local Python 3 to execute).</p><pre style="background:#020617;padding:12px;border-radius:8px;overflow:auto">${escaped}</pre></div></body></html>`;
   } else {
     page = `<!doctype html><html><head><meta charset="utf-8">${policy}${baseStyle}${CONSOLE_BRIDGE}</head><body>${code}</body></html>`;
   }
@@ -487,6 +507,10 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
             value={selectedLanguage}
             onChange={event => {
               setSelectedLanguage(event.target.value as PlaygroundLanguage);
+              setPreview('');
+              setConsoleLogs([]);
+              setRuntimeError(null);
+              setCheckResults(null);
               setCompletion(null);
               setCheckBanner(null);
             }}
@@ -495,6 +519,7 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
             <option value="html">{text.html}</option>
             <option value="css">{text.css}</option>
             <option value="javascript">{text.javascript}</option>
+            <option value="python">Python</option>
           </select>
           <button type="button" onClick={() => void handleCopy()} className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-white/10">
             {copied ? text.copied : text.copy}

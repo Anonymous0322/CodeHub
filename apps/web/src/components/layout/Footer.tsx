@@ -20,8 +20,8 @@ export function Footer() {
   }
 
   return (
-    <footer className="border-t border-border-subtle bg-bg-secondary/50 backdrop-blur-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <footer className="border-t border-white/10 bg-[#04060f]">
+      <div className="max-w-[1220px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="mb-8 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           <div>
             <div className="flex items-center gap-2 mb-4">
