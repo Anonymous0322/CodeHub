@@ -20,15 +20,15 @@ export function Footer() {
   }
 
   return (
-    <footer className="border-t-2 border-[#3a3129] bg-[#1e1a16]">
+    <footer className="border-t border-border-subtle bg-bg-secondary">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="mb-8 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           <div>
             <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-9 h-9 rounded-2xl border-2 border-amber-600 border-b-4 bg-gradient-to-b from-amber-300 to-amber-500 flex items-center justify-center text-[#1f1608] font-mono font-black text-xs">
+              <div className="w-9 h-9 rounded-xl bg-accent-primary flex items-center justify-center text-white font-mono font-bold text-xs shadow-[0_6px_18px_rgba(118,87,255,0.3)]">
                 &lt;/&gt;
               </div>
-              <span className="font-display text-xl font-bold text-white">CodeHub</span>
+              <span className="text-lg font-bold text-text-primary">CodeHub</span>
             </div>
             <p className="text-sm text-text-secondary">
               {t('heroText')}

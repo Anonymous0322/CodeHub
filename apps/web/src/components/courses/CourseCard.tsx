@@ -13,20 +13,20 @@ export function CourseCard({ course }: CourseCardProps) {
   const title = formatText(course.translations?.[language]?.title || course.title);
   const description = formatText(course.translations?.[language]?.description || course.description);
 
-  const difficultyColors = {
-    beginner: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
-    intermediate: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
-    advanced: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+  const difficultyStyles: Record<string, string> = {
+    beginner: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/25',
+    intermediate: 'bg-amber-500/10 text-amber-500 border-amber-500/25',
+    advanced: 'bg-rose-500/10 text-rose-500 border-rose-500/25',
   };
 
   return (
     <Link
       href={`/courses/${course.slug}`}
-      className="card-playful group flex flex-col justify-between p-6 hover:-translate-y-1"
+      className="ch-surface ch-surface-hover flex flex-col justify-between p-6"
     >
       <div>
         <div className="mb-5 flex items-start justify-between gap-3">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-amber-500/30 bg-[#28221d] p-3 transition-transform group-hover:rotate-[-4deg] group-hover:scale-105">
+          <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-border-subtle bg-bg-secondary p-2.5">
             <img
               src={course.iconUrl || `/images/logos/${course.languageCode}.svg`}
               alt={`${title} logo`}
@@ -34,29 +34,23 @@ export function CourseCard({ course }: CourseCardProps) {
             />
           </div>
           <span
-            className={`rounded-full border-2 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide ${
-              difficultyColors[course.difficulty as keyof typeof difficultyColors] || difficultyColors.beginner
+            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+              difficultyStyles[course.difficulty] || difficultyStyles.beginner
             }`}
           >
             {t(course.difficulty as 'beginner' | 'intermediate' | 'advanced')}
           </span>
         </div>
 
-        <h3 className="font-display text-xl font-bold text-white transition-colors group-hover:text-amber-300">
-          {title}
-        </h3>
-        <p className="mt-2 line-clamp-2 text-sm font-semibold text-[#c4b5a5]">
-          {description}
-        </p>
+        <h3 className="text-lg font-bold text-text-primary">{title}</h3>
+        <p className="mt-2 line-clamp-2 text-sm leading-6 text-text-secondary">{description}</p>
       </div>
 
-      <div className="mt-5 flex items-center justify-between border-t-2 border-[#28221d] pt-3.5 text-xs font-bold">
-        <span className="text-[#c4b5a5]">
-          {course.levels?.length ?? course.orderIndex + 1} {t('levels')}
+      <div className="mt-5 flex items-center justify-between border-t border-border-subtle pt-4 text-xs font-semibold">
+        <span className="text-text-secondary">
+          {course.levels?.length ?? 0} {t('levels')}
         </span>
-        <span className="rounded-xl bg-amber-500/15 px-3 py-1 text-amber-300 transition-colors group-hover:bg-amber-500 group-hover:text-[#1f1608]">
-          {t('exploreAction')} →
-        </span>
+        <span className="text-accent-primary">{t('exploreAction')} →</span>
       </div>
     </Link>
   );

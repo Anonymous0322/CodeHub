@@ -250,14 +250,16 @@ export function Navigation() {
   };
 
   return (
-    <nav ref={navRef} className="sticky top-0 z-50 border-b-2 border-[#3a3129] bg-[#141210]/95 backdrop-blur-xl">
+    <nav ref={navRef} className="sticky top-0 z-50 border-b border-border-subtle bg-bg-primary/90 backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex h-[70px] items-center justify-between">
+        <div className="flex h-[68px] items-center justify-between">
 
           {/* Logo */}
           <Link href="/" className="group flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-amber-600 border-b-4 bg-gradient-to-b from-amber-300 to-amber-500 font-mono text-xs font-black text-[#1f1608] shadow-sm transition-transform group-hover:rotate-[-4deg] group-hover:scale-105">&lt;/&gt;</div>
-            <span className="font-display text-xl font-bold tracking-tight text-white">CodeHub</span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-primary font-mono text-xs font-bold text-white shadow-[0_6px_18px_rgba(118,87,255,0.35)] transition-transform group-hover:scale-105">
+              &lt;/&gt;
+            </div>
+            <span className="text-lg font-bold tracking-tight text-text-primary">CodeHub</span>
           </Link>
 
           {/* Desktop nav links */}
@@ -268,10 +270,10 @@ export function Navigation() {
                 href={path}
                 aria-current={isActive(path) ? 'page' : undefined}
                 className={clsx(
-                  'rounded-2xl px-3.5 py-2 text-xs font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400',
+                  'rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary',
                   isActive(path)
-                    ? 'border-2 border-amber-500/40 bg-amber-500/15 text-amber-300'
-                    : 'border-2 border-transparent text-[#c4b5a5] hover:bg-[#28221d] hover:text-white'
+                    ? 'bg-accent-primary/15 text-accent-primary'
+                    : 'text-text-secondary hover:bg-bg-secondary hover:text-text-primary'
                 )}
               >
                 {path === '/' ? t('home') : path === '/courses' ? t('courses') : path === '/roadmap' ? t('roadmap') : path === '/projects' ? tr('Loyihalar', 'Проекты', 'Projects') : path === '/challenge' ? tr('Kunlik maşq', 'Задание дня', 'Daily') : path === '/achievements' ? tr('Yutuqlar', 'Награды', 'Badges') : path === '/forum' ? tr('Forum', 'Форум', 'Forum') : t('about')}
@@ -305,8 +307,8 @@ export function Navigation() {
                 </div>}
               </div>
             ) : <>
-              <Link href="/auth/login" className="btn-playful-outline px-3.5 py-2 text-xs">{t('login')}</Link>
-              <Link href="/auth/register" className="btn-playful-amber px-4 py-2 text-xs">{t('signup')}</Link>
+              <Link href="/auth/login" className="ch-btn-secondary px-3.5 py-2 text-xs">{t('login')}</Link>
+              <Link href="/auth/register" className="ch-btn-primary px-4 py-2 text-xs">{t('signup')}</Link>
             </>}
           </div>
 

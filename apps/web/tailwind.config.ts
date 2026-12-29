@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: 'class',
   content: [
     './src/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
@@ -8,47 +9,44 @@ module.exports = {
     extend: {
       colors: {
         bg: {
-          primary: '#141210',
-          secondary: '#1e1a16',
-          card: '#1e1a16',
-          glass: 'rgba(30, 26, 22, 0.85)',
+          primary: 'var(--bg-primary)',
+          secondary: 'var(--bg-secondary)',
+          card: 'var(--bg-card)',
+          glass: 'var(--bg-elevated)',
         },
-        warm: {
-          amber: '#f59e0b',
-          orange: '#f97316',
-          emerald: '#10b981',
-          coral: '#fb7185',
-          cream: '#fffbf2',
-          sand: '#c4b5a5',
-          bark: '#28221d',
-          line: '#3a3129',
+        accent: {
+          primary: 'var(--accent-primary)',
+          secondary: 'var(--accent-secondary)',
         },
-        // Keep legacy token names mapped harmoniously to the warm palette so every untouched component automatically upgrades!
+        border: {
+          subtle: 'var(--border-color)',
+        },
+        // Backward-compatible semantic aliases
         neon: {
-          blue: '#f59e0b',
-          cyan: '#fbbf24',
-          purple: '#f97316',
-          pink: '#fb7185',
+          blue: 'var(--accent-primary)',
+          cyan: 'var(--accent-secondary)',
+          purple: '#7657ff',
+          pink: '#ec4899',
           green: '#10b981',
-          yellow: '#fcd34d',
+          yellow: '#f59e0b',
         },
         text: {
-          primary: '#fffbf5',
-          secondary: '#c4b5a5',
-          muted: '#8e7f71',
+          primary: 'var(--text-primary)',
+          secondary: 'var(--text-secondary)',
+          muted: 'var(--text-muted)',
         },
       },
       fontFamily: {
-        sans: ['Nunito', 'DM Sans', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        display: ['Fredoka', 'Space Grotesk', 'sans-serif'],
+        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        display: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
         mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
       },
       borderRadius: {
-        sm: '10px',
-        md: '14px',
-        lg: '18px',
-        xl: '24px',
-        '2xl': '28px',
+        sm: '8px',
+        md: '12px',
+        lg: '16px',
+        xl: '20px',
+        '2xl': '24px',
         full: '9999px',
       },
     },

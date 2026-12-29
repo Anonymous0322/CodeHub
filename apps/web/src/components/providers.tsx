@@ -205,10 +205,10 @@ export function Providers({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem('codehub-theme');
-    if (savedTheme === 'light' || savedTheme === 'dark') {
-      setTheme(savedTheme);
-      document.documentElement.classList.toggle('theme-light', savedTheme === 'light');
-    }
+    const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+    const resolved = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : (prefersLight ? 'light' : 'dark');
+    setTheme(resolved);
+    document.documentElement.classList.toggle('theme-light', resolved === 'light');
   }, []);
   useEffect(() => {
     useAuthStore.getState().initialize();

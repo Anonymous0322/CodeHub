@@ -10,73 +10,59 @@ export default function RoadmapPage() {
   const courses = useCourseStore(state => state.courses).filter(course => course.isActive);
 
   return (
-    <main className="warm-dots-bg min-h-screen bg-[#141210]">
-      <div className="mx-auto max-w-[1060px] px-4 py-12 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-bg-primary text-text-primary">
+      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
         <section className="mb-12 text-center">
-          <span className="inline-flex rounded-full border-2 border-amber-500/35 bg-amber-500/15 px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.2em] text-amber-300">
-            🗺️ {tr('Bosqichma-bosqich xarita', 'Пошаговая карта', 'Developer Skill Tree')}
+          <span className="ch-badge text-accent-secondary">
+            {tr('Bosqichma-bosqich xarita', 'Пошаговая карта', 'Learning Roadmap')}
           </span>
-          <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-text-primary sm:text-5xl">
             {tr('Öquv yönalişlari', 'Маршруты обучения', 'Your learning roadmap')}
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm font-semibold leading-6 text-[#c4b5a5] sm:text-base">
-            {tr(
-              'Noldan tayyor dasturchigacha: har bir kursni ketma-ket tugatib, amaliy loyihalarni yarating.',
-              'От новичка до разработчика: проходите курсы по порядку и собирайте реальное портфолио.',
-              'Go from zero to confident developer by completing each track in order and shipping real projects.',
-            )}
+          <p className="mx-auto mt-3 max-w-2xl text-sm text-text-secondary sm:text-base">
+            {tr('Har bir kursni ketma-ket tugatib, amaliy loyihalarni yarating.', 'Проходите курсы по порядку и собирайте реальное портфолио.', 'Complete each track in order and build real projects.')}
           </p>
         </section>
 
         {!initialized ? (
           <div className="space-y-4">
-            {[1, 2, 3].map(n => (
-              <div key={n} className="h-32 animate-pulse rounded-3xl border-2 border-[#3a3129] bg-[#1e1a16]" />
-            ))}
+            {[1, 2, 3].map(n => <div key={n} className="ch-surface h-32 animate-pulse" />)}
           </div>
         ) : courses.length === 0 ? (
-          <div className="card-playful p-12 text-center text-[#c4b5a5]">
+          <div className="ch-surface p-12 text-center text-text-secondary">
             {tr('Hozirça faol yönaliş yöq.', 'Активных маршрутов пока нет.', 'No active learning paths yet.')}
           </div>
         ) : (
-          <section className="relative space-y-6 before:absolute before:bottom-6 before:left-6 before:top-6 before:w-1 before:rounded-full before:bg-gradient-to-b before:from-amber-400 before:via-orange-500 before:to-emerald-400 sm:before:left-8">
+          <section className="relative space-y-6 before:absolute before:bottom-6 before:left-6 before:top-6 before:w-px before:bg-border-subtle sm:before:left-8">
             {courses.map((course, index) => {
               const lessonCount = (course.levels || []).filter(l => l.kind !== 'test').length;
               const testCount = (course.levels || []).filter(l => l.kind === 'test').length;
               return (
-                <article key={course.id} className="group relative pl-16 sm:pl-24">
-                  <div className="absolute left-0 top-5 flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-amber-500 border-b-4 bg-[#28221d] font-display text-base font-bold text-amber-300 transition-transform group-hover:scale-110 sm:h-16 sm:w-16 sm:text-xl">
+                <article key={course.id} className="relative pl-16 sm:pl-24">
+                  <div className="absolute left-0 top-5 flex h-12 w-12 items-center justify-center rounded-xl border border-accent-primary/40 bg-bg-card font-mono text-sm font-bold text-accent-primary sm:h-16 sm:w-16 sm:text-base">
                     0{index + 1}
                   </div>
-
-                  <div className="card-playful p-5 hover:-translate-y-0.5 sm:p-7">
+                  <div className="ch-surface ch-surface-hover p-6">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <div className="mb-2 flex flex-wrap items-center gap-2">
-                          <span className="rounded-full border-2 border-[#3a3129] bg-[#28221d] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-300">
-                            {course.languageCode}
-                          </span>
-                          <span className="rounded-full border-2 border-[#3a3129] bg-[#28221d] px-2.5 py-0.5 text-[10px] font-bold capitalize text-emerald-300">
-                            {course.difficulty}
-                          </span>
+                        <div className="mb-2 flex items-center gap-2">
+                          <span className="ch-badge font-mono uppercase text-accent-secondary">{course.languageCode}</span>
+                          <span className="ch-badge capitalize">{course.difficulty}</span>
                         </div>
-                        <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
+                        <h2 className="text-xl font-bold text-text-primary">
                           {formatText(course.translations?.[language]?.title || course.title)}
                         </h2>
                       </div>
-
-                      <Link href={`/courses/${course.slug}`} className="btn-playful-amber shrink-0 px-4 py-2 text-xs">
-                        {tr('Kursni oçiş', 'Открыть курс', 'Open track')} →
+                      <Link href={`/courses/${course.slug}`} className="ch-btn-primary shrink-0 px-4 py-2 text-xs">
+                        {tr('Kursni oçiş', 'Открыть курс', 'Open course')} →
                       </Link>
                     </div>
-
-                    <p className="mt-3 max-w-3xl text-sm font-semibold leading-6 text-[#c4b5a5]">
+                    <p className="mt-3 text-sm leading-6 text-text-secondary">
                       {formatText(course.translations?.[language]?.description || course.description)}
                     </p>
-
-                    <div className="mt-5 flex flex-wrap items-center gap-4 border-t-2 border-[#28221d] pt-4 text-xs font-bold text-[#c4b5a5]">
-                      <span>📖 {lessonCount} {tr('ta dars', 'уроков', 'lessons')}</span>
-                      <span>✅ {testCount} {tr('ta test', 'тестов', 'tests')}</span>
+                    <div className="mt-4 flex flex-wrap gap-4 border-t border-border-subtle pt-4 text-xs text-text-secondary">
+                      <span>{lessonCount} {tr('ta dars', 'уроков', 'lessons')}</span>
+                      <span>{testCount} {tr('ta test', 'тестов', 'tests')}</span>
                     </div>
                   </div>
                 </article>

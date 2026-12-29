@@ -75,7 +75,7 @@ export function LessonPage({ lesson, course, previousLessonHref, nextLessonHref,
         {isCompleted && <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs text-emerald-300">✓ {text.complete}</span>}
       </div>
       <h1 className="mt-3 font-[Space_Grotesk] text-3xl font-semibold text-white sm:text-4xl">{formatText(lesson.title)}</h1>
-      {!isTest && <div className="mt-5 card-playful p-5 sm:p-6">
+      {!isTest && <div className="mt-5 ch-surface p-5 sm:p-6">
         <LessonContent content={lesson.theory || lesson.description || text.description} />
       </div>}
       {!isTest && (
@@ -97,9 +97,9 @@ export function LessonPage({ lesson, course, previousLessonHref, nextLessonHref,
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
         {previousLessonHref ? <Link href={previousLessonHref} className="rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-300 hover:border-white/25">← {text.previous}</Link> : <span />}
-        {!isCompleted && <button type="button" onClick={handleComplete} disabled={saving || (isTest && !quizResult)} className="btn-playful-emerald px-6 py-2.5 text-sm disabled:cursor-wait disabled:opacity-60">{text.finish} ✓</button>}
-        {isCompleted && nextLessonHref && <Link href={nextLessonHref} className="btn-playful-amber px-6 py-2.5 text-sm">{text.next} →</Link>}
-        {isCompleted && !nextLessonHref && <Link href={`/courses/${course.slug}`} className="btn-playful-amber px-6 py-2.5 text-sm">{text.course} ✓</Link>}
+        {!isCompleted && <button type="button" onClick={handleComplete} disabled={saving || (isTest && !quizResult)} className="ch-btn-primary px-6 py-2.5 text-sm disabled:cursor-wait disabled:opacity-60">{text.finish} ✓</button>}
+        {isCompleted && nextLessonHref && <Link href={nextLessonHref} className="ch-btn-primary px-6 py-2.5 text-sm">{text.next} →</Link>}
+        {isCompleted && !nextLessonHref && <Link href={`/courses/${course.slug}`} className="ch-btn-primary px-6 py-2.5 text-sm">{text.course} ✓</Link>}
       </div>
     </section>
 

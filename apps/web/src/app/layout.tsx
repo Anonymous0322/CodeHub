@@ -6,7 +6,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'CodeHub — Learn Programming',
+    default: 'CodeHub — Learn to Code. Build Your Future.',
     template: '%s — CodeHub',
   },
   applicationName: 'CodeHub',
@@ -22,9 +22,26 @@ export const metadata: Metadata = {
   manifest: '/site.webmanifest',
 };
 
+const themeInitScript = `
+(function(){
+  try {
+    var saved = localStorage.getItem('codehub-theme');
+    var prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+    if (saved === 'light' || (!saved && prefersLight)) {
+      document.documentElement.classList.add('theme-light');
+    } else {
+      document.documentElement.classList.remove('theme-light');
+    }
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="bg-bg-primary text-text-primary antialiased">
         <Providers>
           <AppAccess>{children}</AppAccess>
