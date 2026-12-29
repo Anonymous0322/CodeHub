@@ -250,14 +250,14 @@ export function Navigation() {
   };
 
   return (
-    <nav ref={navRef} className="sticky top-0 z-50 border-b border-white/10 bg-[#080c17]/85 backdrop-blur-xl">
+    <nav ref={navRef} className="sticky top-0 z-50 border-b-2 border-[#3a3129] bg-[#141210]/95 backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex h-[68px] items-center justify-between">
+        <div className="flex h-[70px] items-center justify-between">
 
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#19d4ff]/40 bg-[#3b82f6]/15 font-mono text-xs font-bold text-[#19d4ff] shadow-[0_0_18px_rgba(25,212,255,0.16)]">&lt;/&gt;</div>
-            <span className="font-[Space_Grotesk] text-base font-semibold tracking-tight text-white">CodeHub</span>
+          <Link href="/" className="group flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-amber-600 border-b-4 bg-gradient-to-b from-amber-300 to-amber-500 font-mono text-xs font-black text-[#1f1608] shadow-sm transition-transform group-hover:rotate-[-4deg] group-hover:scale-105">&lt;/&gt;</div>
+            <span className="font-display text-xl font-bold tracking-tight text-white">CodeHub</span>
           </Link>
 
           {/* Desktop nav links */}
@@ -268,20 +268,13 @@ export function Navigation() {
                 href={path}
                 aria-current={isActive(path) ? 'page' : undefined}
                 className={clsx(
-                  'group relative overflow-hidden rounded-lg px-3 py-2 text-xs font-medium transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(59,130,246,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 motion-reduce:transform-none motion-reduce:transition-none',
-                  isActive(path) ? 'bg-[#3b82f6]/10 text-[#3b82f6]' : 'text-slate-400 hover:text-white hover:bg-white/[0.05]'
+                  'rounded-2xl px-3.5 py-2 text-xs font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400',
+                  isActive(path)
+                    ? 'border-2 border-amber-500/40 bg-amber-500/15 text-amber-300'
+                    : 'border-2 border-transparent text-[#c4b5a5] hover:bg-[#28221d] hover:text-white'
                 )}
               >
-                <span className="relative z-10">
-                  {path === '/' ? t('home') : path === '/courses' ? t('courses') : path === '/roadmap' ? t('roadmap') : path === '/projects' ? tr('Loyihalar', 'Проекты', 'Projects') : path === '/challenge' ? tr('Kunlik maşq', 'Ежедневное задание', 'Daily challenge') : path === '/achievements' ? tr('Yutuqlar', 'Достижения', 'Achievements') : path === '/forum' ? tr('Forum', 'Форум', 'Forum') : t('about')}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={clsx(
-                    'absolute inset-x-3 bottom-1 h-px origin-center rounded-full bg-gradient-to-r from-[#3b82f6] to-[#19d4ff] transition-transform duration-300 motion-reduce:transition-none',
-                    isActive(path) ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
-                  )}
-                />
+                {path === '/' ? t('home') : path === '/courses' ? t('courses') : path === '/roadmap' ? t('roadmap') : path === '/projects' ? tr('Loyihalar', 'Проекты', 'Projects') : path === '/challenge' ? tr('Kunlik maşq', 'Задание дня', 'Daily') : path === '/achievements' ? tr('Yutuqlar', 'Награды', 'Badges') : path === '/forum' ? tr('Forum', 'Форум', 'Forum') : t('about')}
               </Link>
             ))}
           </div>
@@ -312,8 +305,8 @@ export function Navigation() {
                 </div>}
               </div>
             ) : <>
-              <Link href="/auth/login" className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-[#19d4ff]/40 hover:text-white transition-colors">{t('login')}</Link>
-              <Link href="/auth/register" className="rounded-lg bg-gradient-to-r from-[#3b82f6] to-[#8b5cf6] px-3 py-2 text-xs font-bold text-white shadow-lg shadow-[#3b82f6]/20">{t('signup')}</Link>
+              <Link href="/auth/login" className="btn-playful-outline px-3.5 py-2 text-xs">{t('login')}</Link>
+              <Link href="/auth/register" className="btn-playful-amber px-4 py-2 text-xs">{t('signup')}</Link>
             </>}
           </div>
 

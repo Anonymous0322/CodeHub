@@ -35,51 +35,46 @@ export default function CoursesPage() {
   ];
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#050711]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,rgba(59,130,246,0.22),transparent_70%)]"
-      />
-
-      <div className="relative mx-auto max-w-[1220px] px-4 py-12 sm:px-6 lg:px-8">
+    <main className="warm-dots-bg min-h-screen bg-[#141210]">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         {/* Catalog Hero Header */}
-        <section className="mb-10 flex flex-col justify-between gap-6 rounded-3xl border border-white/10 bg-[#0b1022]/85 p-6 backdrop-blur-xl sm:p-8 lg:flex-row lg:items-end">
+        <section className="card-playful mb-8 flex flex-col justify-between gap-6 bg-gradient-to-br from-[#28221d] to-[#1e1a16] p-6 sm:p-8 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-neon-cyan/25 bg-neon-cyan/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-neon-cyan">
+            <span className="inline-flex items-center gap-2 rounded-full border-2 border-amber-500/35 bg-amber-500/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.2em] text-amber-300">
               {tr('Interaktiv katalog', 'Интерактивный каталог', 'Structured Tracks')}
             </span>
-            <h1 className="mt-3 font-[Space_Grotesk] text-3xl font-bold tracking-tight text-white sm:text-5xl">
+            <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">
               {t('allCourses')}
             </h1>
-            <p className="mt-3 text-sm leading-6 text-slate-400 sm:text-base">
+            <p className="mt-3 text-sm font-semibold leading-6 text-[#c4b5a5] sm:text-base">
               {t('chooseCourse')}
             </p>
           </div>
 
           <div className="flex flex-wrap gap-3 shrink-0">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-center min-w-[100px]">
-              <p className="font-[Space_Grotesk] text-2xl font-bold text-white">{courses.length}</p>
-              <p className="text-[10px] uppercase tracking-wider text-slate-400">{t('statsCourses')}</p>
+            <div className="rounded-2xl border-2 border-[#3a3129] bg-[#141210] px-5 py-3 text-center min-w-[105px]">
+              <p className="font-display text-2xl font-bold text-white">{courses.length}</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#c4b5a5]">{t('statsCourses')}</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-center min-w-[100px]">
-              <p className="font-[Space_Grotesk] text-2xl font-bold text-neon-cyan">{totalLessons}</p>
-              <p className="text-[10px] uppercase tracking-wider text-slate-400">{t('statsLessons')}</p>
+            <div className="rounded-2xl border-2 border-[#3a3129] bg-[#141210] px-5 py-3 text-center min-w-[105px]">
+              <p className="font-display text-2xl font-bold text-amber-300">{totalLessons}</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#c4b5a5]">{t('statsLessons')}</p>
             </div>
           </div>
         </section>
 
         {/* Filter & Search Toolbar */}
-        <section className="mb-8 flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#0a0f20]/80 p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <section className="card-playful mb-8 flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             {filterTabs.map(tab => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setDifficulty(tab.id)}
-                className={`rounded-xl px-3.5 py-2 text-xs font-semibold capitalize transition-all ${
+                className={`rounded-2xl px-4 py-2 text-xs font-extrabold capitalize transition-all ${
                   difficulty === tab.id
-                    ? 'bg-gradient-to-r from-[#5b8cff] to-[#7346ff] text-white shadow-md'
-                    : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
+                    ? 'btn-playful-amber'
+                    : 'border-2 border-transparent text-[#c4b5a5] hover:bg-[#28221d] hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -94,7 +89,7 @@ export default function CoursesPage() {
               value={search}
               onChange={event => setSearch(event.target.value)}
               placeholder={tr('Kurs qidiriş...', 'Поиск курса...', 'Search tracks...')}
-              className="w-full rounded-xl border border-white/10 bg-[#060914] py-2.5 pl-4 pr-4 text-xs text-white placeholder:text-slate-500 focus:border-neon-cyan focus:outline-none"
+              className="w-full rounded-2xl border-2 border-[#3a3129] bg-[#141210] py-2.5 pl-4 pr-4 text-xs font-semibold text-white placeholder:text-[#8e7f71] focus:border-amber-400 focus:outline-none"
             />
           </div>
         </section>
@@ -133,19 +128,16 @@ export default function CoursesPage() {
         )}
 
         {/* Bottom Roadmap Banner */}
-        <section className="mt-12 flex flex-col items-start justify-between gap-4 rounded-3xl border border-indigo-400/20 bg-gradient-to-r from-[#111735] to-[#171232] p-6 sm:flex-row sm:items-center sm:p-8">
+        <section className="card-playful mt-12 flex flex-col items-start justify-between gap-4 bg-gradient-to-r from-[#28221d] to-[#1e1a16] p-6 sm:flex-row sm:items-center sm:p-8">
           <div>
-            <h2 className="font-[Space_Grotesk] text-xl font-bold text-white">
+            <h2 className="font-display text-xl font-bold text-white">
               {tr('Qaysi kursdan boshlashni bilmayapsizmi?', 'Не знаете, какой курс выбрать?', 'Not sure which track comes first?')}
             </h2>
-            <p className="mt-1 text-xs text-slate-300 sm:text-sm">
+            <p className="mt-1 text-xs font-semibold text-[#c4b5a5] sm:text-sm">
               {tr('Interaktiv o‘quv yo‘l xaritasi sizga ketma-ketlikni ko‘rsatadi.', 'Откройте карту пути и идите шаг за шагом.', 'Follow our step-by-step developer skill tree.')}
             </p>
           </div>
-          <Link
-            href="/roadmap"
-            className="shrink-0 rounded-full bg-gradient-to-r from-[#5b8cff] to-[#a83dff] px-5 py-2.5 text-xs font-bold text-white shadow-lg"
-          >
+          <Link href="/roadmap" className="btn-playful-amber shrink-0 px-5 py-2.5 text-xs">
             {t('roadmap')} →
           </Link>
         </section>

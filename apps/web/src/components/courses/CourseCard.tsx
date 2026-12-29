@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { Course } from '@/types';
 import { useI18n } from '@/components/providers';
@@ -10,46 +9,55 @@ interface CourseCardProps {
 }
 
 export function CourseCard({ course }: CourseCardProps) {
-  const [isHovered, setIsHovered] = useState(false);
   const { t, language, formatText } = useI18n();
   const title = formatText(course.translations?.[language]?.title || course.title);
   const description = formatText(course.translations?.[language]?.description || course.description);
 
   const difficultyColors = {
-    beginner: 'bg-neon-green/20 text-neon-green',
-    intermediate: 'bg-neon-yellow/20 text-neon-yellow',
-    advanced: 'bg-neon-pink/20 text-neon-pink',
+    beginner: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+    intermediate: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+    advanced: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
   };
 
-  const baseClasses = 'group bg-glass border border-border-subtle rounded-xl overflow-hidden backdrop-blur-sm hover:border-neon-blue/30 transition-all duration-300 cursor-pointer';
-  const hoverClasses = isHovered ? ' shadow-lg shadow-neon-blue/10' : '';
-
   return (
-    <div
-      className={baseClasses + hoverClasses}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+    <Link
+      href={`/courses/${course.slug}`}
+      className="card-playful group flex flex-col justify-between p-6 hover:-translate-y-1"
     >
-      <Link href={`/courses/${course.slug}`}>
-        <div className="p-6">
-          <div className="relative mb-5 flex items-center justify-center">
-            <div className="course-logo flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-neon-blue/20 to-neon-purple/20 p-4">
-              <img src={course.iconUrl || `/images/logos/${course.languageCode}.svg`} alt={`${title} logo`} className="h-full w-full object-contain" />
-            </div>
-            <span className={`absolute right-0 top-0 px-3 py-1 rounded-full text-xs font-medium ${difficultyColors[course.difficulty as keyof typeof difficultyColors] || difficultyColors.beginner}`}>
-              {t(course.difficulty as 'beginner' | 'intermediate' | 'advanced')}
-            </span>
+      <div>
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-amber-500/30 bg-[#28221d] p-3 transition-transform group-hover:rotate-[-4deg] group-hover:scale-105">
+            <img
+              src={course.iconUrl || `/images/logos/${course.languageCode}.svg`}
+              alt={`${title} logo`}
+              className="h-full w-full object-contain"
+            />
           </div>
-
-          <h3 className="text-xl font-bold text-text-primary mb-2">{title}</h3>
-          <p className="text-sm text-text-secondary line-clamp-2 mb-4">{description}</p>
-
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-text-muted">{course.orderIndex + 1} {t('levels')}</span>
-            <span className="text-neon-blue text-sm font-medium">{t('exploreAction')} →</span>
-          </div>
+          <span
+            className={`rounded-full border-2 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide ${
+              difficultyColors[course.difficulty as keyof typeof difficultyColors] || difficultyColors.beginner
+            }`}
+          >
+            {t(course.difficulty as 'beginner' | 'intermediate' | 'advanced')}
+          </span>
         </div>
-      </Link>
-    </div>
+
+        <h3 className="font-display text-xl font-bold text-white transition-colors group-hover:text-amber-300">
+          {title}
+        </h3>
+        <p className="mt-2 line-clamp-2 text-sm font-semibold text-[#c4b5a5]">
+          {description}
+        </p>
+      </div>
+
+      <div className="mt-5 flex items-center justify-between border-t-2 border-[#28221d] pt-3.5 text-xs font-bold">
+        <span className="text-[#c4b5a5]">
+          {course.levels?.length ?? course.orderIndex + 1} {t('levels')}
+        </span>
+        <span className="rounded-xl bg-amber-500/15 px-3 py-1 text-amber-300 transition-colors group-hover:bg-amber-500 group-hover:text-[#1f1608]">
+          {t('exploreAction')} →
+        </span>
+      </div>
+    </Link>
   );
 }
