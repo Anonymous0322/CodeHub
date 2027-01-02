@@ -133,7 +133,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   if (!initialized) {
     return (
-      <div className="min-h-screen bg-[#09090B] flex items-center justify-center text-slate-400">
+      <div className="min-h-screen bg-bg-primary flex items-center justify-center text-slate-600 dark:text-slate-400">
         <div className="flex items-center gap-3">
           <div className="w-5 h-5 border-2 border-neon-cyan border-t-transparent rounded-full animate-spin" />
           <span className="text-sm">{tr('Tizim yuklanmoqda...', 'Система загружается...', 'Loading system...')}</span>
@@ -145,16 +145,16 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   // 1. Unauthenticated guard
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-[#09090B] flex items-center justify-center p-4">
-        <div className="max-w-md w-full rounded-2xl border border-white/10 bg-zinc-900/70 p-8 text-center shadow-2xl backdrop-blur-xl">
+      <div className="min-h-screen bg-bg-primary flex items-center justify-center p-4">
+        <div className="max-w-md w-full rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-zinc-900/70">
           <div className="w-14 h-14 mx-auto mb-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-300">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold text-white mb-2">{tr('Admin panelga kiriş', 'Вход в панель администратора', 'Admin panel access')}</h2>
-          <p className="text-sm text-slate-400 mb-6">
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-zinc-100 mb-2">{tr('Admin panelga kiriş', 'Вход в панель администратора', 'Admin panel access')}</h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
             {tr('Admin panelni boşqariş uçun avval Administrator yoki Creator hisobiga kiring.', 'Чтобы управлять панелью, войдите с учётной записью администратора или создателя.', 'Sign in with an administrator or creator account to manage the admin panel.')}
           </p>
           <div className="flex flex-col gap-3">
@@ -166,7 +166,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </Link>
             <Link
               href="/"
-              className="w-full py-2.5 rounded-xl border border-white/10 hover:border-white/20 text-slate-300 text-xs font-medium text-center"
+              className="w-full py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 dark:border-white/10 dark:hover:border-white/20 dark:text-slate-300 text-xs font-medium text-center"
             >
               {tr('Boş sahifa', 'Главная', 'Home')}
             </Link>
@@ -179,8 +179,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   // 2. Role authorization guard (403)
   if (currentUser.role === 'user') {
     return (
-      <div className="min-h-screen bg-[#09090B] flex items-center justify-center p-4">
-        <div className="max-w-md w-full rounded-2xl border border-red-500/20 bg-zinc-900/70 p-8 text-center shadow-2xl backdrop-blur-xl">
+      <div className="min-h-screen bg-bg-primary flex items-center justify-center p-4">
+        <div className="max-w-md w-full rounded-2xl border border-red-500/20 bg-white p-8 text-center shadow-2xl backdrop-blur-xl dark:bg-zinc-900/70">
           <div className="w-14 h-14 mx-auto mb-5 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="10" />
@@ -190,12 +190,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <span className="inline-block px-3 py-1 rounded-full bg-red-500/10 text-red-400 text-xs font-mono font-semibold mb-3">
             {tr('403 — RUXSAT YÖQ', '403 — ДОСТУП ЗАПРЕЩЁН', '403 — ACCESS DENIED')}
           </span>
-          <h2 className="text-2xl font-bold text-white mb-2">{tr('Kiriş çeklangan!', 'Доступ ограничен!', 'Access restricted!')}</h2>
-          <p className="text-sm text-slate-400 mb-4">
-            {tr('Hisobingiz:', 'Ваша учётная запись:', 'Your account:')} <strong className="text-white">{currentUser.name}</strong> ({currentUser.email}).
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-zinc-100 mb-2">{tr('Kiriş çeklangan!', 'Доступ ограничен!', 'Access restricted!')}</h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
+            {tr('Hisobingiz:', 'Ваша учётная запись:', 'Your account:')} <strong className="text-slate-900 dark:text-white">{currentUser.name}</strong> ({currentUser.email}).
             {tr(' Sizda oddiy foydalanuvçi roli bölgani uçun admin paneliga kiriş taqiqlangan.', ' Доступ к панели запрещён, поскольку у вас роль пользователя.', ' Admin panel access is denied because your role is User.')}
           </p>
-          <p className="text-xs text-slate-400 mb-6">
+          <p className="text-xs text-slate-600 dark:text-slate-400 mb-6">
             {tr('Admin panel faqat', 'Панель доступна только ролям', 'The admin panel is available only to')} <strong className="text-purple-300">Creator</strong> {tr('va', 'и', 'and')} <strong className="text-blue-300">Admin</strong>.
           </p>
           <div className="flex gap-3">
@@ -207,7 +207,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </Link>
             <button
               onClick={() => void logout()}
-              className="flex-1 py-2.5 rounded-xl border border-white/10 hover:border-white/20 text-slate-300 text-xs font-medium"
+              className="flex-1 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 dark:border-white/10 dark:hover:border-white/20 dark:text-slate-300 text-xs font-medium"
             >
               {tr('Çiqiş', 'Выйти', 'Sign out')}
             </button>
@@ -279,7 +279,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="admin-shell flex min-h-screen bg-[#09090B] text-zinc-100">
+    <div className="admin-shell flex min-h-screen bg-bg-primary text-slate-900 dark:text-zinc-100">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <button
@@ -295,19 +295,19 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         id="admin-sidebar"
         aria-label={tr('Admin menyusi', 'Меню администратора', 'Admin menu')}
         className={clsx(
-          'admin-sidebar fixed inset-y-0 left-0 z-50 flex flex-col border-r border-white/10 bg-[#09090B] transition-all duration-200 md:h-screen md:translate-x-0',
+          'admin-sidebar fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-200 bg-white transition-all duration-200 md:h-screen md:translate-x-0 dark:border-white/10 dark:bg-[#09090B]',
           collapsed ? 'md:w-[76px] w-[min(18rem,calc(100vw-2.5rem))]' : 'w-[min(18rem,calc(100vw-2.5rem))] md:w-64',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
         )}
       >
         {/* Brand header */}
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-4 dark:border-white/10">
           <Link href="/" className={clsx('flex items-center gap-2.5 min-w-0', collapsed && 'md:justify-center md:w-full')}>
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-indigo-400/30 bg-gradient-to-br from-indigo-500 to-blue-500 font-mono text-xs font-bold text-white shadow-[0_8px_24px_rgba(99,102,241,0.28)]">
               &lt;/&gt;
             </div>
             <div className={clsx('min-w-0', collapsed && 'md:hidden')}>
-              <span className="font-[Space_Grotesk] text-base font-bold tracking-tight text-white block leading-none">
+              <span className="font-[Space_Grotesk] text-base font-bold tracking-tight text-slate-900 dark:text-zinc-100 block leading-none">
                 CodeHub
               </span>
               <span className="text-[10px] text-indigo-300 font-mono leading-tight tracking-widest uppercase block mt-0.5">
@@ -318,7 +318,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white"
+            className="md:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             aria-label={tr('Yopiş', 'Закрыть', 'Close')}
           >
             <X size={18} />
@@ -334,7 +334,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <div key={group.title} className="space-y-1">
               <p
                 className={clsx(
-                  'px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500',
+                  'px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-zinc-400',
                   collapsed && 'md:sr-only',
                 )}
               >
@@ -355,11 +355,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                       collapsed && 'md:justify-center md:px-0',
                       active
                         ? 'admin-nav-active bg-indigo-500/10 text-white border-indigo-400/20 shadow-[inset_0_0_24px_rgba(99,102,241,0.08)]'
-                        : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]',
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/[0.05]',
                     )}
                   >
                     {active && <span className="absolute -left-px top-2 bottom-2 w-0.5 rounded-full bg-indigo-400 shadow-[0_0_12px_rgba(99,102,241,0.9)]" />}
-                    <Icon className={clsx('shrink-0', active ? 'text-indigo-300' : 'text-zinc-500 group-hover:text-zinc-200')} size={17} strokeWidth={1.8} />
+                    <Icon className={clsx('shrink-0', active ? 'text-indigo-600 dark:text-indigo-300' : 'text-slate-500 group-hover:text-slate-700 dark:text-zinc-500 dark:group-hover:text-zinc-200')} size={17} strokeWidth={1.8} />
                     <span className={clsx('truncate flex-1', collapsed && 'md:hidden')}>{item.label}</span>
                     {item.badge && (
                       <span
@@ -379,11 +379,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </nav>
 
         {/* Sidebar Footer */}
-        <div className="shrink-0 border-t border-white/10 p-3 space-y-2">
+        <div className="shrink-0 border-t border-slate-200 p-3 space-y-2 dark:border-white/10">
           <button
             type="button"
             onClick={toggleCollapsed}
-            className="hidden md:flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 py-2 px-2 text-xs text-zinc-400 hover:text-white hover:bg-white/[0.04] transition-colors"
+            className="hidden md:flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 py-2 px-2 text-xs text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors dark:border-white/10 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/[0.04]"
             aria-label={collapsed ? tr('Menyuni kengaytirish', 'Развернуть меню', 'Expand sidebar') : tr('Menyuni yig‘ish', 'Свернуть меню', 'Collapse sidebar')}
           >
             {collapsed ? <ChevronRight size={15} /> : <><ChevronLeft size={15} /><span>{tr('Yig‘ish', 'Свернуть', 'Collapse')}</span></>}
@@ -392,7 +392,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <Link
             href="/"
             className={clsx(
-              'flex items-center justify-center gap-2 w-full py-2 px-3 rounded-lg border border-white/10 hover:border-white/20 text-xs text-zinc-300 hover:text-white transition-colors',
+              'flex items-center justify-center gap-2 w-full py-2 px-3 rounded-lg border border-slate-200 hover:border-slate-300 text-xs text-slate-700 hover:text-slate-900 transition-colors dark:border-white/10 dark:hover:border-white/20 dark:text-zinc-300 dark:hover:text-white',
               collapsed && 'md:px-0',
             )}
             title={tr('Saytga qaytish', 'На сайт', 'Back to site')}
@@ -422,7 +422,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       {/* Main Column */}
       <div className={clsx('flex min-w-0 flex-1 flex-col', collapsed ? 'md:ml-[76px]' : 'md:ml-64')}>
         {/* Workspace Topbar */}
-        <header className="admin-topbar sticky top-0 z-30 flex h-14 shrink-0 items-center gap-4 border-b border-white/10 bg-[#09090B]/90 px-4 backdrop-blur-xl sm:px-6">
+        <header className="admin-topbar sticky top-0 z-30 flex h-14 shrink-0 items-center gap-4 border-b border-slate-200 bg-white/90 px-4 backdrop-blur-xl sm:px-6 dark:border-white/10 dark:bg-[#09090B]/90">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -430,34 +430,34 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               aria-expanded={sidebarOpen}
               aria-controls="admin-sidebar"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-lg border border-white/10 bg-white/[0.04] p-2 text-zinc-300 hover:text-white md:hidden"
+              className="rounded-lg border border-slate-200 bg-slate-100 p-2 text-slate-700 hover:text-slate-900 md:hidden dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:text-white"
             >
               <Menu size={18} />
             </button>
             <nav aria-label={tr('Sahifa yo‘li', 'Навигация', 'Breadcrumbs')} className="flex min-w-0 items-center gap-2 text-xs">
-              <span className="hidden text-zinc-500 sm:inline">Workspace</span>
+              <span className="hidden text-slate-500 dark:text-zinc-400 sm:inline">Workspace</span>
               {breadcrumbs.length ? breadcrumbs.map((crumb, index) => (
                 <span key={crumb.href} className="flex min-w-0 items-center gap-2">
-                  <span className="text-zinc-700">/</span>
+                  <span className="text-slate-400 dark:text-zinc-700">/</span>
                   {index === breadcrumbs.length - 1 ? (
-                    <span className="truncate font-medium text-zinc-100">{crumb.label}</span>
+                    <span className="truncate font-medium text-slate-900 dark:text-zinc-100">{crumb.label}</span>
                   ) : (
-                    <Link href={crumb.href} className="truncate text-zinc-500 transition hover:text-zinc-200">
+                    <Link href={crumb.href} className="truncate text-slate-500 transition hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200">
                       {crumb.label}
                     </Link>
                   )}
                 </span>
               )) : (
                 <>
-                  <span className="hidden text-zinc-700 sm:inline">/</span>
-                  <span className="truncate font-medium text-zinc-100">{activeItem?.label}</span>
+                  <span className="hidden text-slate-400 dark:text-zinc-700 sm:inline">/</span>
+                  <span className="truncate font-medium text-slate-900 dark:text-zinc-100">{activeItem?.label}</span>
                 </>
               )}
             </nav>
           </div>
 
           <div className="relative mx-auto w-full min-w-0 max-w-[440px] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={16} />
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-zinc-500" size={16} />
             <input
               ref={searchInputRef}
               type="search"
@@ -478,18 +478,18 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 }
               }}
               placeholder={tr('Bo‘limlarni qidirish...', 'Поиск по панели...', 'Search anything...')}
-              className="h-10 w-full rounded-xl border border-white/10 bg-zinc-900/80 pl-10 pr-16 text-xs text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-indigo-400/40 focus:ring-2 focus:ring-indigo-500/10"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-16 text-xs text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-indigo-400/40 focus:ring-2 focus:ring-indigo-500/10 dark:border-white/10 dark:bg-zinc-900/80 dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
-            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">
+            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-400">
               Ctrl+K
             </kbd>
             {searchOpen && (
               <div
                 id="admin-search-results"
                 role="listbox"
-                className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 max-h-80 overflow-y-auto rounded-xl border border-white/10 bg-[#111113] p-1.5 shadow-2xl shadow-black/50"
+                className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl shadow-black/10 dark:border-white/10 dark:bg-[#111113] dark:shadow-black/50"
               >
-                <p className="px-2.5 py-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                <p className="px-2.5 py-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
                   {searchQuery ? tr('Natijalar', 'Результаты', 'Results') : tr('Tezkor bo‘limlar', 'Быстрый доступ', 'Quick access')}
                 </p>
                 {searchResults.length ? searchResults.map(item => {
@@ -504,15 +504,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                         setSearchOpen(false);
                         setSearchQuery('');
                       }}
-                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-zinc-300 transition hover:bg-indigo-500/10 hover:text-white"
+                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 transition hover:bg-indigo-50 hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-indigo-500/10 dark:hover:text-white"
                     >
-                      <Icon size={15} className="text-zinc-500" />
+                      <Icon size={15} className="text-slate-500 dark:text-zinc-500" />
                       <span className="flex-1">{item.label}</span>
-                      <span className="font-mono text-[10px] text-zinc-600">{item.href}</span>
+                      <span className="font-mono text-[10px] text-slate-500 dark:text-zinc-500">{item.href}</span>
                     </Link>
                   );
                 }) : (
-                  <p className="px-2.5 py-3 text-xs text-zinc-500">
+                  <p className="px-2.5 py-3 text-xs text-slate-600 dark:text-zinc-400">
                     {tr('Heç narsa tapilmadi', 'Ничего не найдено', 'No sections found')}
                   </p>
                 )}
@@ -524,7 +524,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <Link
               href="/admin/settings"
               title={tr('Mavsum sozlamalari', 'Сезонные настройки', 'Season settings')}
-              className="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 text-[11px] text-zinc-400 transition hover:border-indigo-400/30 hover:text-zinc-200 sm:flex"
+              className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] text-slate-600 transition hover:border-indigo-400/30 hover:text-slate-900 sm:flex dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:text-zinc-200"
             >
               <Sparkles size={14} className="text-indigo-300" />
               <span>{seasonLabels[season]}</span>
@@ -534,13 +534,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               onClick={toggleTheme}
               aria-label={theme === 'light' ? tr('Qorong‘i mavzuga o‘tish', 'Включить тёмную тему', 'Switch to dark theme') : tr('Yoruğ mavzuga o‘tish', 'Включить светлую тему', 'Switch to light theme')}
               title={theme === 'light' ? tr('Qorong‘i mavzu', 'Тёмная тема', 'Dark theme') : tr('Yoruğ mavzu', 'Светлая тема', 'Light theme')}
-              className="rounded-lg border border-white/10 bg-white/[0.03] p-2 text-zinc-400 transition hover:border-indigo-400/30 hover:text-white"
+              className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-slate-600 transition hover:border-indigo-400/30 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:text-white"
             >
               {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
             </button>
 
             <div
-              className="hidden items-center rounded-lg border border-white/10 bg-white/[0.03] p-0.5 text-[10px] font-mono sm:flex"
+              className="hidden items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[10px] font-mono sm:flex dark:border-white/10 dark:bg-white/[0.03]"
               role="group"
               aria-label={tr('Til', 'Язык', 'Language')}
             >
@@ -551,7 +551,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   onClick={() => setLanguage(lang)}
                   className={clsx(
                     'rounded-md px-1.5 py-1 font-semibold uppercase transition-colors',
-                    language === lang ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-zinc-200',
+                    language === lang ? 'bg-indigo-100 text-indigo-900 dark:bg-white/10 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200',
                   )}
                 >
                   {lang}
@@ -563,14 +563,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               aria-label={tr('Til', 'Язык', 'Language')}
               value={language}
               onChange={event => setLanguage(event.target.value as Language)}
-              className="rounded-lg border border-white/10 bg-[#111113] px-2 py-2 text-[10px] font-mono uppercase text-white sm:hidden"
+              className="rounded-lg border border-slate-200 bg-white px-2 py-2 text-[10px] font-mono uppercase text-slate-900 sm:hidden dark:border-white/10 dark:bg-[#111113] dark:text-white"
             >
               <option value="uz">UZ</option>
               <option value="ru">RU</option>
               <option value="en">EN</option>
             </select>
 
-            <div className="flex items-center gap-2 border-l border-white/10 pl-2">
+            <div className="flex items-center gap-2 border-l border-slate-200 pl-2 dark:border-white/10">
               <div
                 className={clsx(
                   'flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold uppercase text-white',
@@ -580,8 +580,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 {currentUser.name.slice(0, 2)}
               </div>
               <div className="hidden leading-tight lg:block">
-                <p className="max-w-[120px] truncate text-xs font-semibold text-white">{currentUser.name}</p>
-                <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-zinc-500">
+                <p className="max-w-[120px] truncate text-xs font-semibold text-slate-900 dark:text-zinc-100">{currentUser.name}</p>
+                <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
                   {isCreator ? 'CREATOR' : 'ADMIN'}
                 </span>
               </div>
@@ -590,7 +590,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </header>
 
         {/* Main Content */}
-        <main className="admin-main min-w-0 flex-1 overflow-x-hidden bg-[#09090B] p-4 sm:p-6 lg:p-8">
+        <main className="admin-main min-w-0 flex-1 overflow-x-hidden bg-bg-primary p-4 sm:p-6 lg:p-8">
           {courseSyncError && (
             <div role="alert" className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
               {courseSyncError}

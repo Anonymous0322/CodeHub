@@ -198,6 +198,7 @@ export function Providers({ children }: { children: ReactNode }) {
       if (typeof window !== 'undefined') {
         window.localStorage.setItem('codehub-theme', next);
         document.documentElement.classList.toggle('theme-light', next === 'light');
+        document.documentElement.classList.toggle('dark', next === 'dark');
       }
       return next;
     });
@@ -209,6 +210,7 @@ export function Providers({ children }: { children: ReactNode }) {
     const resolved = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : (prefersLight ? 'light' : 'dark');
     setTheme(resolved);
     document.documentElement.classList.toggle('theme-light', resolved === 'light');
+    document.documentElement.classList.toggle('dark', resolved === 'dark');
   }, []);
   useEffect(() => {
     useAuthStore.getState().initialize();

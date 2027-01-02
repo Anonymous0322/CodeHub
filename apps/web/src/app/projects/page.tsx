@@ -177,10 +177,10 @@ export default function ProjectsPage() {
   return (
     <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <header className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-neon-cyan">{tr('Amaliyot', 'Практика', 'Practice')}</p>
-        <h1 className="mt-2 font-[Space_Grotesk] text-3xl font-semibold text-white sm:text-4xl">{tr('Dasturlaş loyihalari', 'Проекты по программированию', 'Programming projects')}</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">{tr('Yöriqnoma böyiça haqiqiy kiçik loyihalar yarating, kodni brauzerda sinang va bajarilgan bosqiçlarni hisobingizda saqlang.', 'Создавайте небольшие проекты по инструкциям, проверяйте код в браузере и сохраняйте прогресс в аккаунте.', 'Build small projects using guided instructions, test code in your browser, and save progress to your account.')}</p>
-        <Link href="/portfolio" className="mt-4 inline-flex rounded-lg border border-neon-cyan/30 px-4 py-2 text-sm font-semibold text-neon-cyan hover:bg-neon-cyan/10">{tr('Mening portfolioim', 'Моё портфолио', 'My portfolio')} →</Link>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-700 dark:text-neon-cyan">{tr('Amaliyot', 'Практика', 'Practice')}</p>
+        <h1 className="mt-2 font-[Space_Grotesk] text-3xl font-semibold text-slate-900 dark:text-zinc-100 sm:text-4xl">{tr('Dasturlaş loyihalari', 'Проекты по программированию', 'Programming projects')}</h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-400">{tr('Yöriqnoma böyiça haqiqiy kiçik loyihalar yarating, kodni brauzerda sinang va bajarilgan bosqiçlarni hisobingizda saqlang.', 'Создавайте небольшие проекты по инструкциям, проверяйте код в браузере и сохраняйте прогресс в аккаунте.', 'Build small projects using guided instructions, test code in your browser, and save progress to your account.')}</p>
+        <Link href="/portfolio" className="mt-4 inline-flex rounded-lg border border-cyan-700/30 px-4 py-2 text-sm font-semibold text-cyan-800 hover:bg-cyan-50 dark:border-neon-cyan/30 dark:text-neon-cyan dark:hover:bg-neon-cyan/10">{tr('Mening portfolioim', 'Моё портфолио', 'My portfolio')} →</Link>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -191,36 +191,36 @@ export default function ProjectsPage() {
               type="button"
               onClick={() => setActiveId(project.id)}
               aria-current={project.id === activeId ? 'page' : undefined}
-              className={`w-full rounded-xl border p-4 text-left transition-colors ${project.id === activeId ? 'border-neon-cyan/40 bg-neon-cyan/10' : 'border-white/10 bg-white/[0.035] hover:border-white/20'}`}
+              className={`w-full rounded-xl border p-4 text-left shadow-sm transition-colors dark:shadow-none ${project.id === activeId ? 'border-neon-cyan/40 bg-neon-cyan/10' : 'border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-white/[0.035] dark:hover:border-white/20'}`}
             >
-              <span className="block font-semibold text-white">{project.id === 'personal-portfolio' ? tr('Şaxsiy portfolio sahifasi', 'Страница личного портфолио', 'Personal portfolio page') : project.id === 'product-landing' ? tr('Mahsulot landing sahifasi', 'Посадочная страница продукта', 'Product landing page') : tr('Interaktiv hisoblagiç', 'Интерактивный счётчик', 'Interactive counter')}</span>
-              <span className="mt-1 block text-xs text-slate-400">{project.id === activeProject.id ? projectText.level : project.id === 'personal-portfolio' ? tr('Boşlanğiç · HTML', 'Начальный · HTML', 'Beginner · HTML') : project.id === 'product-landing' ? tr('Örta · HTML + CSS', 'Средний · HTML + CSS', 'Intermediate · HTML + CSS') : tr('Örta · JavaScript', 'Средний · JavaScript', 'Intermediate · JavaScript')}</span>
+              <span className="block font-semibold text-slate-900 dark:text-zinc-100">{project.id === 'personal-portfolio' ? tr('Şaxsiy portfolio sahifasi', 'Страница личного портфолио', 'Personal portfolio page') : project.id === 'product-landing' ? tr('Mahsulot landing sahifasi', 'Посадочная страница продукта', 'Product landing page') : tr('Interaktiv hisoblagiç', 'Интерактивный счётчик', 'Interactive counter')}</span>
+              <span className="mt-1 block text-xs text-slate-600 dark:text-slate-400">{project.id === activeProject.id ? projectText.level : project.id === 'personal-portfolio' ? tr('Boşlanğiç · HTML', 'Начальный · HTML', 'Beginner · HTML') : project.id === 'product-landing' ? tr('Örta · HTML + CSS', 'Средний · HTML + CSS', 'Intermediate · HTML + CSS') : tr('Örta · JavaScript', 'Средний · JavaScript', 'Intermediate · JavaScript')}</span>
             </button>
           ))}
         </nav>
 
-        <section className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.035] p-5 sm:p-6">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-white/10 dark:bg-zinc-900/50 dark:shadow-none">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs text-neon-cyan">{projectText.level}</p>
-              <h2 className="mt-1 font-[Space_Grotesk] text-2xl font-semibold text-white">{projectText.title}</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-400">{projectText.description}</p>
+              <p className="text-xs text-cyan-700 dark:text-neon-cyan">{projectText.level}</p>
+              <h2 className="mt-1 font-[Space_Grotesk] text-2xl font-semibold text-slate-900 dark:text-zinc-100">{projectText.title}</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">{projectText.description}</p>
             </div>
-            <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300">{completedSteps.length}/{activeProject.steps.length} · {percent}%</span>
+            <span className="rounded-full border border-slate-300 px-3 py-1 text-xs text-slate-700 dark:border-white/10 dark:text-slate-300">{completedSteps.length}/{activeProject.steps.length} · {percent}%</span>
           </div>
 
-          <div className="mt-5 rounded-xl border border-neon-cyan/15 bg-neon-cyan/[0.04] p-4">
-            <h3 className="text-sm font-semibold text-white">{tr('Loyiha maqsadi', 'Цель проекта', 'Project goal')}</h3>
-            <p className="mt-1 text-sm text-slate-300">{projectText.goal}</p>
+          <div className="mt-5 rounded-xl border border-cyan-700/20 bg-cyan-50 p-4 dark:border-neon-cyan/15 dark:bg-neon-cyan/[0.04]">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">{tr('Loyiha maqsadi', 'Цель проекта', 'Project goal')}</h3>
+            <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{projectText.goal}</p>
           </div>
 
           <div className="mt-5">
-            <h3 className="text-sm font-semibold text-white">{tr('Bajariş bosqiçlari', 'Этапы выполнения', 'Project steps')}</h3>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">{tr('Bajariş bosqiçlari', 'Этапы выполнения', 'Project steps')}</h3>
             <div className="mt-3 space-y-2">
               {projectText.steps.map((step, index) => (
-                <label key={step} className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 p-3 text-sm text-slate-300 hover:bg-white/[0.03]">
+                <label key={step} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/[0.03]">
                   <input type="checkbox" checked={completedSteps.includes(index)} onChange={() => toggleStep(index)} disabled={loading} className="mt-0.5 accent-cyan-400 disabled:opacity-50" />
-                  <span className={completedSteps.includes(index) ? 'text-emerald-200' : ''}>{step}</span>
+                  <span className={completedSteps.includes(index) ? 'text-emerald-700 dark:text-emerald-200' : ''}>{step}</span>
                 </label>
               ))}
             </div>
@@ -228,23 +228,23 @@ export default function ProjectsPage() {
 
           <div className="mt-6 grid gap-5 xl:grid-cols-2">
             <div>
-              <label htmlFor="project-code" className="mb-2 block text-xs font-medium text-slate-400">{tr('HTML/CSS/JavaScript muharriri', 'Редактор HTML/CSS/JavaScript', 'HTML/CSS/JavaScript editor')}</label>
-              <textarea id="project-code" value={code} onChange={event => { setCode(event.target.value); setMessage(''); }} spellCheck={false} className="min-h-80 w-full resize-y rounded-xl border border-white/10 bg-[#060914] p-4 font-mono text-xs leading-5 text-emerald-200 outline-none focus:border-neon-cyan" />
+              <label htmlFor="project-code" className="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-400">{tr('HTML/CSS/JavaScript muharriri', 'Редактор HTML/CSS/JavaScript', 'HTML/CSS/JavaScript editor')}</label>
+              <textarea id="project-code" value={code} onChange={event => { setCode(event.target.value); setMessage(''); }} spellCheck={false} className="min-h-80 w-full resize-y rounded-xl border border-slate-300 bg-white p-4 font-mono text-xs leading-5 text-slate-900 outline-none focus:border-neon-cyan dark:border-white/10 dark:bg-[#060914] dark:text-emerald-200" />
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={() => setPreview(createPreview(code))} className="rounded-lg bg-gradient-to-r from-neon-blue to-neon-purple px-4 py-2 text-sm font-semibold text-white">▶ {tr('Natijani köriş', 'Предпросмотр', 'Preview result')}</button>
-                <button type="button" onClick={handleSave} disabled={saving || loading} className="rounded-lg border border-white/15 px-4 py-2 text-sm text-slate-200 hover:border-neon-cyan/40 disabled:opacity-60">{saving ? tr('Saqlanmoqda…', 'Сохранение…', 'Saving…') : tr('Jarayonni saqlaş', 'Сохранить прогресс', 'Save progress')}</button>
+                <button type="button" onClick={handleSave} disabled={saving || loading} className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:border-neon-cyan/40 disabled:opacity-60 dark:border-white/15 dark:text-slate-200">{saving ? tr('Saqlanmoqda…', 'Сохранение…', 'Saving…') : tr('Jarayonni saqlaş', 'Сохранить прогресс', 'Save progress')}</button>
               </div>
-              {!user && <p className="mt-2 text-xs text-slate-500">{tr('Kod va bajarilgan bosqiçlarni saqlaş uçun', 'Чтобы сохранить код и выполненные шаги,', 'To save your code and completed steps,')} <Link href="/auth/login" className="text-neon-cyan hover:underline">{tr('tizimga kiring', 'войдите', 'sign in')}</Link>.</p>}
-              {loading && <p className="mt-2 text-xs text-slate-500">{tr('Saqlangan loyiha yuklanmoqda…', 'Загрузка сохранённого проекта…', 'Loading saved project…')}</p>}
-              {message && <p role="status" className="mt-3 text-sm text-emerald-300">{message}</p>}
-              {error && <p role="alert" className="mt-3 text-sm text-amber-200">{error}</p>}
+              {!user && <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">{tr('Kod va bajarilgan bosqiçlarni saqlaş uçun', 'Чтобы сохранить код и выполненные шаги,', 'To save your code and completed steps,')} <Link href="/auth/login" className="text-cyan-800 hover:underline dark:text-neon-cyan">{tr('tizimga kiring', 'войдите', 'sign in')}</Link>.</p>}
+              {loading && <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">{tr('Saqlangan loyiha yuklanmoqda…', 'Загрузка сохранённого проекта…', 'Loading saved project…')}</p>}
+              {message && <p role="status" className="mt-3 text-sm text-emerald-700 dark:text-emerald-300">{message}</p>}
+              {error && <p role="alert" className="mt-3 text-sm text-amber-800 dark:text-amber-200">{error}</p>}
             </div>
             <div>
-              <h3 className="mb-2 text-xs font-medium text-slate-400">{tr('Natija oynasi', 'Окно результата', 'Preview window')}</h3>
+              <h3 className="mb-2 text-xs font-medium text-slate-600 dark:text-slate-400">{tr('Natija oynasi', 'Окно результата', 'Preview window')}</h3>
               {preview ? (
-                <iframe title={`${projectText.title} ${tr('natijasi', 'предпросмотр', 'preview')}`} sandbox="allow-scripts" srcDoc={preview} className="h-96 w-full rounded-xl border border-white/10 bg-white" />
+                <iframe title={`${projectText.title} ${tr('natijasi', 'предпросмотр', 'preview')}`} sandbox="allow-scripts" srcDoc={preview} className="h-96 w-full rounded-xl border border-slate-200 bg-white dark:border-white/10" />
               ) : (
-                <div className="flex h-96 items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#060914] p-5 text-center text-sm text-slate-500">{tr('Kodni işga tuşirgandan keyin natija şu yerda çiqadi.', 'После запуска кода результат появится здесь.', 'Run your code to see the result here.')}</div>
+                <div className="flex h-96 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-sm text-slate-600 dark:border-white/10 dark:bg-[#060914] dark:text-slate-400">{tr('Kodni işga tuşirgandan keyin natija şu yerda çiqadi.', 'После запуска кода результат появится здесь.', 'Run your code to see the result here.')}</div>
               )}
             </div>
           </div>

@@ -47,6 +47,7 @@ function drawParticle(
   context: CanvasRenderingContext2D,
   particle: Particle,
   season: Exclude<SeasonMode, 'off'>,
+  isDark: boolean,
 ) {
   context.save();
   context.translate(particle.x, particle.y);
@@ -54,33 +55,48 @@ function drawParticle(
   context.globalAlpha = particle.opacity;
 
   if (season === 'winter') {
-    context.fillStyle = '#FFFFFF';
+    context.shadowBlur = isDark ? 10 : 5;
+    context.shadowColor = isDark ? 'rgba(255, 255, 255, 0.75)' : 'rgba(59, 130, 246, 0.25)';
+    context.fillStyle = isDark
+      ? 'rgba(255, 255, 255, 0.85)'
+      : particle.phase < Math.PI
+        ? 'rgba(59, 130, 246, 0.55)'
+        : 'rgba(99, 102, 241, 0.45)';
     context.beginPath();
     context.arc(0, 0, particle.size, 0, Math.PI * 2);
     context.fill();
+    if (!isDark) {
+      context.shadowBlur = 0;
+      context.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      context.beginPath();
+      context.arc(-particle.size * 0.2, -particle.size * 0.2, particle.size * 0.22, 0, Math.PI * 2);
+      context.fill();
+    }
   } else if (season === 'spring') {
-    context.fillStyle = '#f9a8d4';
+    context.fillStyle = isDark ? '#f9a8d4' : '#db2777';
     context.beginPath();
     context.ellipse(0, 0, particle.size * 0.55, particle.size, 0, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = 'rgba(255, 228, 242, 0.75)';
+    context.fillStyle = isDark ? 'rgba(255, 228, 242, 0.75)' : 'rgba(255, 255, 255, 0.85)';
     context.beginPath();
     context.arc(0, particle.size * 0.25, particle.size * 0.18, 0, Math.PI * 2);
     context.fill();
   } else if (season === 'summer') {
     const glow = context.createRadialGradient(0, 0, 0, 0, 0, particle.size * 3);
-    glow.addColorStop(0, 'rgba(255, 232, 150, 0.9)');
-    glow.addColorStop(1, 'rgba(255, 190, 70, 0)');
+    glow.addColorStop(0, isDark ? 'rgba(255, 232, 150, 0.9)' : 'rgba(217, 119, 6, 0.55)');
+    glow.addColorStop(1, isDark ? 'rgba(255, 190, 70, 0)' : 'rgba(217, 119, 6, 0)');
     context.fillStyle = glow;
     context.beginPath();
     context.arc(0, 0, particle.size * 3, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = '#ffe8a3';
+    context.fillStyle = isDark ? '#ffe8a3' : '#b45309';
     context.beginPath();
     context.arc(0, 0, particle.size * 0.45, 0, Math.PI * 2);
     context.fill();
   } else {
-    context.fillStyle = particle.phase < Math.PI ? '#f97316' : '#f59e0b';
+    context.fillStyle = isDark
+      ? particle.phase < Math.PI ? '#f97316' : '#f59e0b'
+      : particle.phase < Math.PI ? '#c2410c' : '#b45309';
     context.beginPath();
     context.moveTo(0, -particle.size);
     context.bezierCurveTo(particle.size * 0.25, -particle.size * 0.35, particle.size, -particle.size * 0.45, particle.size, 0);
@@ -88,7 +104,7 @@ function drawParticle(
     context.bezierCurveTo(-particle.size * 0.3, particle.size * 0.9, -particle.size * 0.8, particle.size * 0.6, -particle.size, 0);
     context.bezierCurveTo(-particle.size, -particle.size * 0.45, -particle.size * 0.25, -particle.size * 0.35, 0, -particle.size);
     context.fill();
-    context.strokeStyle = 'rgba(120, 53, 15, 0.35)';
+    context.strokeStyle = isDark ? 'rgba(120, 53, 15, 0.35)' : 'rgba(124, 45, 18, 0.55)';
     context.lineWidth = 0.7;
     context.beginPath();
     context.moveTo(0, -particle.size * 0.75);
@@ -114,6 +130,7 @@ export function SeasonEffect({ season }: SeasonEffectProps) {
     let frameId = 0;
     let lastTime = 0;
     let elapsed = 0;
+    let isDark = document.documentElement.classList.contains('dark');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const particles = Array.from(
       { length: PARTICLE_COUNTS[season] },
@@ -146,8 +163,8 @@ export function SeasonEffect({ season }: SeasonEffectProps) {
 
       if (season === 'winter') {
         const glow = context.createRadialGradient(width * 0.5, 0, 0, width * 0.5, 0, height * 0.9);
-        glow.addColorStop(0, 'rgba(99, 102, 241, 0.08)');
-        glow.addColorStop(1, 'rgba(99, 102, 241, 0)');
+        glow.addColorStop(0, isDark ? 'rgba(99, 102, 241, 0.08)' : 'rgba(59, 130, 246, 0.04)');
+        glow.addColorStop(1, isDark ? 'rgba(99, 102, 241, 0)' : 'rgba(59, 130, 246, 0)');
         context.fillStyle = glow;
         context.fillRect(0, 0, width, height);
       }
@@ -167,7 +184,7 @@ export function SeasonEffect({ season }: SeasonEffectProps) {
           if (particle.x < -particle.size * 4) particle.x = width + particle.size;
           if (particle.x > width + particle.size * 4) particle.x = -particle.size;
         }
-        drawParticle(context, particle, season);
+        drawParticle(context, particle, season, isDark);
       }
 
       if (animate) frameId = window.requestAnimationFrame(nextFrame);
@@ -188,11 +205,17 @@ export function SeasonEffect({ season }: SeasonEffectProps) {
     startAnimation();
     window.addEventListener('resize', resize);
     reducedMotion.addEventListener('change', startAnimation);
+    const themeObserver = new MutationObserver(() => {
+      isDark = document.documentElement.classList.contains('dark');
+      render(performance.now(), false);
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
     return () => {
       window.cancelAnimationFrame(frameId);
       window.removeEventListener('resize', resize);
       reducedMotion.removeEventListener('change', startAnimation);
+      themeObserver.disconnect();
     };
   }, [season]);
 

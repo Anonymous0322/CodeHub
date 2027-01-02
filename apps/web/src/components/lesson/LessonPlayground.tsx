@@ -211,7 +211,7 @@ function buildDocument(language: PlaygroundLanguage, code: string, exercise?: Le
     page = `<!doctype html><html><head><meta charset="utf-8">${policy}${baseStyle}${CONSOLE_BRIDGE}</head><body><h1>JavaScript natijasi</h1><p id="output"></p><script>try{${safeScript}}catch(err){parent.postMessage({type:'codehub-runtime-error',message:String(err)},'*')}</script></body></html>`;
   } else if (language === 'python') {
     const escaped = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    page = `<!doctype html><html><head><meta charset="utf-8">${policy}${baseStyle}</head><body style="background:#0f172a;color:#e2e8f0;font-family:monospace"><div><strong>Python Preview</strong><p style="font-size:12px;color:#94a3b8">Browser sandbox previews code structure (use print() checks or local Python 3 to execute).</p><pre style="background:#020617;padding:12px;border-radius:8px;overflow:auto">${escaped}</pre></div></body></html>`;
+    page = `<!doctype html><html><head><meta charset="utf-8">${policy}${baseStyle}</head><body style="font-family:monospace"><div><strong>Python Preview</strong><p style="font-size:12px;color:#475569">Browser sandbox previews code structure (use print() checks or local Python 3 to execute).</p><pre style="background:#f1f5f9;padding:12px;border-radius:8px;overflow:auto">${escaped}</pre></div></body></html>`;
   } else {
     page = `<!doctype html><html><head><meta charset="utf-8">${policy}${baseStyle}${CONSOLE_BRIDGE}</head><body>${code}</body></html>`;
   }
@@ -496,20 +496,20 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
   };
 
   return (
-    <section className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-[#09090b] shadow-[0_24px_80px_rgba(0,0,0,0.35)]">
+    <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#09090b] dark:shadow-[0_24px_80px_rgba(0,0,0,0.35)]">
       {/* VS Code Title / Tab Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-zinc-900/80 px-4 py-2.5 backdrop-blur-md">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100 px-4 py-2.5 backdrop-blur-md dark:border-white/[0.08] dark:bg-zinc-900/80">
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-1.5" aria-hidden="true">
             <span className="h-3 w-3 rounded-full bg-[#ff5f56]" />
             <span className="h-3 w-3 rounded-full bg-[#ffbd2e]" />
             <span className="h-3 w-3 rounded-full bg-[#27c93f]" />
           </div>
-          <div className="flex items-center gap-1.5 rounded-t-md border border-white/10 border-b-0 bg-[#09090b] px-3 py-1 font-mono text-xs text-slate-200">
-            <span className="text-indigo-300">●</span>
+          <div className="flex items-center gap-1.5 rounded-t-md border border-slate-300 border-b-0 bg-white px-3 py-1 font-mono text-xs text-slate-700 dark:border-white/10 dark:bg-[#09090b] dark:text-slate-200">
+            <span className="text-indigo-700 dark:text-indigo-300">●</span>
             <span>{FILE_NAMES[selectedLanguage]}</span>
           </div>
-          <span className="hidden sm:inline text-[11px] text-slate-400">{text.title}</span>
+          <span className="hidden sm:inline text-[11px] text-slate-600 dark:text-slate-400">{text.title}</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -526,17 +526,17 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
               setCompletion(null);
               setCheckBanner(null);
             }}
-            className="rounded-lg border border-white/10 bg-[#09090b] px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-400 focus:outline-none"
+            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-indigo-400 focus:outline-none dark:border-white/10 dark:bg-[#09090b] dark:text-slate-200"
           >
             <option value="html">{text.html}</option>
             <option value="css">{text.css}</option>
             <option value="javascript">{text.javascript}</option>
             <option value="python">Python</option>
           </select>
-          <button type="button" onClick={() => void handleCopy()} className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-white/10">
+          <button type="button" onClick={() => void handleCopy()} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10">
             {copied ? text.copied : text.copy}
           </button>
-          <button type="button" onClick={handleReset} className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-white/10">
+          <button type="button" onClick={handleReset} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10">
             {text.reset}
           </button>
         </div>
@@ -545,13 +545,13 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
       {/* Main Split View */}
       <div className="grid lg:grid-cols-2">
         {/* Left: Code Editor */}
-        <div className="flex flex-col border-b border-white/10 lg:border-b-0 lg:border-r">
-          <div className="relative flex min-h-[280px] max-h-[420px] flex-1 overflow-hidden bg-[#09090b]">
+        <div className="flex flex-col border-b border-slate-200 lg:border-b-0 lg:border-r dark:border-white/10">
+          <div className="relative flex min-h-[280px] max-h-[420px] flex-1 overflow-hidden bg-slate-50 dark:bg-[#09090b]">
             {/* Synchronized Line Numbers Gutter */}
             <div
               ref={gutterRef}
               aria-hidden="true"
-              className="select-none overflow-hidden border-r border-white/[0.06] bg-[#09090b] px-3 py-4 text-right font-mono text-xs leading-6 text-zinc-600"
+              className="select-none overflow-hidden border-r border-slate-200 bg-slate-100 px-3 py-4 text-right font-mono text-xs leading-6 text-slate-500 dark:border-white/[0.06] dark:bg-[#09090b] dark:text-zinc-500"
             >
               {Array.from({ length: lineCount }, (_, idx) => (
                 <div key={idx}>{idx + 1}</div>
@@ -574,14 +574,14 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
               onClick={e => {
                 updateCursorMeta(e.currentTarget.value, e.currentTarget.selectionStart);
               }}
-              className="min-h-[280px] w-full flex-1 resize-none overflow-auto bg-transparent p-4 font-mono text-[13px] leading-6 text-zinc-200 outline-none caret-indigo-400"
+              className="min-h-[280px] w-full flex-1 resize-none overflow-auto bg-transparent p-4 font-mono text-[13px] leading-6 text-slate-900 outline-none caret-indigo-600 dark:text-zinc-100 dark:caret-indigo-400"
               aria-label={text.editor}
             />
           </div>
 
           {/* Non-blocking Docked Suggestions Bar (NEVER covers code!) */}
           {matches.length > 0 && (
-            <div className="border-t border-white/[0.08] bg-zinc-900/80 px-3 py-2" role="listbox" aria-label={text.suggestions}>
+            <div className="border-t border-slate-200 bg-slate-100 px-3 py-2 dark:border-white/[0.08] dark:bg-zinc-900/80" role="listbox" aria-label={text.suggestions}>
               <div className="flex flex-wrap items-center gap-1.5">
                 {matches.map((item, idx) => (
                   <button
@@ -593,38 +593,38 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
                     onClick={() => acceptCompletion(item)}
                     className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[11px] transition ${
                       idx === activeSuggestionIdx
-                        ? 'border-indigo-400/40 bg-indigo-400/[0.12] text-white'
-                        : 'border-white/10 bg-[#09090b] text-slate-300 hover:border-white/25'
+                        ? 'border-indigo-300 bg-indigo-100 text-indigo-900 dark:border-indigo-400/40 dark:bg-indigo-400/[0.12] dark:text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 dark:border-white/10 dark:bg-[#09090b] dark:text-slate-300 dark:hover:border-white/25'
                     }`}
                   >
                     <span className="text-indigo-300">{item.label}</span>
-                    <span className="hidden sm:inline text-[10px] text-slate-400 font-sans">{item.detail}</span>
+                    <span className="hidden sm:inline text-[10px] text-slate-600 font-sans dark:text-slate-400">{item.detail}</span>
                   </button>
                 ))}
               </div>
-              <p className="mt-1 text-[10px] text-slate-500">{text.accept}</p>
+              <p className="mt-1 text-[10px] text-slate-600 dark:text-slate-400">{text.accept}</p>
             </div>
           )}
 
           {/* VS Code Status Bar */}
-          <div className="flex items-center justify-between border-t border-white/[0.08] bg-indigo-500/15 px-3 py-1 font-mono text-[10px] text-indigo-100">
+          <div className="flex items-center justify-between border-t border-indigo-200 bg-indigo-50 px-3 py-1 font-mono text-[10px] text-indigo-900 dark:border-white/[0.08] dark:bg-indigo-500/15 dark:text-indigo-100">
             <span>{selectedLanguage.toUpperCase()} · UTF-8</span>
             <span>Ln {cursorPos.line}, Col {cursorPos.col} · {lineCount} lines</span>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-wrap gap-2 border-t border-white/[0.08] bg-zinc-900/80 p-3">
+          <div className="flex flex-wrap gap-2 border-t border-slate-200 bg-slate-100 p-3 dark:border-white/[0.08] dark:bg-zinc-900/80">
             <button
               type="button"
               onClick={handleRun}
-              className="rounded-xl border border-indigo-300/30 bg-indigo-500/20 px-4 py-2 text-xs font-semibold text-indigo-100 shadow-[0_0_18px_rgba(99,102,241,0.2)] transition-all hover:border-indigo-200/50 hover:bg-indigo-500/30 hover:shadow-[0_0_24px_rgba(99,102,241,0.3)]"
+              className="rounded-xl border border-indigo-300 bg-indigo-100 px-4 py-2 text-xs font-semibold text-indigo-900 transition-all hover:border-indigo-400 hover:bg-indigo-200 dark:border-indigo-300/30 dark:bg-indigo-500/20 dark:text-indigo-100 dark:shadow-[0_0_18px_rgba(99,102,241,0.2)] dark:hover:border-indigo-200/50 dark:hover:bg-indigo-500/30 dark:hover:shadow-[0_0_24px_rgba(99,102,241,0.3)]"
             >
               ▶ {text.run}
             </button>
             <button
               type="button"
               onClick={handleCheckExercise}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-zinc-300 transition hover:border-indigo-400/30 hover:bg-indigo-400/[0.08]"
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:border-indigo-400/30 dark:hover:bg-indigo-400/[0.08]"
             >
               ✓ {text.check}
             </button>
@@ -632,8 +632,8 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
         </div>
 
         {/* Right: Live Preview + Console */}
-        <div className="flex flex-col gap-3 border-t border-white/[0.08] bg-zinc-900/40 p-4 lg:border-l lg:border-t-0">
-          <h3 className="text-xs font-medium text-slate-400">{text.preview}</h3>
+        <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50 p-4 lg:border-l lg:border-t-0 dark:border-white/[0.08] dark:bg-zinc-900/40">
+          <h3 className="text-xs font-medium text-slate-600 dark:text-slate-400">{text.preview}</h3>
           {preview ? (
             <iframe
               key={previewKey}
@@ -644,19 +644,19 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
               className="h-64 w-full rounded-xl border border-white/10 bg-white"
             />
           ) : (
-            <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#09090b] p-5 text-center text-xs text-slate-500">
+            <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center text-xs text-slate-600 dark:border-white/10 dark:bg-[#09090b] dark:text-slate-400">
               {text.empty}
             </div>
           )}
 
           {(consoleLogs.length > 0 || runtimeError) && (
-            <div className="max-h-32 space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-[#09090b] p-3 font-mono text-xs">
-              <p className="text-[10px] uppercase tracking-wider text-slate-500">{text.consoleTitle}</p>
+            <div className="max-h-32 space-y-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 font-mono text-xs dark:border-white/10 dark:bg-[#09090b]">
+              <p className="text-[10px] uppercase tracking-wider text-slate-600 dark:text-slate-400">{text.consoleTitle}</p>
               {consoleLogs.map((line, i) => (
-                <div key={i} className="text-emerald-300">&gt; {line}</div>
+                <div key={i} className="text-emerald-800 dark:text-emerald-300">&gt; {line}</div>
               ))}
               {runtimeError && (
-                <div className="text-rose-400">✕ {runtimeError}</div>
+                <div className="text-rose-700 dark:text-rose-400">✕ {runtimeError}</div>
               )}
             </div>
           )}
@@ -669,8 +669,8 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
           role="status"
           className={`mx-4 my-3 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold ${
             checkBanner.status === 'pass'
-              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
-              : 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200'
+              : 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200'
           }`}
         >
           <span className="text-base">{checkBanner.status === 'pass' ? '✅' : '❌'}</span>
@@ -680,22 +680,22 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
 
       {/* Exercise Checklist */}
       {exercise && (
-        <div className="border-t border-white/10 bg-[#1a1d26] p-4">
-          <h3 className="font-semibold text-white text-sm">{text.exercise}</h3>
-          <p className="mt-1 whitespace-pre-wrap text-xs leading-6 text-slate-300">{formatText(exercise.instructions)}</p>
+        <div className="border-t border-slate-200 bg-slate-100 p-4 dark:border-white/10 dark:bg-[#1a1d26]">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">{text.exercise}</h3>
+          <p className="mt-1 whitespace-pre-wrap text-xs leading-6 text-slate-700 dark:text-slate-300">{formatText(exercise.instructions)}</p>
           {exercise.checks.length > 0 && (
             <ul className="mt-3 space-y-2">
               {exercise.checks.map(check => (
                 <li key={check.id} className="flex items-start gap-2 text-xs">
                   <span
                     aria-hidden="true"
-                    className={checkResults?.[check.id] ? 'text-emerald-300' : checkResults ? 'text-rose-300' : 'text-slate-500'}
+                    className={checkResults?.[check.id] ? 'text-emerald-700 dark:text-emerald-300' : checkResults ? 'text-rose-700 dark:text-rose-300' : 'text-slate-600 dark:text-slate-400'}
                   >
                     {checkResults?.[check.id] ? '✓' : checkResults ? '✕' : '○'}
                   </span>
-                  <span className="text-slate-300">{formatText(check.label)}</span>
+                  <span className="text-slate-700 dark:text-slate-300">{formatText(check.label)}</span>
                   {checkResults && (
-                    <span className={`ml-auto font-semibold ${checkResults[check.id] ? 'text-emerald-300' : 'text-rose-300'}`}>
+                    <span className={`ml-auto font-semibold ${checkResults[check.id] ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
                       {checkResults[check.id] ? text.passed : text.failed}
                     </span>
                   )}

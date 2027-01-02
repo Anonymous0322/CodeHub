@@ -6,7 +6,7 @@
 
 /* =====================================================================
    CODEHUB DESIGN SYSTEM — CENTRALIZED SEMANTIC TOKENS
-   Dark Mode (default) + Light Mode (.theme-light)
+   Dark Mode (.dark, default) + Light Mode (.theme-light)
    ===================================================================== */
 :root {
   --bg-primary: #09090b;
@@ -19,8 +19,8 @@
   --text-primary: #fafafa;
   --text-secondary: #a1a1aa;
   --text-muted: #a1a1aa;
-  --border-color: rgba(255, 255, 255, 0.08);
-  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-color: rgba(255, 255, 255, 0.1);
+  --border-subtle: rgba(255, 255, 255, 0.1);
   --success: #10b981;
   --warning: #f59e0b;
   --danger: #f43f5e;
@@ -29,19 +29,19 @@
 }
 
 html.theme-light {
-  --bg-primary: #f7f9fc;
-  --bg-secondary: #eef2f8;
+  --bg-primary: #f8fafc;
+  --bg-secondary: #f1f5f9;
   --bg-card: #ffffff;
-  --bg-elevated: rgba(255, 255, 255, 0.92);
+  --bg-elevated: #ffffff;
   --accent-primary: #6045e8;
   --accent-primary-hover: #5138d1;
   --accent-secondary: #0891b2;
-  --text-primary: #172033;
-  --text-secondary: #64748b;
-  --text-muted: #64748b;
-  --border-color: #e3e8f0;
-  --border-subtle: #e3e8f0;
-  --shadow-card: 0 4px 20px rgba(23, 32, 51, 0.06);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #475569;
+  --border-color: #e2e8f0;
+  --border-subtle: #e2e8f0;
+  --shadow-card: 0 4px 20px rgba(15, 23, 42, 0.06);
   color-scheme: light;
 }
 
@@ -271,7 +271,7 @@ a {
 
 /* Scoped Light Mode compatibility for pages with legacy hex colors */
 html.theme-light .text-white:not(.ch-btn-primary):not(.btn-playful-amber):not(.btn-playful-emerald):not([class*="bg-[#7657ff]"]):not([class*="bg-[#6045e8]"]):not([class*="from-"]) {
-  color: #172033;
+  color: #0f172a;
 }
 
 html.theme-light [class*="bg-[#0b1020"],
@@ -291,13 +291,58 @@ html.theme-light [class*="bg-[#1e1a16"] {
 }
 
 html.theme-light [class*="border-white/"] {
-  border-color: #e3e8f0;
+  border-color: #e2e8f0;
 }
 
 html.theme-light .text-slate-300,
 html.theme-light .text-slate-400,
 html.theme-light .text-[#c4b5a5] {
-  color: #64748b;
+  color: #475569;
+}
+
+html.theme-light .admin-shell {
+  color: #0f172a;
+}
+
+html.theme-light .admin-shell .admin-card {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+}
+
+html.theme-light .admin-shell .text-zinc-100,
+html.theme-light .admin-shell .text-zinc-200,
+html.theme-light .admin-shell .text-zinc-300 {
+  color: #0f172a;
+}
+
+html.theme-light .admin-shell .text-zinc-400,
+html.theme-light .admin-shell .text-zinc-500,
+html.theme-light .admin-shell .text-zinc-600,
+html.theme-light .admin-shell .text-zinc-700 {
+  color: #475569;
+}
+
+html.theme-light .admin-shell .text-slate-200 {
+  color: #334155;
+}
+
+html.theme-light .admin-shell [class*="border-white/"] {
+  border-color: #e2e8f0;
+}
+
+html.theme-light .admin-shell [class*="bg-zinc-900"],
+html.theme-light .admin-shell [class*="bg-zinc-950"],
+html.theme-light .admin-shell [class*="bg-[#111113]"] {
+  background-color: #ffffff;
+}
+
+html.theme-light .admin-shell [class*="bg-white/[0.02]"],
+html.theme-light .admin-shell [class*="bg-white/[0.03]"],
+html.theme-light .admin-shell [class*="bg-white/[0.04]"],
+html.theme-light .admin-shell [class*="bg-white/[0.05]"],
+html.theme-light .admin-shell [class*="bg-white/5"],
+html.theme-light .admin-shell [class*="bg-white/10"] {
+  background-color: #f1f5f9;
 }
 
 html.theme-light .text-neon-cyan,

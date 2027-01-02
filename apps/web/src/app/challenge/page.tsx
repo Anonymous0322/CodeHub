@@ -141,51 +141,51 @@ export default function DailyChallengePage() {
   return <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6">
     <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-300">{tr('Har kuni ozgina amaliyot', 'Немного практики каждый день', 'A little practice every day')}</p>
-        <h1 className="mt-1 font-[Space_Grotesk] text-2xl font-semibold tracking-tight text-white sm:text-3xl">{tr('Kunlik kod mashqi', 'Ежедневное задание по коду', 'Daily coding challenge')}</h1>
-        <p className="mt-1 text-xs text-zinc-500">{date} · {tr('Bugungi mashq barcha o‘quvchilar uchun bir xil.', 'Сегодняшнее задание одинаково для всех.', 'Today’s challenge is the same for everyone.')}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-700 dark:text-indigo-300">{tr('Har kuni ozgina amaliyot', 'Немного практики каждый день', 'A little practice every day')}</p>
+        <h1 className="mt-1 font-[Space_Grotesk] text-2xl font-semibold tracking-tight text-slate-900 dark:text-zinc-100 sm:text-3xl">{tr('Kunlik kod mashqi', 'Ежедневное задание по коду', 'Daily coding challenge')}</h1>
+        <p className="mt-1 text-xs text-slate-600 dark:text-zinc-400">{date} · {tr('Bugungi mashq barcha o‘quvchilar uchun bir xil.', 'Сегодняшнее задание одинаково для всех.', 'Today’s challenge is the same for everyone.')}</p>
       </div>
       <button
         type="button"
         aria-pressed={focusMode}
         onClick={() => setFocusMode(value => !value)}
-        className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-900/70 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-indigo-400/40 hover:text-white"
+        className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm transition hover:border-indigo-400/40 hover:text-slate-900 dark:border-white/10 dark:bg-zinc-900/70 dark:text-zinc-300 dark:shadow-none dark:hover:text-white"
       >
         <span aria-hidden="true">⛶</span>
         {focusMode ? tr('Diqqat rejimidan chiqish', 'Выйти из режима фокусировки', 'Exit focus mode') : tr('Diqqat rejimi', 'Режим фокусировки', 'Focus mode')}
       </button>
     </header>
-    {!user && <p className="mb-4 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-4 text-sm text-amber-100">{tr('Mashqni sinab ko‘rishingiz mumkin. Natijani saqlash uchun', 'Задание можно попробовать без входа. Чтобы сохранить результат,', 'You can try the challenge without signing in. To save your result,')} <Link href="/auth/login?next=/challenge" className="underline">{tr('tizimga kiring', 'войдите', 'sign in')}</Link>.</p>}
-    {loading && <p className="mb-3 text-sm text-zinc-400">{tr('Natija yuklanmoqda...', 'Загрузка результата...', 'Loading result...')}</p>}
-    {result && <p role="status" className="mb-3 inline-flex rounded-full border border-indigo-400/20 bg-indigo-400/[0.06] px-3 py-1.5 text-xs text-indigo-200">{tr('Natija:', 'Результат:', 'Result:')} {result.passedCount}/{result.total} {tr('tekshiruv', 'проверок', 'checks')} · {result.completed ? tr('mashq bajarildi', 'задание выполнено', 'challenge completed') : tr('yana urinib ko‘ring', 'попробуйте ещё раз', 'try again')}</p>}
-    {savedMessage && <p role="status" className="mb-3 text-sm text-emerald-300">{savedMessage}</p>}
-    {error && <p role="alert" className="mb-3 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-3 text-sm text-amber-200">{error}</p>}
+    {!user && <p className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/[0.06] dark:text-amber-100">{tr('Mashqni sinab ko‘rishingiz mumkin. Natijani saqlash uchun', 'Задание можно попробовать без входа. Чтобы сохранить результат,', 'You can try the challenge without signing in. To save your result,')} <Link href="/auth/login?next=/challenge" className="underline">{tr('tizimga kiring', 'войдите', 'sign in')}</Link>.</p>}
+    {loading && <p className="mb-3 text-sm text-slate-600 dark:text-zinc-400">{tr('Natija yuklanmoqda...', 'Загрузка результата...', 'Loading result...')}</p>}
+    {result && <p role="status" className="mb-3 inline-flex rounded-full border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs text-indigo-800 dark:border-indigo-400/20 dark:bg-indigo-400/[0.06] dark:text-indigo-200">{tr('Natija:', 'Результат:', 'Result:')} {result.passedCount}/{result.total} {tr('tekshiruv', 'проверок', 'checks')} · {result.completed ? tr('mashq bajarildi', 'задание выполнено', 'challenge completed') : tr('yana urinib ko‘ring', 'попробуйте ещё раз', 'try again')}</p>}
+    {savedMessage && <p role="status" className="mb-3 text-sm text-emerald-700 dark:text-emerald-300">{savedMessage}</p>}
+    {error && <p role="alert" className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/[0.06] dark:text-amber-200">{error}</p>}
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(250px,0.72fr)_minmax(0,1.8fr)]">
       <aside className="space-y-3 lg:sticky lg:top-20">
-        <section className="rounded-xl border border-white/10 bg-zinc-900/60 p-4">
+        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-zinc-900/60 dark:shadow-none">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-indigo-300">{tr('Kunlik vazifa', 'Задание дня', 'Daily exercise')}</p>
-            <span className="rounded-full border border-indigo-400/20 bg-indigo-400/[0.08] px-2 py-1 text-[10px] text-indigo-200">{tr('Amaliyot', 'Практика', 'Practice')}</span>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-indigo-700 dark:text-indigo-300">{tr('Kunlik vazifa', 'Задание дня', 'Daily exercise')}</p>
+            <span className="rounded-full border border-indigo-300 bg-indigo-50 px-2 py-1 text-[10px] text-indigo-800 dark:border-indigo-400/20 dark:bg-indigo-400/[0.08] dark:text-indigo-200">{tr('Amaliyot', 'Практика', 'Practice')}</span>
           </div>
-          <h2 className="mt-3 text-base font-semibold text-white">{challengeText.title}</h2>
-          <p className="mt-2 text-xs leading-5 text-zinc-400">{challengeText.description}</p>
-          <div className="mt-4 border-t border-white/[0.07] pt-4">
-            <h3 className="text-[11px] font-semibold text-zinc-200">{tr('Topshiriq', 'Задание', 'Task')}</h3>
-            <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-zinc-400">{challengeText.instructions}</p>
+          <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-zinc-100">{challengeText.title}</h2>
+          <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-zinc-400">{challengeText.description}</p>
+          <div className="mt-4 border-t border-slate-200 pt-4 dark:border-white/[0.07]">
+            <h3 className="text-[11px] font-semibold text-slate-800 dark:text-zinc-200">{tr('Topshiriq', 'Задание', 'Task')}</h3>
+            <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-slate-600 dark:text-zinc-400">{challengeText.instructions}</p>
           </div>
         </section>
-        <section className="rounded-xl border border-white/10 bg-zinc-900/60 p-4">
+        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-zinc-900/60 dark:shadow-none">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-xs font-semibold text-white">{tr('Test holatlari', 'Тесты', 'Test cases')}</h3>
-            <span className="text-[10px] tabular-nums text-zinc-500">{result ? `${result.passedCount}/${result.total}` : `0/${challengeText.labels.length}`}</span>
+            <h3 className="text-xs font-semibold text-slate-900 dark:text-zinc-100">{tr('Test holatlari', 'Тесты', 'Test cases')}</h3>
+            <span className="text-[10px] tabular-nums text-slate-600 dark:text-zinc-400">{result ? `${result.passedCount}/${result.total}` : `0/${challengeText.labels.length}`}</span>
           </div>
           <ol className="mt-3 space-y-3">
             {challengeText.labels.map((label, index) => (
               <li key={challenge.checks[index].id} className="flex items-start gap-2.5 text-xs leading-5">
-                <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[9px] ${result?.completed ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' : 'border-white/10 text-zinc-500'}`}>
+                <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[9px] ${result?.completed ? 'border-emerald-500/40 bg-emerald-100 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300' : 'border-slate-300 text-slate-600 dark:border-white/10 dark:text-zinc-400'}`}>
                   {result?.completed ? '✓' : index + 1}
                 </span>
-                <span className="text-zinc-400">{label}</span>
+                <span className="text-slate-700 dark:text-zinc-300">{label}</span>
               </li>
             ))}
           </ol>

@@ -133,7 +133,7 @@ function CourseBrandIcon({ title, languageCode }: Pick<OrbitalCourse, 'title' | 
   }
 
   return (
-    <span aria-hidden="true" className="text-sm font-bold uppercase tracking-tight text-indigo-300">
+    <span aria-hidden="true" className="text-sm font-bold uppercase tracking-tight text-indigo-700 dark:text-indigo-300">
       {languageCode.slice(0, 2)}
     </span>
   );
@@ -486,10 +486,10 @@ export function HeroLearningShowcase() {
                 draggedRef.current = false;
               }
             }}
-            className="group absolute left-1/2 top-1/2 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-zinc-900/90 shadow-lg backdrop-blur-md transition-[border-color,box-shadow] hover:border-indigo-400/60 hover:shadow-indigo-500/20 focus-visible:border-indigo-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60"
+            className="group absolute left-1/2 top-1/2 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-md backdrop-blur-md transition-[border-color,box-shadow] hover:border-indigo-400/60 hover:shadow-indigo-500/20 focus-visible:border-indigo-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 dark:border-white/15 dark:bg-zinc-900/90 dark:shadow-lg"
             style={{ opacity: 0, zIndex: 1, pointerEvents: 'none' }}
           >
-            <span className="pointer-events-none absolute bottom-[calc(100%+0.6rem)] left-1/2 z-30 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-lg border border-white/10 bg-zinc-950/95 px-2.5 py-1 text-xs font-medium text-white opacity-0 shadow-lg transition-all group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+            <span className="pointer-events-none absolute bottom-[calc(100%+0.6rem)] left-1/2 z-30 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 opacity-0 shadow-lg transition-all group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 dark:border-white/10 dark:bg-zinc-950/95 dark:text-white">
               {course.title}
             </span>
             {course.iconUrl ? (
@@ -501,7 +501,7 @@ export function HeroLearningShowcase() {
         ))}
       </div>
       {syncError && (
-        <p role="status" className="mt-2 max-w-full text-center text-xs text-rose-300">
+        <p role="status" className="mt-2 max-w-full text-center text-xs text-rose-700 dark:text-rose-300">
           {syncError}
         </p>
       )}

@@ -26,13 +26,16 @@ export const metadata: Metadata = {
 
 const themeInitScript = `
 (function(){
+  document.documentElement.classList.add('dark');
   try {
     var saved = localStorage.getItem('codehub-theme');
     var prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
     if (saved === 'light' || (!saved && prefersLight)) {
       document.documentElement.classList.add('theme-light');
+      document.documentElement.classList.remove('dark');
     } else {
       document.documentElement.classList.remove('theme-light');
+      document.documentElement.classList.add('dark');
     }
   } catch (e) {}
 })();
