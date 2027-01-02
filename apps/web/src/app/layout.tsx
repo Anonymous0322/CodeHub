@@ -14,6 +14,27 @@ export const metadata: Metadata = {
   applicationName: 'CodeHub',
   description: 'Master programming from zero to hero. Interactive lessons, real-time code practice, and progress tracking.',
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://codehub-uz.vercel.app'),
+  openGraph: {
+    title: "CodeHub — Dasturlashni o'rganing va loyiha yarating",
+    description: "Interaktiv darslar, amaliy kod yozish va o'z portfoliongizni yaratish platformasi.",
+    url: 'https://www.uzcodehub.tech',
+    siteName: 'CodeHub',
+    images: [
+      {
+        url: 'https://www.uzcodehub.tech/og-image.jpeg',
+        width: 1200,
+        height: 630,
+      },
+    ],
+    locale: 'uz_UZ',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: "CodeHub — Dasturlashni o'rganing va loyiha yarating",
+    description: "Interaktiv darslar, amaliy kod yozish va o'z portfoliongizni yaratish platformasi.",
+    images: ['https://www.uzcodehub.tech/og-image.jpeg'],
+  },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
