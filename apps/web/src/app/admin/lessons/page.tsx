@@ -49,6 +49,7 @@ export default function AdminLessonsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const [editingLevel, setEditingLevel] = useState<LevelItem | null>(null);
+  const [activeTab, setActiveTab] = useState(0);
 
   // Form states
   const [title, setTitle] = useState('');
@@ -69,11 +70,45 @@ export default function AdminLessonsPage() {
 
   const currentCourse = courses.find((c) => c.id === selectedCourseId) || courses[0];
 
+  const applyExerciseTemplate = () => {
+    const templates: Record<NonNullable<LevelItem['editorLanguage']>, {
+      starterCode: string;
+      instructions: string;
+      check: Omit<ExerciseCheck, 'id'>;
+    }> = {
+      html: {
+        starterCode: '<h1>Salom, dunyo!</h1>',
+        instructions: 'Sahifada “Salom, dunyo!” matnli sarlavha yarating.',
+        check: { label: 'Sarlavha matni', selector: 'h1', type: 'text', expected: 'Salom, dunyo!' },
+      },
+      css: {
+        starterCode: 'h1 {\n  color: red;\n}',
+        instructions: 'Sarlavha rangini qizil rangga o‘zgartiring.',
+        check: { label: 'Sarlavha rangi', selector: 'h1', type: 'style', property: 'color', expected: 'red' },
+      },
+      javascript: {
+        starterCode: "function salomBer() {\n  return 'Salom, dunyo!';\n}\n\ndocument.getElementById('output').textContent = salomBer();",
+        instructions: 'salomBer funksiyasini yozing va natijani sahifadagi #output elementiga chiqaring.',
+        check: { label: 'Funksiya natijasi', selector: '#output', type: 'text', expected: 'Salom, dunyo!' },
+      },
+      python: {
+        starterCode: 'print("Salom, dunyo!")',
+        instructions: 'Salom, dunyo! matnini chiqaradigan Python kodini yozing.',
+        check: { label: 'Chiqariladigan matn', selector: 'pre', type: 'text', expected: 'Salom, dunyo!' },
+      },
+    };
+    const template = templates[editorLanguage];
+    setStarterCode(template.starterCode);
+    setExerciseInstructions(template.instructions);
+    setExerciseChecks([{ id: crypto.randomUUID(), ...template.check }]);
+  };
+
   useEffect(() => {
     if (modalOpen) modalRef.current?.querySelector<HTMLElement>('input, textarea, select, button')?.focus();
   }, [modalOpen]);
 
   const openAddModal = () => {
+    setActiveTab(0);
     setEditingLevel(null);
     setTitle('');
     setKind('lesson');
@@ -93,6 +128,7 @@ export default function AdminLessonsPage() {
   };
 
   const openEditModal = (lvl: LevelItem) => {
+    setActiveTab(0);
     setEditingLevel(lvl);
     setTitle(lvl.title);
     setKind(lvl.kind || 'lesson');
@@ -204,6 +240,14 @@ export default function AdminLessonsPage() {
     }
     if (kind === 'test' && (quiz.length === 0 || quiz.length > 10 || quiz.some(question => !question.question.trim() || question.options.length !== 4 || question.options.some(option => !option.trim()) || !Number.isInteger(question.correctIndex) || question.correctIndex < 0 || question.correctIndex > 3))) {
       setNotice({ text: text.incompleteQuestion, type: 'error' });
+      return;
+    }
+    const invalidUrl = ['lesson-video-url', 'lesson-image-url']
+      .map(id => document.getElementById(id))
+      .find((element): element is HTMLInputElement => element instanceof HTMLInputElement && !element.checkValidity());
+    if (kind === 'lesson' && invalidUrl) {
+      setActiveTab(0);
+      setNotice({ text: tr('Video yoki rasm URL manzili noto‘g‘ri.', 'Неверный URL видео или изображения.', 'The video or image URL is invalid.'), type: 'error' });
       return;
     }
     if ((exerciseInstructions.trim() || exerciseChecks.length) && (!exerciseInstructions.trim() || !exerciseChecks.length || exerciseChecks.some(check => !check.label.trim() || !check.selector.trim() || ((check.type === 'text' || check.type === 'style') && !check.expected?.trim()) || (check.type === 'style' && !check.property?.trim())))) {
@@ -465,7 +509,7 @@ export default function AdminLessonsPage() {
             return;
           }
           if (event.key !== 'Tab') return;
-          const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])'));
+          const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])')).filter(element => element.offsetParent !== null);
           const first = focusable[0];
           const last = focusable[focusable.length - 1];
           if (event.shiftKey && document.activeElement === first) {
@@ -476,15 +520,48 @@ export default function AdminLessonsPage() {
             first?.focus();
           }
         }}>
-          <div className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-[#0d132b] p-4 shadow-2xl sm:p-6">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+          <div className="my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-5xl flex-col overflow-hidden overscroll-contain rounded-2xl border border-white/15 bg-[#0d132b] shadow-2xl sm:max-h-[calc(100dvh-2rem)]">
+            <div className="sticky top-0 z-10 shrink-0 border-b border-white/10 bg-[#0d132b] px-4 pt-4 sm:px-6 sm:pt-6">
+              <div className="flex items-center justify-between pb-4">
               <h2 id="lesson-modal-title" className="font-bold text-base text-white">
                 {editingLevel ? text.editTitle : kind === 'test' ? tr('Test qo‘shish', 'Добавить тест', 'Add test') : text.addTitle}
               </h2>
               <button type="button" aria-label={text.cancel} onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-white">✕</button>
             </div>
 
-            <form aria-labelledby="lesson-modal-title" onSubmit={handleSave} className="space-y-4 text-xs">
+              <div role="tablist" aria-label={tr('Dars bo‘limlari', 'Разделы урока', 'Lesson sections')} className="flex gap-2 overflow-x-auto">
+                {[
+                  tr('Asosiy', 'Основное', 'Basics'),
+                  tr('Dars matni', 'Материал урока', 'Lesson text'),
+                  tr('Kod mashqi', 'Практическое задание', 'Coding exercise'),
+                ].map((tab, index) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    id={`lesson-tab-${index}`}
+                    aria-selected={activeTab === index}
+                    aria-controls={`lesson-panel-${index}`}
+                    onClick={() => setActiveTab(index)}
+                    className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${activeTab === index ? 'border-neon-cyan text-white' : 'border-transparent text-slate-400 hover:text-slate-200'}`}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+              {notice?.type === 'error' && (
+                <div role="alert" className="mb-3 flex items-start justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-200">
+                  <span>{notice.text}</span>
+                  <button type="button" aria-label={text.cancel} onClick={() => setNotice(null)} className="shrink-0 text-red-200/70 hover:text-white">✕</button>
+                </div>
+              )}
+            </div>
+
+            <form aria-labelledby="lesson-modal-title" onSubmit={handleSave} noValidate className="flex min-h-0 flex-1 flex-col">
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+              <div className="space-y-4 text-xs">
+              <div id="lesson-panel-0" role="tabpanel" aria-labelledby="lesson-tab-0" hidden={activeTab !== 0} className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-slate-300 mb-1 font-medium">{text.course}</label>
                 <div className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white font-bold">
@@ -500,7 +577,7 @@ export default function AdminLessonsPage() {
                 </select>
               </div>
 
-              <div>
+              <div className="sm:col-span-2">
                 <label className="block text-slate-300 mb-1 font-medium">{kind === 'test' ? tr('Test sarlavhasi', 'Название теста', 'Test title') : text.title} ({text.uzbek}) *</label>
                 <input
                   type="text"
@@ -511,8 +588,9 @@ export default function AdminLessonsPage() {
                   className="w-full px-3 py-2 rounded-xl bg-[#060914] border border-white/10 text-white placeholder-slate-600 focus:outline-none focus:border-neon-cyan"
                 />
               </div>
+              </div>
 
-              {kind === 'lesson' && <>
+              {kind === 'lesson' && <div className="mt-4">
               <div>
                 <label className="block text-slate-300 mb-1 font-medium">{text.description} ({text.uzbek})</label>
                 <textarea
@@ -523,7 +601,10 @@ export default function AdminLessonsPage() {
                   className="w-full px-3 py-2 rounded-xl bg-[#060914] border border-white/10 text-white placeholder-slate-600 focus:outline-none focus:border-neon-cyan resize-none"
                 />
               </div>
+              </div>}
+              </div>
 
+              {kind === 'lesson' && <div id="lesson-panel-1" role="tabpanel" aria-labelledby="lesson-tab-1" hidden={activeTab !== 1} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div>
                 <label htmlFor="lesson-theory" className="mb-1 block font-medium text-slate-300">{text.theory} ({text.uzbek})</label>
                 <textarea
@@ -535,12 +616,15 @@ export default function AdminLessonsPage() {
                   className="w-full resize-y rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white placeholder-slate-600 focus:border-neon-cyan focus:outline-none"
                 />
                 <p className="mt-2 text-[10px] text-slate-500">Format: # sarlavha, - ro‘yxat, **qalin**, `kod`</p>
-                <div className="mt-3 rounded-xl border border-white/10 bg-black/15 p-4">
-                  <p className="mb-3 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{text.preview}</p>
-                  <LessonContent content={theory || 'Dars matni shu yerda ko‘rinadi.'} />
-                </div>
               </div>
-              </>}
+              <div className="min-h-64 rounded-xl border border-white/10 bg-black/15 p-4">
+                <p className="mb-3 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{text.preview}</p>
+                <LessonContent content={theory || 'Dars matni shu yerda ko‘rinadi.'} />
+              </div>
+              </div>}
+              {kind === 'test' && <div id="lesson-panel-1" role="tabpanel" aria-labelledby="lesson-tab-1" hidden={activeTab !== 1} className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-slate-400">
+                {tr('Alohida test uchun dars matni kerak emas. Test savollarini “Kod mashqi” bo‘limida kiriting.', 'Для отдельного теста материал урока не нужен. Добавьте вопросы во вкладке «Практическое задание».', 'Standalone tests do not need lesson text. Add test questions in the Coding exercise tab.')}
+              </div>}
 
               {false && <details className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
                 <summary className="cursor-pointer text-xs font-semibold text-slate-200">{translatedLessonFields[language as keyof typeof translatedLessonFields]?.section || translatedLessonFields.en.section}</summary>
@@ -642,6 +726,7 @@ export default function AdminLessonsPage() {
               </details>}
 
               {kind === 'lesson' && <>
+              <div hidden={activeTab !== 0} className="space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="lesson-difficulty" className="mb-1 block font-medium text-slate-300">{tr('Qiyinlik darajasi', 'Сложность', 'Difficulty')}</label>
@@ -695,6 +780,8 @@ export default function AdminLessonsPage() {
                 </div>
               </div>
 
+              </div>
+              <div id="lesson-panel-2" role="tabpanel" aria-labelledby="lesson-tab-2" hidden={activeTab !== 2} className="space-y-4">
               <div>
                 <label htmlFor="lesson-editor-language" className="mb-1 block font-medium text-slate-300">{text.editorLanguage}</label>
                 <select
@@ -725,7 +812,12 @@ export default function AdminLessonsPage() {
 
               <section className="space-y-3 rounded-xl border border-white/10 p-4">
                 <div>
-                  <h3 className="font-semibold text-white">{text.exercise}</h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-semibold text-white">{text.exercise}</h3>
+                    <button type="button" onClick={applyExerciseTemplate} className="rounded-lg border border-neon-cyan/30 bg-neon-cyan/10 px-3 py-2 text-[11px] font-semibold text-neon-cyan transition-colors hover:bg-neon-cyan/20">
+                      {tr('Shablon qo‘llash', 'Применить шаблон', 'Apply template')}
+                    </button>
+                  </div>
                   <p className="mt-1 text-[10px] leading-4 text-slate-400">
                     {tr(
                       'Muhim: Rang yoki CSS uslubini tekshirish uchun "CSS qiymati" turini tanlang (masalan: selector = p, property = color, kutilgan = red — oxirida ";" yozmang). "Matn ichida bor" faqat element ichidagi matnni tekshiradi.',
@@ -755,9 +847,10 @@ export default function AdminLessonsPage() {
                 </fieldset>)}
                 <button type="button" onClick={addExerciseCheck} className="rounded-lg border border-neon-cyan/30 px-3 py-2 text-xs font-semibold text-neon-cyan">+ {text.addCheck}</button>
               </section>
+              </div>
               </>}
 
-              {kind === 'test' && <>
+              {kind === 'test' && <div id="lesson-panel-2" role="tabpanel" aria-labelledby="lesson-tab-2" hidden={activeTab !== 2}>
               <section className="space-y-3 rounded-xl border border-white/10 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -835,24 +928,29 @@ export default function AdminLessonsPage() {
                   </fieldset>
                 ))}
               </section>
-              </>}
+              </div>}
 
-              <p className="text-[10px] leading-4 text-slate-400">{kind === 'test' ? tr('Test savollari kurs tartibidagi bitta alohida bo‘lim hisoblanadi.', 'Тест — отдельный материал в последовательности курса.', 'The test is a standalone item in the course sequence.') : text.help}</p>
-              <div className="flex justify-end gap-2 pt-4 border-t border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-white/10 hover:border-white/20 text-slate-300"
-                >
+              <div hidden={activeTab !== 2}>
+                <p className="text-[10px] leading-4 text-slate-400">{kind === 'test' ? tr('Test savollari kurs tartibidagi bitta alohida bo‘lim hisoblanadi.', 'Тест — отдельный материал в последовательности курса.', 'The test is a standalone item in the course sequence.') : text.help}</p>
+              </div>
+              </div>
+              </div>
+              <footer className="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0d132b] px-4 py-3 sm:px-6">
+                <button type="button" onClick={() => setModalOpen(false)} className="rounded-xl border border-white/10 px-4 py-2 text-slate-300 transition-colors hover:border-white/20">
                   {text.cancel}
                 </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-neon-blue to-neon-purple text-white font-bold shadow-md shadow-neon-blue/20"
-                >
-                  {text.save}
-                </button>
-              </div>
+                <div className="ml-auto flex gap-2">
+                  <button type="button" disabled={activeTab === 0} onClick={() => setActiveTab(tab => Math.max(0, tab - 1))} className="rounded-xl border border-white/10 px-4 py-2 text-slate-300 transition-colors hover:border-white/20 disabled:cursor-not-allowed disabled:opacity-40">
+                    {tr('Oldingi', 'Назад', 'Previous')}
+                  </button>
+                  {activeTab < 2 && <button type="button" onClick={() => setActiveTab(tab => Math.min(2, tab + 1))} className="rounded-xl border border-neon-cyan/30 bg-neon-cyan/10 px-4 py-2 font-semibold text-neon-cyan transition-colors hover:bg-neon-cyan/20">
+                    {tr('Keyingi', 'Далее', 'Next')}
+                  </button>}
+                  <button type="submit" className="rounded-xl bg-gradient-to-r from-neon-blue to-neon-purple px-4 py-2 font-bold text-white shadow-md shadow-neon-blue/20">
+                    {text.save}
+                  </button>
+                </div>
+              </footer>
             </form>
           </div>
         </div>
