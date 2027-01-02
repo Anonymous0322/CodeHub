@@ -50,7 +50,7 @@ export default function AdminSettingsPage() {
   const [announcementText, setAnnouncementText] = useState('');
   const [siteSaving, setSiteSaving] = useState(false);
   const [siteMessage, setSiteMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
-  const [seasonMode, setSeasonMode] = useState<SeasonMode>('off');
+  const [seasonMode, setSeasonMode] = useState<SeasonMode>('winter');
   const [seasonSaving, setSeasonSaving] = useState(false);
   const [seasonMessage, setSeasonMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
@@ -211,8 +211,6 @@ export default function AdminSettingsPage() {
     setSeasonMode(mode);
     setSeasonSaving(true);
     setSeasonMessage(null);
-    window.dispatchEvent(new CustomEvent<SeasonMode>(SEASON_MODE_EVENT, { detail: mode }));
-
     let localSaved = false;
     let databaseSaved = false;
     let databaseError: unknown;
@@ -222,6 +220,7 @@ export default function AdminSettingsPage() {
     } catch {
       // Continue with Supabase when browser storage is unavailable.
     }
+    window.dispatchEvent(new Event(SEASON_MODE_EVENT));
 
     try {
       const { error } = await getSupabase().from('site_settings').upsert({
@@ -269,14 +268,14 @@ export default function AdminSettingsPage() {
 
       <section className="admin-card space-y-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl sm:p-6">
         <div>
-          <h2 className="text-base font-bold text-white">Sayt mavzusi va Fasl effektlari</h2>
+          <h2 className="text-base font-bold text-white">Fasl effektlari (Sayt vibe)</h2>
           <p className="mt-1 text-xs text-slate-400">
             Sayt bo‘ylab ko‘rinadigan fasl animatsiyasini tanlang.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {([
-            { mode: 'winter', label: 'Qish', symbol: '❄' },
+            { mode: 'winter', label: 'Qish (Yangi yil)', symbol: '❄' },
             { mode: 'spring', label: 'Bahor', symbol: '✿' },
             { mode: 'summer', label: 'Yoz', symbol: '☀' },
             { mode: 'autumn', label: 'Kuz', symbol: '🍂' },

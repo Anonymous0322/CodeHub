@@ -39,7 +39,7 @@ function createParticle(width: number, height: number, season: Exclude<SeasonMod
     phase: Math.random() * Math.PI * 2,
     rotation: Math.random() * Math.PI * 2,
     rotationSpeed: -0.5 + Math.random(),
-    opacity: 0.35 + Math.random() * 0.5,
+    opacity: season === 'winter' ? 0.55 + Math.random() * 0.4 : 0.35 + Math.random() * 0.5,
   };
 }
 
@@ -54,7 +54,7 @@ function drawParticle(
   context.globalAlpha = particle.opacity;
 
   if (season === 'winter') {
-    context.fillStyle = '#f8fbff';
+    context.fillStyle = '#FFFFFF';
     context.beginPath();
     context.arc(0, 0, particle.size, 0, Math.PI * 2);
     context.fill();
@@ -144,6 +144,14 @@ export function SeasonEffect({ season }: SeasonEffectProps) {
       elapsed += delta;
       context.clearRect(0, 0, width, height);
 
+      if (season === 'winter') {
+        const glow = context.createRadialGradient(width * 0.5, 0, 0, width * 0.5, 0, height * 0.9);
+        glow.addColorStop(0, 'rgba(99, 102, 241, 0.08)');
+        glow.addColorStop(1, 'rgba(99, 102, 241, 0)');
+        context.fillStyle = glow;
+        context.fillRect(0, 0, width, height);
+      }
+
       for (const particle of particles) {
         if (animate) {
           particle.x += (particle.speedX + Math.sin(elapsed * 0.7 + particle.phase) * 8) * delta;
@@ -190,5 +198,5 @@ export function SeasonEffect({ season }: SeasonEffectProps) {
 
   if (season === 'off') return null;
 
-  return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0" />;
+  return <canvas ref={canvasRef} aria-hidden="true" className="fixed inset-0 w-full h-full pointer-events-none z-50" />;
 }
