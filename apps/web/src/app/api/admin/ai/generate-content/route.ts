@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     const provider: AiProvider = body.provider === 'openrouter' ? 'openrouter' : 'groq';
     const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : undefined;
     const allowFallback = Boolean(body.allowFallback);
-    const maxTokens = typeof body.maxTokens === 'number' ? body.maxTokens : 4096;
+    const maxTokens = typeof body.maxTokens === 'number' ? body.maxTokens : 8192;
     const temperature = typeof body.temperature === 'number' ? body.temperature : 0.4;
 
     if (!programmingLanguage || !topic) {
@@ -55,6 +55,7 @@ Output ONLY a single valid JSON object matching the exact schema requested. Do n
 All human-readable explanations MUST be written in ${LANGUAGE_NAMES[contentLanguage]}.
 Keep all code snippets syntactically valid ${programmingLanguage}.
 For Beginner difficulty, use simple, clear, encouraging explanations with zero unexplained jargon.
+Keep lesson explanations concise and well-structured: use short sections and bullets, avoid repetition, and keep each explanation to a few sentences so the complete JSON fits within the token limit.
 For "exerciseChecks":
 - Use type "element" to check that a tag/selector exists (e.g. selector: "h1").
 - Use type "text" ONLY to check text inside an element (never for CSS colors!).
@@ -84,6 +85,7 @@ For "exerciseChecks":
 
     const userPrompt = `Generate a complete ${difficulty}-level ${programmingLanguage} lesson about: "${topic}".
 You MUST include EXACTLY ${questionCount} multiple-choice quiz questions.
+Keep the theory focused (about 400-600 words), use a small number of useful examples, and keep quiz explanations to 1-2 sentences. Do not omit required fields or questions; ensure the JSON object is complete.
 
 Return a single JSON object with these EXACT keys:
 {

@@ -46,7 +46,7 @@ export default function AdminAiGeneratorPage() {
   const [provider, setProvider] = useState<AiProvider>('groq');
   const [model, setModel] = useState<string>('');
   const [allowFallback, setAllowFallback] = useState<boolean>(true);
-  const [maxTokens, setMaxTokens] = useState<number>(4096);
+  const [maxTokens, setMaxTokens] = useState<number>(8192);
   const [temperature, setTemperature] = useState<number>(0.4);
 
   // Workflow state

@@ -153,15 +153,16 @@ async function callOpenAiCompatibleProvider(
 
   const maxAttempts = 3;
   let lastFailure: CallFailure | null = null;
+  let retriedWithoutJsonMode = false;
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+  for (let attempt = 1; attempt <= maxAttempts + (retriedWithoutJsonMode ? 1 : 0); attempt += 1) {
     try {
       const response = await fetch(config.endpoint, {
         method: 'POST',
         headers,
         body: JSON.stringify({
           model: chosenModel,
-          response_format: { type: 'json_object' },
+          ...(!retriedWithoutJsonMode ? { response_format: { type: 'json_object' } } : {}),
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt },
@@ -175,8 +176,24 @@ async function callOpenAiCompatibleProvider(
 
       if (!response.ok) {
         const bodyText = await response.text().catch(() => '');
+        const jsonValidationFailed = provider === 'groq'
+          && response.status === 400
+          && /json_validate_failed/i.test(bodyText);
+        if (jsonValidationFailed && !retriedWithoutJsonMode) {
+          retriedWithoutJsonMode = true;
+          continue;
+        }
         const { error, retryable } = classifyHttpError(provider, response.status, bodyText);
-        lastFailure = { ok: false, status: response.status, provider, error, retryable };
+        lastFailure = {
+          ok: false,
+          status: response.status,
+          provider,
+          error,
+          retryable: retriedWithoutJsonMode || retryable,
+        };
+        if (retriedWithoutJsonMode) {
+          return lastFailure;
+        }
         if (retryable && attempt < maxAttempts) {
           await sleep(600 * Math.pow(2, attempt - 1));
           continue;
@@ -215,6 +232,9 @@ async function callOpenAiCompatibleProvider(
           : `${label} network error: ${err instanceof Error ? err.message : 'connection failed'}.`,
         retryable: true,
       };
+      if (retriedWithoutJsonMode) {
+        return lastFailure;
+      }
       if (attempt < maxAttempts) {
         await sleep(600 * Math.pow(2, attempt - 1));
         continue;
@@ -237,7 +257,7 @@ export async function generateAdminAiJson(
   options: AiRequestOptions = {},
 ): Promise<{ ok: true; data: { text: string; provider: AiProvider; model: string } } | { ok: false; status: number; error: string }> {
   const primary: AiProvider = options.provider === 'openrouter' ? 'openrouter' : 'groq';
-  const maxTokens = Math.min(8192, Math.max(512, Number(options.maxTokens) || 4096));
+  const maxTokens = Math.min(8192, Math.max(512, Number(options.maxTokens) || 8192));
   const temperature = Math.min(1.5, Math.max(0, Number.isFinite(options.temperature) ? Number(options.temperature) : 0.4));
   const timeoutMs = Math.min(90000, Math.max(10000, Number(options.timeoutMs) || 60000));
 
@@ -276,9 +296,40 @@ export async function generateAdminAiJson(
 }
 
 export function parseStrictJsonObject(rawText: string): { ok: true; value: unknown } | { ok: false; error: string } {
-  const trimmed = rawText.trim();
+  const withoutFence = rawText.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  const objectStart = withoutFence.indexOf('{');
+  let candidate = withoutFence;
+
+  if (objectStart >= 0) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let index = objectStart; index < withoutFence.length; index += 1) {
+      const character = withoutFence[index];
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+        } else if (character === '\\') {
+          escaped = true;
+        } else if (character === '"') {
+          inString = false;
+        }
+      } else if (character === '"') {
+        inString = true;
+      } else if (character === '{') {
+        depth += 1;
+      } else if (character === '}') {
+        depth -= 1;
+        if (depth === 0) {
+          candidate = withoutFence.slice(objectStart, index + 1);
+          break;
+        }
+      }
+    }
+  }
+
   try {
-    const parsed: unknown = JSON.parse(trimmed);
+    const parsed: unknown = JSON.parse(candidate);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return { ok: false, error: 'AI response must be a JSON object.' };
     }
