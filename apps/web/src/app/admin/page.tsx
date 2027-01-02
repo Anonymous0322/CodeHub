@@ -17,6 +17,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
 import { getSupabase } from '@/lib/supabase';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
+import { CourseIcon } from '@/components/courses/CourseIcon';
 
 interface DashboardStats {
   totalUsers: number;
@@ -429,8 +430,12 @@ export default function AdminDashboardPage() {
                   className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 transition hover:border-slate-300 dark:border-white/5 dark:bg-white/[0.02] dark:hover:border-white/15"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 font-mono text-xs font-bold uppercase text-indigo-700 dark:border-indigo-400/20 dark:bg-indigo-500/10 dark:text-indigo-300">
-                      {course.languageCode.slice(0, 2)}
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 dark:border-indigo-400/20 dark:bg-indigo-500/10">
+                      <CourseIcon
+                        course={course}
+                        className="h-6 w-6 object-contain"
+                        fallbackClassName="font-mono text-xs font-bold uppercase text-indigo-700 dark:text-indigo-300"
+                      />
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold text-slate-900 dark:text-zinc-100">

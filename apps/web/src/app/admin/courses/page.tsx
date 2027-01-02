@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useI18n } from '@/components/ui/providers';
 import { CategoryIcon } from '@/components/categories/CategoryIcon';
+import { CourseIcon } from '@/components/courses/CourseIcon';
 import { useCourseStore, CourseItem } from '@/store/courseStore';
 import { getSupabase } from '@/lib/supabase';
 import { buildCourseExport, downloadJsonFile } from '@/lib/admin/jsonSchema';
@@ -246,8 +247,12 @@ export default function AdminCoursesPage() {
             <div>
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-neon-blue/15 border border-neon-cyan/30 flex items-center justify-center font-mono font-bold text-xs text-neon-cyan uppercase">
-                    {course.languageCode.slice(0, 2)}
+                  <div className="w-9 h-9 rounded-xl bg-neon-blue/15 border border-neon-cyan/30 flex items-center justify-center overflow-hidden">
+                    <CourseIcon
+                      course={course}
+                      className="h-6 w-6 object-contain"
+                      fallbackClassName="font-mono font-bold text-xs text-neon-cyan uppercase"
+                    />
                   </div>
                   <div className="min-w-0">
                     <h3 className="font-bold text-sm text-white">{formatText(course.translations?.[courseLanguage]?.title || course.title)}</h3>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useCourseStore, LevelItem, QuizQuestion, ExerciseCheck } from '@/store/courseStore';
 import { useI18n } from '@/components/ui/providers';
 import { LessonContent } from '@/components/lesson/LessonContent';
+import { CourseIcon } from '@/components/courses/CourseIcon';
 import { useAuthStore } from '@/store/authStore';
 import { useNotificationStore } from '@/store/notificationStore';
 import { toModernUzbek } from '@/lib/utils';
@@ -348,8 +349,12 @@ export default function AdminLessonsPage() {
                 : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white hover:bg-white/[0.06]'
             }`}
           >
-            <span className="w-5 h-5 rounded bg-white/10 flex items-center justify-center text-[10px] uppercase font-mono text-neon-cyan">
-              {course.languageCode.slice(0, 2)}
+            <span className="w-5 h-5 rounded bg-white/10 flex shrink-0 items-center justify-center overflow-hidden text-[10px] uppercase font-mono text-neon-cyan">
+              <CourseIcon
+                course={course}
+                className="h-4 w-4 object-contain"
+                fallbackClassName="text-[9px] font-mono uppercase text-neon-cyan"
+              />
             </span>
             <span>{formatText(course.translations?.[language]?.title || course.title)}</span>
             <span className="text-[10px] opacity-60">({course.levels?.length || 0})</span>
