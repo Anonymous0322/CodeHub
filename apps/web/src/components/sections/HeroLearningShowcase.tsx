@@ -8,18 +8,13 @@ import { useLearningProgressStore } from '@/store/learningProgressStore';
 
 interface RoadmapPoint {
   course: CourseItem;
-  x: number;
-  y: number;
   progress: number;
-  total: number;
   percentage: number;
 }
 
-const desktopXPositions = [190, 540, 350, 690, 480, 800, 580, 690];
-
 function CourseBrandIcon({ title, languageCode }: Pick<CourseItem, 'title' | 'languageCode'>) {
   const course = `${title} ${languageCode}`.toLowerCase();
-  const iconClassName = 'h-8 w-8 shrink-0';
+  const iconClassName = 'h-8 w-8 shrink-0 object-contain';
 
   if (course.includes('html')) {
     return (
@@ -144,11 +139,12 @@ export function HeroLearningShowcase() {
 
   const points = useMemo<RoadmapPoint[]>(() => {
     const activeCourses = courses
-      .filter((course) => course.isActive && selectedCategoryId && courseMatchesCategory(course, selectedCategoryId))
+      .filter(
+        (course) =>
+          course.isActive && selectedCategoryId && courseMatchesCategory(course, selectedCategoryId)
+      )
       .sort((first, second) => first.orderIndex - second.orderIndex);
-    const height = Math.max(420, 420 + Math.max(0, activeCourses.length - 4) * 80);
-
-    return activeCourses.map((course, index) => {
+    return activeCourses.map((course) => {
       const progress = (course.levels || []).filter((level) =>
         completedLessonIds.includes(`${course.id}:${level.id}`)
       ).length;
@@ -156,43 +152,29 @@ export function HeroLearningShowcase() {
 
       return {
         course,
-        x: desktopXPositions[index % desktopXPositions.length],
-        y: height - 75 - index * 80,
         progress,
-        total,
         percentage: total > 0 ? Math.round((progress / total) * 100) : 0,
       };
     });
   }, [completedLessonIds, courses, selectedCategoryId]);
 
-  const stageHeight = Math.max(420, 420 + Math.max(0, points.length - 4) * 80);
   const completedCourses = points.filter((point) => point.percentage === 100).length;
   const isTrackComplete = points.length > 0 && completedCourses === points.length;
   const completedLevels = points.reduce((sum, point) => sum + point.progress, 0);
   const trackXp = completedLevels * 20;
-  const routePoints = [
-    ...points.map((point) => ({ x: point.x, y: point.y })),
-    ...(points.length ? [{ x: 850, y: 34 }] : []),
-  ];
-  const connectors = routePoints.slice(0, -1).map((point, index) => {
-    const nextPoint = routePoints[index + 1];
-    const middleX = (point.x + nextPoint.x) / 2;
-    return `M ${point.x} ${point.y} C ${middleX} ${point.y}, ${middleX} ${nextPoint.y}, ${nextPoint.x} ${nextPoint.y}`;
-  });
 
-  const getCourseStatus = (point: RoadmapPoint, index: number) => {
+  const getCourseStatus = (point: RoadmapPoint) => {
     const isComplete = point.percentage === 100;
-    const status = isComplete
-      ? 'COMPLETE'
-      : point.progress > 0
-        ? `${point.progress}/${point.total} DONE`
-        : index === 0
-          ? 'START HERE'
-          : 'READY';
+    const status = isComplete ? 'COMPLETE' : 'READY';
     return { isComplete, status, percentage: point.percentage };
   };
 
-  const renderCourseContent = (point: RoadmapPoint, status: string, isComplete: boolean, percentage: number) => {
+  const renderCourseContent = (
+    point: RoadmapPoint,
+    status: string,
+    isComplete: boolean,
+    percentage: number
+  ) => {
     const language = `${point.course.title} ${point.course.languageCode}`.toLowerCase();
     const haloClass = language.includes('html')
       ? 'shadow-[0_0_18px_rgba(227,79,38,0.3)]'
@@ -207,20 +189,20 @@ export function HeroLearningShowcase() {
     return (
       <>
         <span
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/80 dark:bg-white/5 ${haloClass}`}
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/80 dark:bg-white/5 ${haloClass}`}
         >
           {point.course.iconUrl ? (
-            <img src={point.course.iconUrl} alt="" className="h-8 w-8 object-contain" />
+            <img src={point.course.iconUrl} alt="" className="h-8 w-8 shrink-0 object-contain" />
           ) : (
             <CourseBrandIcon title={point.course.title} languageCode={point.course.languageCode} />
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block break-words text-sm font-bold leading-tight text-slate-900 dark:text-zinc-100">
+          <span className="block truncate whitespace-nowrap text-sm font-bold leading-tight text-slate-900 dark:text-zinc-100">
             {point.course.title}
           </span>
           <span
-            className={`mt-1.5 flex items-center gap-1.5 text-[9px] font-bold tracking-wide ${isComplete ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-zinc-400'}`}
+            className={`mt-1 flex items-center gap-1.5 text-[9px] font-bold tracking-wide ${isComplete ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-zinc-400'}`}
           >
             <span
               className={`h-1.5 w-1.5 shrink-0 rounded-full ${isComplete ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]' : 'bg-indigo-400 shadow-[0_0_7px_rgba(99,102,241,0.7)]'}`}
@@ -252,175 +234,59 @@ export function HeroLearningShowcase() {
   };
 
   return (
-    <div className="w-full min-w-0 max-w-full">
-      <div className="mb-3 flex min-w-0 items-center justify-between gap-3">
-        <p className="min-w-0 truncate text-xs font-semibold text-slate-600 dark:text-zinc-400">
+    <div className="w-full min-w-0 max-w-full overflow-x-clip">
+      <div className="mb-4 flex min-w-0 items-center justify-between gap-2">
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700 dark:text-zinc-200">
           {selectedCategory?.name || 'Choose a learning track'}
         </p>
+        <span className="shrink-0 whitespace-nowrap rounded-full border border-indigo-200/80 bg-white/90 px-2.5 py-1.5 text-[10px] font-bold tabular-nums text-slate-700 dark:border-white/15 dark:bg-zinc-900/85 dark:text-zinc-200">
+          {isTrackComplete ? 'Level 2' : 'Level 1'} · {completedCourses}/{points.length} · {trackXp}{' '}
+          XP
+        </span>
         <button
           type="button"
           onClick={openTrackPicker}
-          className="shrink-0 rounded-full border border-indigo-200/80 bg-white/80 px-3 py-1.5 text-[10px] font-semibold text-indigo-700 transition-colors hover:border-indigo-400 dark:border-white/15 dark:bg-zinc-900/70 dark:text-indigo-300"
+          className="shrink-0 rounded-full border border-indigo-200/80 bg-white/80 px-2.5 py-1.5 text-[10px] font-semibold text-indigo-700 transition-colors hover:border-indigo-400 dark:border-white/15 dark:bg-zinc-900/70 dark:text-indigo-300"
         >
           {selectedCategory ? 'Change track' : 'Choose track'}
         </button>
       </div>
-      <div role="region" aria-label="Interactive course roadmap" className="w-full min-w-0">
-        <div
-          className="relative mx-auto hidden min-h-[420px] w-full max-w-[540px] md:block"
-          style={{ height: stageHeight }}
-        >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-[2rem] opacity-80"
-            style={{
-              background:
-                'radial-gradient(ellipse at 52% 48%, rgba(99,102,241,0.19), transparent 48%), radial-gradient(ellipse at 72% 34%, rgba(59,130,246,0.13), transparent 44%)',
-            }}
-          />
-          <div className="absolute inset-0 [transform:perspective(1000px)_rotateX(6deg)_rotateY(-8deg)]">
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full"
-              viewBox={`0 0 1000 ${stageHeight}`}
-              preserveAspectRatio="none"
+      <div
+        role="region"
+        aria-label="Interactive course roadmap"
+        className="mx-auto grid w-full min-w-0 max-w-[520px] grid-cols-1 gap-3 min-[420px]:grid-cols-2"
+      >
+        {points.map((point, index) => {
+          const { isComplete, status, percentage } = getCourseStatus(point);
+
+          return (
+            <motion.div
+              key={point.course.id}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: reduceMotion ? 0 : 0.35,
+                delay: reduceMotion ? 0 : index * 0.04,
+              }}
+              className="min-w-0"
             >
-              <defs>
-                <linearGradient id="roadmap-route-gradient" x1="0" y1="1" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#818cf8" stopOpacity=".28" />
-                  <stop offset="55%" stopColor="#60a5fa" stopOpacity=".8" />
-                  <stop offset="100%" stopColor="#a5b4fc" stopOpacity=".7" />
-                </linearGradient>
-                <filter id="roadmap-glow" x="-50%" y="-50%" width="200%" height="200%">
-                  <feGaussianBlur stdDeviation="5" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-              </defs>
-              {connectors.map((path, index) => (
-                <g key={path}>
-                  <path
-                    d={path}
-                    fill="none"
-                    stroke="url(#roadmap-route-gradient)"
-                    strokeWidth="2.5"
-                    strokeDasharray="5 8"
-                  />
-                  {!reduceMotion && (
-                    <motion.path
-                      d={path}
-                      fill="none"
-                      stroke="#c7d2fe"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeDasharray="0.06 0.94"
-                      pathLength="1"
-                      filter="url(#roadmap-glow)"
-                      initial={{ strokeDashoffset: 1 }}
-                      animate={{ strokeDashoffset: 0 }}
-                      transition={{
-                        duration: 2.8,
-                        repeat: Infinity,
-                        ease: 'linear',
-                        delay: index * 0.4,
-                      }}
-                    />
-                  )}
-                </g>
-              ))}
-            </svg>
-
-            <div className="absolute right-1 top-2 z-10 rounded-2xl border border-indigo-200/80 bg-white/90 px-3.5 py-2.5 shadow-[0_8px_24px_rgba(99,102,241,0.18)] backdrop-blur-xl dark:border-white/15 dark:bg-zinc-900/85">
-              <p className="whitespace-nowrap text-[11px] font-bold tracking-wide text-slate-800 dark:text-zinc-100">
-                {isTrackComplete ? 'Level 2' : 'Level 1'}
-              </p>
-              <p className="mt-1 text-right text-[10px] font-bold text-indigo-600 dark:text-indigo-300">
-                {isTrackComplete
-                  ? 'Keyingi bosqichga tayyor'
-                  : `${completedCourses}/${points.length} courses · ${trackXp} XP`}
-              </p>
-            </div>
-
-            {points.map((point, index) => {
-              const { isComplete, status, percentage } = getCourseStatus(point, index);
-
-              return (
-                <motion.div
-                  key={point.course.id}
-                  initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: reduceMotion ? 0 : 0.45,
-                    delay: reduceMotion ? 0 : index * 0.06,
-                  }}
-                  className="absolute z-10 w-44 -translate-x-1/2 -translate-y-1/2"
-                  style={{ left: `${point.x / 10}%`, top: point.y }}
-                >
-                  <Link
-                    href={`/courses/${point.course.slug || point.course.id}`}
-                    aria-label={`${point.course.title} course — ${status.toLowerCase()}`}
-                    className="group flex min-h-[76px] items-center gap-2.5 rounded-2xl border border-slate-200 bg-white/90 p-2.5 shadow-[0_12px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:border-white/15 dark:bg-zinc-900/80"
-                  >
-                    {renderCourseContent(point, status, isComplete, percentage)}
-                  </Link>
-                </motion.div>
-              );
-            })}
-
-            {points.length === 0 && initialized && !syncError && (
-              <div className="absolute inset-x-4 bottom-8 rounded-2xl border border-slate-200 bg-white/85 px-4 py-5 text-center text-sm text-slate-600 shadow-lg backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/70 dark:text-zinc-300">
-                {selectedCategoryId
-                  ? 'Courses will appear here as they become available.'
-                  : 'Choose a learning track to see your roadmap.'}
-              </div>
-            )}
+              <Link
+                href={`/courses/${point.course.slug || point.course.id}`}
+                aria-label={`${point.course.title} course — ${status.toLowerCase()}`}
+                className="group flex min-h-[64px] min-w-0 items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-sm shadow-slate-900/5 transition-colors hover:border-indigo-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:border-white/15 dark:bg-zinc-900/80 dark:shadow-black/20"
+              >
+                {renderCourseContent(point, status, isComplete, percentage)}
+              </Link>
+            </motion.div>
+          );
+        })}
+        {points.length === 0 && initialized && !syncError && (
+          <div className="col-span-full rounded-xl border border-slate-200 bg-white/85 px-4 py-5 text-center text-sm text-slate-600 dark:border-white/10 dark:bg-zinc-900/70 dark:text-zinc-300">
+            {selectedCategoryId
+              ? 'Courses will appear here as they become available.'
+              : 'Choose a learning track to see your roadmap.'}
           </div>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-3 md:hidden">
-          <div className="self-end rounded-full border border-indigo-200/80 bg-white/90 px-3.5 py-2 shadow-sm shadow-indigo-500/10 dark:border-white/15 dark:bg-zinc-900/80">
-            <p className="whitespace-nowrap text-[11px] font-bold text-slate-800 dark:text-zinc-100">
-              {isTrackComplete ? 'Level 2' : 'Level 1'}{' '}
-              <span className="ml-1 text-indigo-600 dark:text-indigo-300">
-                {isTrackComplete
-                  ? '· Keyingi bosqichga tayyor'
-                  : `· ${completedCourses}/${points.length} courses · ${trackXp} XP`}
-              </span>
-            </p>
-          </div>
-          {points.map((point, index) => {
-            const { isComplete, status, percentage } = getCourseStatus(point, index);
-
-            return (
-              <div key={point.course.id} className="flex min-w-0 items-stretch gap-3">
-                <div aria-hidden="true" className="flex w-3 shrink-0 flex-col items-center">
-                  <span
-                    className={`mt-4 h-2.5 w-2.5 shrink-0 rounded-full ring-4 ring-indigo-500/10 ${isComplete ? 'bg-emerald-500' : 'bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.7)]'}`}
-                  />
-                  {index < points.length - 1 && (
-                    <span className="mt-1 w-px flex-1 rounded-full bg-gradient-to-b from-indigo-400 via-indigo-400/60 to-blue-400/20" />
-                  )}
-                </div>
-                <Link
-                  href={`/courses/${point.course.slug || point.course.id}`}
-                  aria-label={`${point.course.title} course — ${status.toLowerCase()}`}
-                  className="flex min-h-[76px] w-full min-w-0 flex-1 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/90 p-3.5 shadow-sm shadow-slate-900/5 backdrop-blur-xl transition-colors hover:border-indigo-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:border-white/15 dark:bg-zinc-900/80 dark:shadow-black/20"
-                >
-                  {renderCourseContent(point, status, isComplete, percentage)}
-                </Link>
-              </div>
-            );
-          })}
-          {points.length === 0 && initialized && !syncError && (
-            <div className="rounded-2xl border border-slate-200 bg-white/85 px-4 py-5 text-center text-sm text-slate-600 dark:border-white/10 dark:bg-zinc-900/70 dark:text-zinc-300">
-              {selectedCategoryId
-                ? 'Courses will appear here as they become available.'
-                : 'Choose a learning track to see your roadmap.'}
-            </div>
-          )}
-        </div>
+        )}
       </div>
       {syncError && (
         <p
