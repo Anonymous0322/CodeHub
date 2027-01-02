@@ -218,10 +218,9 @@ export function Navigation() {
         <div className="flex h-16 items-center justify-between">
 
           {/* Logo */}
-          <Link href="/" className="flex shrink-0 items-center" aria-label="uzcodehub.tech">
-            <span className="rounded dark:bg-white">
-              <img src="/logo.png" alt="uzcodehub.tech" className="h-8 w-auto object-contain" />
-            </span>
+          <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="uzcodehub.tech">
+            <img src="/favicon-96x96.png" alt="uzcodehub.tech" className="h-10 w-10 rounded-xl object-contain shrink-0" />
+            <span className="font-bold text-xl tracking-tight whitespace-nowrap text-slate-900 dark:text-white">uzcodehub<span className="text-sky-400">.tech</span></span>
           </Link>
 
           {/* Desktop nav links */}
