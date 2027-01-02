@@ -96,6 +96,12 @@ function classifyHttpError(provider: AiProvider, status: number, bodyText: strin
       retryable: true,
     };
   }
+  if (status === 413) {
+    return {
+      error: `${label} request exceeded the token or request-size limit (HTTP 413).`,
+      retryable: false,
+    };
+  }
   if (status >= 500 && status <= 599) {
     return {
       error: `${label} service is temporarily unavailable (HTTP ${status}).`,
@@ -276,8 +282,10 @@ export async function generateAdminAiJson(
   const secondary: AiProvider = primary === 'groq' ? 'openrouter' : 'groq';
   const secondaryConfig = getProviderConfig(secondary);
 
-  if (allowFallback && secondaryConfig.apiKey && primaryResult.retryable) {
+  const providerLimitFallback = primary === 'groq' && (primaryResult.status === 413 || primaryResult.status === 429);
+  if ((allowFallback && primaryResult.retryable || providerLimitFallback) && secondaryConfig.apiKey) {
     const fallbackResult = await callOpenAiCompatibleProvider(secondary, systemPrompt, userPrompt, {
+      model: secondary === 'openrouter' ? DEFAULT_OPENROUTER_MODEL : undefined,
       maxTokens,
       temperature,
       timeoutMs,

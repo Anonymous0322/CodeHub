@@ -6,6 +6,7 @@ import { useI18n } from '@/components/ui/providers';
 import { useAuthStore } from '@/store/authStore';
 import { useLearningProgressStore } from '@/store/learningProgressStore';
 import { trackAnalyticsEvent } from '@/lib/analytics';
+import { localizedText } from '@/lib/localization';
 import { useEffect } from 'react';
 
 const toSlug = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -44,18 +45,18 @@ export default function LessonDetailPage({ params }: { params: { courseSlug: str
 
   const localizedCourse = {
     ...course,
-    title: formatText(course.translations?.[language]?.title || course.title),
-    description: formatText(course.translations?.[language]?.description || course.description),
+    title: formatText(localizedText(course.translations?.[language]?.title, course.title)),
+    description: formatText(localizedText(course.translations?.[language]?.description, course.description)),
   };
   const translation = level.translations?.[language];
   const localizedExercise = level.exercise
     ? {
         ...level.exercise,
-        instructions: translation?.exercise?.instructions || level.exercise.instructions,
+        instructions: localizedText(translation?.exercise?.instructions, level.exercise.instructions),
         checks: level.exercise.checks.map(check => ({
           ...check,
-          label: translation?.exercise?.checks?.[check.id]?.label || check.label,
-          expected: translation?.exercise?.checks?.[check.id]?.expected || check.expected,
+          label: localizedText(translation?.exercise?.checks?.[check.id]?.label, check.label),
+          expected: localizedText(translation?.exercise?.checks?.[check.id]?.expected, check.expected),
         })),
       }
     : level.exercise;
@@ -63,16 +64,16 @@ export default function LessonDetailPage({ params }: { params: { courseSlug: str
     const translatedQuestion = translation?.quiz?.[question.id];
     return {
       ...question,
-      question: translatedQuestion?.question || question.question,
-      options: question.options.map((option, index) => translatedQuestion?.options?.[index] || option),
-      explanation: translatedQuestion?.explanation || question.explanation,
+      question: localizedText(translatedQuestion?.question, question.question),
+      options: question.options.map((option, index) => localizedText(translatedQuestion?.options?.[index], option)),
+      explanation: localizedText(translatedQuestion?.explanation, question.explanation),
     };
   });
   const lesson = {
     ...level,
     kind: level.kind || 'lesson',
-    title: formatText(translation?.title || level.title),
-    description: formatText(translation?.description || level.description),
+    title: formatText(localizedText(translation?.title, level.title)),
+    description: formatText(localizedText(translation?.description, level.description)),
     slug: level.slug || toSlug(level.title),
     levelId: level.id,
     orderIndex: level.orderIndex,
@@ -80,10 +81,10 @@ export default function LessonDetailPage({ params }: { params: { courseSlug: str
     estimatedTime: '10 min',
     isLocked: false,
     editorLanguage: level.editorLanguage || (['html', 'css', 'javascript'] as const).find(value => value === course.languageCode.toLowerCase()) || 'html',
-    starterCode: translation?.starterCode || level.starterCode,
+    starterCode: localizedText(translation?.starterCode, level.starterCode),
     exercise: localizedExercise,
     quiz: localizedQuiz,
-    theory: translation?.theory || level.theory || level.description,
+    theory: localizedText(translation?.theory, level.theory || level.description),
   };
 
   return <LessonPage lesson={lesson as any} course={localizedCourse as any} previousLessonHref={previousLessonHref} nextLessonHref={nextLessonHref} isFinalLesson={isFinalLesson} isCompleted={isCompleted} />;

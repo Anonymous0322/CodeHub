@@ -27,7 +27,7 @@ const FALLBACK_PROGRAMMING_LANGUAGES = ['HTML', 'CSS', 'JavaScript', 'Python'];
 
 export default function AdminAiGeneratorPage() {
   const { tr, formatText } = useI18n();
-  const { courses, addLevels } = useCourseStore();
+  const { courses, addLevels, updateCourse } = useCourseStore();
   const programmingLanguages = courses.length > 0
     ? [...new Set(courses.map(course => course.title.trim()).filter(Boolean))]
     : FALLBACK_PROGRAMMING_LANGUAGES;
@@ -205,6 +205,7 @@ export default function AdminAiGeneratorPage() {
 
     setSaving(true);
     setNotice(null);
+    let originalSaved = false;
     try {
       const theoryMarkdown = formatLessonMarkdown(lesson, programmingLanguage, contentLanguage);
       const editorLang = (() => {
@@ -278,44 +279,6 @@ export default function AdminAiGeneratorPage() {
         [contentLanguage]: baseTestTranslation,
       };
 
-      if (autoTranslateAll) {
-        const { data: sessionData } = await getSupabase().auth.getSession();
-        const token = sessionData.session?.access_token;
-        if (!token) throw new Error(tr('Qayta tizimga kiring.', 'Войдите снова.', 'Please sign in again.'));
-
-        const targetLocales = (['uz', 'ru', 'en'] as const).filter(loc => loc !== contentLanguage);
-        const localeLabels = { uz: 'UZ', ru: 'RU', en: 'EN' } as const;
-        for (const targetLoc of targetLocales) {
-          setSaveStatus(`${localeLabels[contentLanguage]} -> ${localeLabels[targetLoc]} tarjima qilinmoqda...`);
-          const tRes = await fetch('/api/admin/ai/translate', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({
-              sourceLanguage: contentLanguage,
-              targetLanguage: targetLoc,
-              provider,
-              allowFallback,
-              fields: {
-                lesson: baseLessonTranslation,
-                test: baseTestTranslation,
-              },
-            }),
-          });
-          const tJson = await tRes.json() as {
-            translated?: { lesson?: LessonTranslation; test?: LessonTranslation };
-            error?: string;
-          };
-          if (!tRes.ok || !tJson.translated?.lesson || !tJson.translated.test) {
-            throw new Error(tJson.error || `${localeLabels[targetLoc]} translation failed.`);
-          }
-          translations[targetLoc] = tJson.translated.lesson;
-          testTranslations[targetLoc] = tJson.translated.test;
-        }
-      }
-
       const lessonItem: Omit<LevelItem, 'id'> = {
         kind: 'lesson',
         levelIndex: baseOrder,
@@ -345,24 +308,129 @@ export default function AdminAiGeneratorPage() {
       };
 
       setSaveStatus(tr('Supabase’ga saqlanmoqda...', 'Сохранение в Supabase...', 'Saving to Supabase...'));
+      const previousLevelIds = new Set(selectedCourse.levels.map(level => level.id));
       const res = await addLevels(selectedCourse.id, [lessonItem, testItem]);
-      setNotice({
-        text: res.success
-          ? tr(
-              publish ? 'Dars va test Supabase’ga chop etildi!' : 'Dars va test qoralama sifatida saqlandi!',
-              publish ? 'Урок и тест опубликованы в Supabase!' : 'Урок и тест сохранены как черновики!',
-              publish ? 'Approved lesson & test published to Supabase!' : 'Lesson & test saved as drafts in Supabase!',
-            )
-          : res.message,
-        type: res.success ? 'success' : 'error',
-      });
-      if (res.success) {
-        setLesson(null);
-        setApproved(false);
+      if (!res.success) throw new Error(res.message);
+      originalSaved = true;
+      setLesson(null);
+      setApproved(false);
+
+      const savedCourse = useCourseStore.getState().courses.find(course => course.id === selectedCourse.id);
+      const newLevels = (savedCourse?.levels || [])
+        .filter(level => !previousLevelIds.has(level.id))
+        .sort((a, b) => a.orderIndex - b.orderIndex);
+      const savedLesson = newLevels.find(level => level.kind !== 'test');
+      const savedTest = newLevels.find(level => level.kind === 'test');
+      if (!savedLesson || !savedTest) {
+        throw new Error(tr('Asl dars saqlandi, lekin tarjimalarni yangilash uchun dars identifikatorlari topilmadi.', 'Исходный урок сохранён, но не удалось найти его записи для обновления переводов.', 'The source lesson was saved, but its records could not be found for translation updates.'));
       }
-    } catch (err) {
+
+      const sourceSavedMessage = publish
+        ? tr('Asl dars va test chop etildi.', 'Исходный урок и тест опубликованы.', 'Source lesson and quiz published.')
+        : tr('Asl dars va test qoralama sifatida saqlandi.', 'Исходный урок и тест сохранены как черновики.', 'Source lesson and quiz saved as drafts.');
+
+      if (autoTranslateAll) {
+        const { data: sessionData } = await getSupabase().auth.getSession();
+        const token = sessionData.session?.access_token;
+        if (!token) throw new Error(tr('Qayta tizimga kiring.', 'Войдите снова.', 'Please sign in again.'));
+
+        const targetLocales = (['ru', 'en', 'uz'] as const).filter(locale => locale !== contentLanguage);
+        const localeLabels = { uz: 'UZ', ru: 'RU', en: 'EN' } as const;
+        for (const targetLoc of targetLocales) {
+          setSaveStatus(`${localeLabels[contentLanguage]} -> ${localeLabels[targetLoc]} tarjima qilinmoqda...`);
+          const sourceCourseTranslation = selectedCourse.translations?.[contentLanguage];
+          const courseSource = contentLanguage === 'uz' || (
+            sourceCourseTranslation?.title?.trim() && sourceCourseTranslation.description?.trim()
+          )
+            ? {
+                title: sourceCourseTranslation?.title || selectedCourse.title,
+                description: sourceCourseTranslation?.description || selectedCourse.description,
+              }
+            : undefined;
+          const fields = {
+            ...(courseSource ? { course: courseSource } : {}),
+            lesson: {
+              title: baseLessonTranslation.title,
+              description: baseLessonTranslation.description,
+              theory: baseLessonTranslation.theory,
+              ...(baseLessonTranslation.starterCode !== undefined
+                ? { starterCode: baseLessonTranslation.starterCode }
+                : {}),
+              ...(baseLessonTranslation.exercise ? { exercise: baseLessonTranslation.exercise } : {}),
+            },
+            test: {
+              title: baseTestTranslation.title,
+              description: baseTestTranslation.description,
+              ...(baseTestTranslation.quiz ? { quiz: baseTestTranslation.quiz } : {}),
+            },
+          };
+          const tRes = await fetch('/api/admin/ai/translate', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              sourceLanguage: contentLanguage,
+              targetLanguage: targetLoc,
+              provider,
+              allowFallback: allowFallback || provider === 'groq',
+              fields,
+            }),
+          });
+          const tJson = await tRes.json() as {
+            translated?: {
+              course?: { title?: string; description?: string };
+              lesson?: LessonTranslation;
+              test?: LessonTranslation;
+            };
+            error?: string;
+          };
+          if (!tRes.ok || !tJson.translated?.lesson || !tJson.translated.test || (courseSource && !tJson.translated.course)) {
+            throw new Error(tJson.error || `${localeLabels[targetLoc]} translation failed.`);
+          }
+
+          translations[targetLoc] = tJson.translated.lesson;
+          testTranslations[targetLoc] = tJson.translated.test;
+          const currentCourse = useCourseStore.getState().courses.find(course => course.id === selectedCourse.id);
+          if (!currentCourse) throw new Error(tr('Kurs topilmadi.', 'Курс не найден.', 'Course could not be found.'));
+          const updatedLevels = currentCourse.levels.map(level => {
+            if (level.id === savedLesson.id) return { ...level, translations };
+            if (level.id === savedTest.id) return { ...level, translations: testTranslations };
+            return level;
+          });
+          const currentCourseTranslations = currentCourse.translations || {};
+          const updateResult = await updateCourse(selectedCourse.id, {
+            levels: updatedLevels,
+            ...(tJson.translated.course ? { translations: {
+              ...currentCourseTranslations,
+              [targetLoc]: {
+                ...currentCourseTranslations[targetLoc],
+                ...tJson.translated.course,
+              },
+            } } : {}),
+          });
+          if (!updateResult.success) throw new Error(updateResult.message);
+        }
+      }
+
       setNotice({
-        text: err instanceof Error ? err.message : tr('Darsni saqlab bo‘lmadi.', 'Не удалось сохранить урок.', 'Could not save the lesson.'),
+        text: autoTranslateAll
+          ? tr(`${sourceSavedMessage} RU/EN tarjimalari ham saqlandi.`, `${sourceSavedMessage} Переводы RU/EN также сохранены.`, `${sourceSavedMessage} RU/EN translations were saved too.`)
+          : sourceSavedMessage,
+        type: 'success',
+      });
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : tr('Darsni saqlab bo‘lmadi.', 'Не удалось сохранить урок.', 'Could not save the lesson.');
+      const detail = originalSaved
+        ? tr(
+            `Asl dars saqlandi, lekin tarjimani yakunlab bo‘lmadi: ${errorMessage}`,
+            `Исходный урок сохранён, но перевод не завершён: ${errorMessage}`,
+            `The source lesson was saved, but translation did not finish: ${errorMessage}`,
+          )
+        : errorMessage;
+      setNotice({
+        text: detail,
         type: 'error',
       });
     } finally {

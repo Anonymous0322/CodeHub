@@ -6,6 +6,7 @@ import { Course } from '@/types';
 import { useAuthStore } from '@/store/authStore';
 import { useLearningProgressStore } from '@/store/learningProgressStore';
 import { useI18n } from '@/components/ui/providers';
+import { localizedText } from '@/lib/localization';
 
 interface CourseRoadmapProps { course: Course; progress: unknown | null }
 
@@ -20,8 +21,8 @@ export function CourseRoadmap({ course }: CourseRoadmapProps) {
   useEffect(() => { initializeProgress(userId); }, [initializeProgress, userId]);
 
   const levels = [...(course.levels || [])].sort((a: any, b: any) => a.orderIndex - b.orderIndex);
-  const courseTitle = formatText(course.translations?.[language]?.title || course.title);
-  const courseDescription = formatText(course.translations?.[language]?.description || course.description);
+  const courseTitle = formatText(localizedText(course.translations?.[language]?.title, course.title));
+  const courseDescription = formatText(localizedText(course.translations?.[language]?.description, course.description));
   const completedCount = levels.filter((level: any) => completedLessonIds.includes(`${course.id}:${level.id}`)).length;
   const percent = levels.length ? Math.round(completedCount * 100 / levels.length) : 0;
   const nextLevel = levels.find((level: any) => !completedLessonIds.includes(`${course.id}:${level.id}`));
@@ -55,8 +56,8 @@ export function CourseRoadmap({ course }: CourseRoadmapProps) {
         const unlocked = index === 0 || completedLessonIds.includes(`${course.id}:${levels[index - 1].id}`);
         const href = `/learn/${course.slug}/${level.slug || toSlug(level.title)}`;
         return <article key={level.id} className={`rounded-xl border bg-white/[0.035] p-5 ${completed ? 'border-emerald-400/30' : unlocked ? 'border-white/10' : 'border-white/5 opacity-60'}`}>
-          <div className="flex items-center gap-3"><span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${completed ? 'bg-emerald-500 text-white' : 'bg-white/10 text-slate-300'}`}>{completed ? '✓' : index + 1}</span><div><h2 className="font-semibold text-white">{formatText(level.title)}</h2><span className="text-[10px] uppercase tracking-wide text-neon-cyan">{level.kind === 'test' ? tr('Test', 'Тест', 'Test') : tr('Dars', 'Урок', 'Lesson')}</span></div></div>
-          <p className="mt-3 min-h-10 text-sm text-slate-400">{formatText(level.description)}</p>
+          <div className="flex items-center gap-3"><span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${completed ? 'bg-emerald-500 text-white' : 'bg-white/10 text-slate-300'}`}>{completed ? '✓' : index + 1}</span><div><h2 className="font-semibold text-white">{formatText(localizedText(level.translations?.[language]?.title, level.title))}</h2><span className="text-[10px] uppercase tracking-wide text-neon-cyan">{level.kind === 'test' ? tr('Test', 'Тест', 'Test') : tr('Dars', 'Урок', 'Lesson')}</span></div></div>
+          <p className="mt-3 min-h-10 text-sm text-slate-400">{formatText(localizedText(level.translations?.[language]?.description, level.description))}</p>
           {unlocked ? <Link href={href} className="mt-4 inline-block text-sm text-neon-cyan hover:underline">{tr('Bo‘limni ochish', 'Открыть материал', 'Open item')} →</Link> : <p className="mt-4 text-xs text-slate-500">{tr('Oldingi bo‘limni yakunlang', 'Завершите предыдущий материал', 'Complete the previous item')} · 🔒</p>}
         </article>;
       })}

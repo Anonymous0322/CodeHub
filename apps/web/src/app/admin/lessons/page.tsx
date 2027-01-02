@@ -1,14 +1,77 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useCourseStore, LevelItem, QuizQuestion, ExerciseCheck } from '@/store/courseStore';
+import { useCourseStore, LevelItem, LessonTranslation, QuizQuestion, ExerciseCheck } from '@/store/courseStore';
 import { useI18n } from '@/components/ui/providers';
 import { LessonContent } from '@/components/lesson/LessonContent';
 import { CourseIcon } from '@/components/courses/CourseIcon';
+import { getSupabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { useNotificationStore } from '@/store/notificationStore';
 import { toModernUzbek } from '@/lib/utils';
 import { downloadJsonFile } from '@/lib/admin/jsonSchema';
+
+type TranslationLocale = 'ru' | 'en';
+
+function hasValue(value: string | null | undefined): boolean {
+  return typeof value === 'string' && Boolean(value.trim());
+}
+
+function needsTranslation(translated: string | undefined, source: string | undefined): boolean {
+  return hasValue(source) && !hasValue(translated);
+}
+
+function levelTranslationIsMissing(level: LevelItem, locale: TranslationLocale): boolean {
+  const translation = level.translations?.[locale];
+  if (needsTranslation(translation?.title, level.title)) return true;
+  if (needsTranslation(translation?.description, level.description)) return true;
+  if (needsTranslation(translation?.theory, level.theory)) return true;
+  if (needsTranslation(translation?.starterCode, level.starterCode)) return true;
+  if (level.exercise) {
+    if (needsTranslation(translation?.exercise?.instructions, level.exercise.instructions)) return true;
+    if (level.exercise.checks.some(check => (
+      needsTranslation(translation?.exercise?.checks?.[check.id]?.label, check.label)
+      || needsTranslation(translation?.exercise?.checks?.[check.id]?.expected, check.expected)
+    ))) return true;
+  }
+  if (level.quiz?.some(question => {
+    const translatedQuestion = translation?.quiz?.[question.id];
+    return needsTranslation(translatedQuestion?.question, question.question)
+      || question.options.some((option, index) => needsTranslation(translatedQuestion?.options?.[index], option))
+      || needsTranslation(translatedQuestion?.explanation, question.explanation);
+  })) return true;
+  return false;
+}
+
+function mergeMissingTranslation<T>(existing: T | undefined, translated: T): T {
+  if (typeof translated === 'string') {
+    return (hasValue(existing as string | undefined) ? existing : translated) as T;
+  }
+  if (Array.isArray(translated)) {
+    const existingArray = Array.isArray(existing) ? existing : [];
+    return Array.from({ length: Math.max(existingArray.length, translated.length) }, (_, index) => (
+      index < translated.length
+        ? mergeMissingTranslation(existingArray[index], translated[index])
+        : existingArray[index]
+    )) as T;
+  }
+  if (translated && typeof translated === 'object') {
+    const existingObject = existing && typeof existing === 'object' && !Array.isArray(existing)
+      ? existing as Record<string, unknown>
+      : {};
+    const translatedObject = translated as Record<string, unknown>;
+    const keys = new Set([...Object.keys(existingObject), ...Object.keys(translatedObject)]);
+    return Object.fromEntries(
+      [...keys].map(key => [
+        key,
+        key in translatedObject
+          ? mergeMissingTranslation(existingObject[key], translatedObject[key])
+          : existingObject[key],
+      ]),
+    ) as T;
+  }
+  return (existing === undefined ? translated : existing) as T;
+}
 
 const labels = {
   en: { heading: 'Lessons and Modules', intro: 'Manage interactive lessons and practical modules for each course', add: 'Add lesson', choose: 'Choose a course:', lessons: 'lessons', edit: 'Edit', remove: 'Delete', none: 'No lessons in this course yet.', first: 'Add the first lesson', missingCourse: 'No course selected.', courseLessons: 'lessons', total: 'Total:', cancel: 'Cancel', save: 'Save', course: 'Course', title: 'Lesson title', description: 'Short description', theory: 'Lesson text', required: 'Lesson title is required', addTitle: 'Add lesson', editTitle: 'Edit lesson', help: 'Add the lesson content in Uzbek, then provide starter code for the playground.', editorLanguage: 'Playground language', starterCode: 'Starter code', uzbek: 'Uzbek', quiz: 'Test questions', addQuestion: 'Add question', question: 'Question', answer: 'Answer', correctAnswer: 'Correct answer', removeQuestion: 'Remove', incompleteQuestion: 'Add at least one test question and complete all four answer options.', questionLimit: 'Maximum 10 questions per test.', exercise: 'Coding exercise', instructions: 'Exercise instructions', addCheck: 'Add check', checkLabel: 'Requirement', selector: 'CSS selector', checkType: 'Check type', expected: 'Expected value', property: 'CSS property', removeCheck: 'Remove check', invalidExercise: 'Complete the instructions and every check field.', preview: 'Lesson text preview', up: 'Move up', down: 'Move down', quizExplanation: 'Answer explanation (shown after submission)' },
@@ -42,7 +105,7 @@ export default function AdminLessonsPage() {
   const text = language === 'uz'
     ? Object.fromEntries(Object.entries(rawText).map(([key, value]) => [key, formatText(value)])) as typeof labels.uz
     : rawText;
-  const { courses, addLevel, updateLevel, deleteLevel, moveLevel } = useCourseStore();
+  const { courses, addLevel, updateLevel, updateCourse, deleteLevel, moveLevel } = useCourseStore();
   const currentUser = useAuthStore(state => state.currentUser);
   const createNotification = useNotificationStore(state => state.createNotification);
   const [selectedCourseId, setSelectedCourseId] = useState<string>(courses[0]?.id || '');
@@ -67,8 +130,180 @@ export default function AdminLessonsPage() {
   const [exerciseInstructions, setExerciseInstructions] = useState('');
   const [exerciseChecks, setExerciseChecks] = useState<ExerciseCheck[]>([]);
   const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [translatingLevelId, setTranslatingLevelId] = useState<string | null>(null);
+  const [translationStatus, setTranslationStatus] = useState('');
 
   const currentCourse = courses.find((c) => c.id === selectedCourseId) || courses[0];
+
+  const handleTranslateLesson = async (
+    lesson: LevelItem,
+    pairedTest: LevelItem | undefined,
+    targets: TranslationLocale[],
+  ) => {
+    if (!currentCourse || targets.length === 0) return;
+    setTranslatingLevelId(lesson.id);
+    setTranslationStatus('');
+    setNotice(null);
+    const savedLocales: TranslationLocale[] = [];
+    try {
+      const { data: sessionData } = await getSupabase().auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) throw new Error(tr('Qayta tizimga kiring.', 'Войдите снова.', 'Please sign in again.'));
+
+      const sourceTranslation = lesson.translations?.uz;
+      const fields: Record<string, unknown> = {
+        lesson: {
+          title: sourceTranslation?.title || lesson.title,
+          description: sourceTranslation?.description || lesson.description,
+          ...(lesson.theory || sourceTranslation?.theory
+            ? { theory: sourceTranslation?.theory || lesson.theory }
+            : {}),
+          ...(lesson.starterCode !== undefined
+            ? { starterCode: sourceTranslation?.starterCode || lesson.starterCode }
+            : {}),
+          ...(lesson.exercise ? {
+            exercise: {
+              instructions: sourceTranslation?.exercise?.instructions || lesson.exercise.instructions,
+              checks: Object.fromEntries(lesson.exercise.checks.map(check => [
+                check.id,
+                {
+                  label: sourceTranslation?.exercise?.checks?.[check.id]?.label || check.label,
+                  ...(check.expected ? {
+                    expected: sourceTranslation?.exercise?.checks?.[check.id]?.expected || check.expected,
+                  } : {}),
+                },
+              ])),
+            },
+          } : {}),
+          ...(lesson.quiz?.length ? {
+            quiz: Object.fromEntries(lesson.quiz.map(question => {
+              const translatedQuestion = sourceTranslation?.quiz?.[question.id];
+              return [question.id, {
+                question: translatedQuestion?.question || question.question,
+                options: question.options.map((option, index) => (
+                  translatedQuestion?.options?.[index] || option
+                )),
+                explanation: translatedQuestion?.explanation || question.explanation || '',
+              }];
+            })),
+          } : {}),
+        },
+        ...(pairedTest ? {
+          test: {
+            title: pairedTest.translations?.uz?.title || pairedTest.title,
+            description: pairedTest.translations?.uz?.description || pairedTest.description,
+            ...(pairedTest.quiz?.length ? {
+              quiz: Object.fromEntries(pairedTest.quiz.map(question => {
+                const translatedQuestion = pairedTest.translations?.uz?.quiz?.[question.id];
+                return [question.id, {
+                  question: translatedQuestion?.question || question.question,
+                  options: question.options.map((option, index) => (
+                    translatedQuestion?.options?.[index] || option
+                  )),
+                  explanation: translatedQuestion?.explanation || question.explanation || '',
+                }];
+              })),
+            } : {}),
+          },
+        } : {}),
+      };
+
+      const targetsNeedingCourse = targets.filter(locale => (
+        needsTranslation(currentCourse.translations?.[locale]?.title, currentCourse.title)
+        || needsTranslation(currentCourse.translations?.[locale]?.description, currentCourse.description)
+      ));
+      if (targetsNeedingCourse.length) {
+        fields.course = {
+          title: currentCourse.translations?.uz?.title || currentCourse.title,
+          description: currentCourse.translations?.uz?.description || currentCourse.description,
+        };
+      }
+
+      for (const locale of targets) {
+        setTranslationStatus(`UZ -> ${locale.toUpperCase()}...`);
+        const response = await fetch('/api/admin/ai/translate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            sourceLanguage: 'uz',
+            targetLanguage: locale,
+            provider: 'groq',
+            allowFallback: true,
+            fields,
+          }),
+        });
+        const result = await response.json() as {
+          translated?: {
+            course?: { title?: string; description?: string };
+            lesson?: LessonTranslation;
+            test?: LessonTranslation;
+          };
+          error?: string;
+        };
+        if (!response.ok || !result.translated?.lesson || (pairedTest && !result.translated.test)) {
+          throw new Error(result.error || `${locale.toUpperCase()} translation failed.`);
+        }
+
+        const latestCourse = useCourseStore.getState().courses.find(course => course.id === currentCourse.id);
+        if (!latestCourse) throw new Error(tr('Kurs topilmadi.', 'Курс не найден.', 'Course could not be found.'));
+        const updatedLevels = latestCourse.levels.map(level => {
+          if (level.id !== lesson.id && level.id !== pairedTest?.id) return level;
+          const translatedFields = level.id === lesson.id
+            ? result.translated?.lesson
+            : result.translated?.test;
+          if (!translatedFields) return level;
+          return {
+            ...level,
+            translations: {
+              ...level.translations,
+              [locale]: mergeMissingTranslation(
+                level.translations?.[locale],
+                translatedFields,
+              ) as NonNullable<LevelItem['translations']>[TranslationLocale],
+            },
+          };
+        });
+        const nextCourseTranslations = { ...(latestCourse.translations || {}) };
+        if (result.translated.course) {
+          nextCourseTranslations[locale] = mergeMissingTranslation(
+            latestCourse.translations?.[locale],
+            result.translated.course,
+          );
+        }
+        const saved = await updateCourse(currentCourse.id, {
+          levels: updatedLevels,
+          translations: nextCourseTranslations,
+        });
+        if (!saved.success) throw new Error(saved.message);
+        savedLocales.push(locale);
+      }
+
+      setNotice({
+        text: tr(
+          `Tarjima saqlandi: ${savedLocales.map(locale => locale.toUpperCase()).join(', ')}.`,
+          `Переводы сохранены: ${savedLocales.map(locale => locale.toUpperCase()).join(', ')}.`,
+          `Translations saved: ${savedLocales.map(locale => locale.toUpperCase()).join(', ')}.`,
+        ),
+        type: 'success',
+      });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Translation failed.';
+      const partial = savedLocales.length
+        ? tr(
+            `Saqlangan tillar: ${savedLocales.map(locale => locale.toUpperCase()).join(', ')}. Qolgan tarjimada xato: `,
+            `Уже сохранены языки: ${savedLocales.map(locale => locale.toUpperCase()).join(', ')}. Ошибка следующего перевода: `,
+            `Already saved: ${savedLocales.map(locale => locale.toUpperCase()).join(', ')}. Remaining translation failed: `,
+          )
+        : '';
+      setNotice({ text: `${partial}${detail}`, type: 'error' });
+    } finally {
+      setTranslatingLevelId(null);
+      setTranslationStatus('');
+    }
+  };
 
   const applyExerciseTemplate = () => {
     const templates: Record<NonNullable<LevelItem['editorLanguage']>, {
@@ -422,7 +657,21 @@ export default function AdminLessonsPage() {
           </div>
 
           <div className="space-y-2">
-            {[...(currentCourse.levels || [])].sort((a, b) => a.orderIndex - b.orderIndex).map((level, idx, orderedLevels) => (
+            {[...(currentCourse.levels || [])].sort((a, b) => a.orderIndex - b.orderIndex).map((level, idx, orderedLevels) => {
+              const pairedTest = level.kind === 'test'
+                ? undefined
+                : orderedLevels.find(candidate => (
+                    candidate.kind === 'test'
+                    && candidate.orderIndex === level.orderIndex + 1
+                    && candidate.title === `${level.title} — Test`
+                  ));
+              const missingLocales = (['ru', 'en'] as const).filter(locale => (
+                levelTranslationIsMissing(level, locale)
+                || Boolean(pairedTest && levelTranslationIsMissing(pairedTest, locale))
+                || needsTranslation(currentCourse.translations?.[locale]?.title, currentCourse.title)
+                || needsTranslation(currentCourse.translations?.[locale]?.description, currentCourse.description)
+              ));
+              return (
               <div
                 key={level.id}
                 className="p-4 rounded-xl border border-white/10 bg-[#0a0f24]/70 hover:border-white/20 transition-all flex items-center justify-between gap-4"
@@ -445,6 +694,18 @@ export default function AdminLessonsPage() {
                 </div>
 
                 <div className="flex items-center gap-2 flex-shrink-0">
+                  {level.kind !== 'test' && missingLocales.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={translatingLevelId !== null}
+                      onClick={() => void handleTranslateLesson(level, pairedTest, missingLocales)}
+                      className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/20 disabled:opacity-50"
+                    >
+                      {translatingLevelId === level.id
+                        ? (translationStatus || tr('Tarjima...', 'Перевод...', 'Translating...'))
+                        : tr('RU/EN ga tarjima qilish', 'Перевести на RU/EN', 'Translate to RU/EN')}
+                    </button>
+                  )}
                   <button type="button" aria-label={`${text.up}: ${formatText(level.title)}`} disabled={idx === 0} onClick={async () => {
                     const result = await moveLevel(currentCourse.id, level.id, -1);
                     if (!result.success) setNotice({ text: result.message, type: 'error' });
@@ -482,7 +743,8 @@ export default function AdminLessonsPage() {
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
 
             {(currentCourse.levels || []).length === 0 && (
               <div className="p-8 text-center rounded-xl border border-white/10 bg-[#0a0f24]/50">
