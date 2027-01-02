@@ -258,24 +258,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 7. FINAL CTA */}
-      <section className="py-16">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6">
-          <div className="ch-surface flex flex-col items-center justify-between gap-6 p-8 text-center sm:flex-row sm:p-10 sm:text-left">
-            <div>
-              <h2 className="text-2xl font-bold text-text-primary sm:text-3xl">
-                {tr('Bugun birinchi kodingizni yozing', 'Напишите свой первый код сегодня', 'Start building your developer portfolio today')}
-              </h2>
-              <p className="mt-2 text-sm text-text-secondary">
-                {tr('Bepul ro‘yxatdan o‘ting va barcha darslarga ega bo‘ling.', 'Зарегистрируйтесь бесплатно и получите доступ ко всем курсам.', 'Create your free account and track real progress across every course.')}
-              </p>
-            </div>
-            <Link href="/auth/register" className="ch-btn-primary shrink-0 px-6 py-3 text-sm">
-              {tr('Ro‘yxatdan o‘tish', 'Начать бесплатно', 'Get Started')} →
-            </Link>
-          </div>
-        </div>
-      </section>
     </main>
   );
 }
