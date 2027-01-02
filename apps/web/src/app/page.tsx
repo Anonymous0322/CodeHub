@@ -87,7 +87,7 @@ export default function HomePage() {
   ];
 
   return (
-    <main className="bg-bg-primary text-text-primary">
+    <main className="w-full max-w-full overflow-x-clip bg-bg-primary text-text-primary">
       {/* 1. HERO SECTION */}
       <HeroSection
         ctaLink="/courses"
@@ -98,7 +98,7 @@ export default function HomePage() {
       />
 
       {/* 2. REAL STATS */}
-      <section className="border-b border-border-subtle bg-bg-secondary/50 py-10">
+      <section className="w-full max-w-full overflow-x-clip border-b border-border-subtle bg-bg-secondary/50 py-10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <StatTile
@@ -121,7 +121,7 @@ export default function HomePage() {
       </section>
 
       {/* 3. PROGRAMMING LANGUAGE TRACKS */}
-      <section className="border-b border-border-subtle py-16">
+      <section className="w-full max-w-full overflow-x-clip border-b border-border-subtle py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <SectionHeading
@@ -182,7 +182,7 @@ export default function HomePage() {
       </section>
 
       {/* 4. PLATFORM FEATURES */}
-      <section className="border-b border-border-subtle bg-bg-secondary/40 py-16">
+      <section className="w-full max-w-full overflow-x-clip border-b border-border-subtle bg-bg-secondary/40 py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
             align="center"
@@ -202,7 +202,7 @@ export default function HomePage() {
       </section>
 
       {/* 5. HOW IT WORKS */}
-      <section className="border-b border-border-subtle py-16">
+      <section className="w-full max-w-full overflow-x-clip border-b border-border-subtle py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading align="center" eyebrow={t('howItWorks')} title={tr('4 ta oddiy qadam', '4 простых шага', 'How CodeHub works')} />
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -220,7 +220,7 @@ export default function HomePage() {
       </section>
 
       {/* 6. FAQ */}
-      <section className="border-b border-border-subtle bg-bg-secondary/40 py-16">
+      <section className="w-full max-w-full overflow-x-clip border-b border-border-subtle bg-bg-secondary/40 py-16">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
           <SectionHeading align="center" eyebrow="FAQ" title={t('faqTitle')} />
           <div className="mt-8 space-y-3">

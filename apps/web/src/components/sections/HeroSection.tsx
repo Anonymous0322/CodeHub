@@ -23,7 +23,7 @@ export function HeroSection({
   const transition = { duration: reduceMotion ? 0 : 0.6, ease: 'easeOut' as const };
 
   return (
-    <section className="relative overflow-hidden border-b border-slate-200 bg-slate-50 dark:border-white/[0.08] dark:bg-[#09090b]">
+    <section className="relative w-full max-w-full overflow-x-clip overflow-y-hidden border-b border-slate-200 bg-slate-50 dark:border-white/[0.08] dark:bg-[#09090b]">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(ellipse_65%_58%_at_50%_-8%,rgba(79,70,229,0.12),transparent_72%),radial-gradient(ellipse_35%_38%_at_82%_18%,rgba(59,130,246,0.08),transparent_75%)] dark:bg-[radial-gradient(ellipse_65%_58%_at_50%_-8%,rgba(79,70,229,0.30),transparent_72%),radial-gradient(ellipse_35%_38%_at_82%_18%,rgba(59,130,246,0.12),transparent_75%)]"

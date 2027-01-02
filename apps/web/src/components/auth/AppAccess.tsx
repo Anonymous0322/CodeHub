@@ -52,7 +52,7 @@ export function AppAccess({ children }: { children: ReactNode }) {
       <>
         <Navigation />
         <OnboardingTrackModal />
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">{children}</div>
+        <div className="w-full max-w-full overflow-x-clip">{children}</div>
         <Footer />
       </>
     );
