@@ -13,17 +13,17 @@ import { downloadJsonFile } from '@/lib/admin/jsonSchema';
 const labels = {
   en: { heading: 'Lessons and Modules', intro: 'Manage interactive lessons and practical modules for each course', add: 'Add lesson', choose: 'Choose a course:', lessons: 'lessons', edit: 'Edit', remove: 'Delete', none: 'No lessons in this course yet.', first: 'Add the first lesson', missingCourse: 'No course selected.', courseLessons: 'lessons', total: 'Total:', cancel: 'Cancel', save: 'Save', course: 'Course', title: 'Lesson title', description: 'Short description', theory: 'Lesson text', required: 'Lesson title is required', addTitle: 'Add lesson', editTitle: 'Edit lesson', help: 'Add the lesson content in Uzbek, then provide starter code for the playground.', editorLanguage: 'Playground language', starterCode: 'Starter code', uzbek: 'Uzbek', quiz: 'Test questions', addQuestion: 'Add question', question: 'Question', answer: 'Answer', correctAnswer: 'Correct answer', removeQuestion: 'Remove', incompleteQuestion: 'Add at least one test question and complete all four answer options.', questionLimit: 'Maximum 10 questions per test.', exercise: 'Coding exercise', instructions: 'Exercise instructions', addCheck: 'Add check', checkLabel: 'Requirement', selector: 'CSS selector', checkType: 'Check type', expected: 'Expected value', property: 'CSS property', removeCheck: 'Remove check', invalidExercise: 'Complete the instructions and every check field.', preview: 'Lesson text preview', up: 'Move up', down: 'Move down', quizExplanation: 'Answer explanation (shown after submission)' },
   ru: { heading: 'Уроки и модули', intro: 'Управление интерактивными уроками и практическими модулями курса', add: 'Добавить урок', choose: 'Выберите курс:', lessons: 'уроков', edit: 'Изменить', remove: 'Удалить', none: 'В этом курсе пока нет уроков.', first: 'Добавить первый урок', missingCourse: 'Курс не выбран.', courseLessons: 'уроки', total: 'Всего:', cancel: 'Отмена', save: 'Сохранить', course: 'Курс', title: 'Название урока', description: 'Краткое описание', theory: 'Материал урока', required: 'Введите название урока', addTitle: 'Добавить урок', editTitle: 'Изменить урок', help: 'Добавьте материал урока на узбекском языке и начальный код для практики.', editorLanguage: 'Язык редактора', starterCode: 'Начальный код', uzbek: 'Узбекский', quiz: 'Вопросы теста', addQuestion: 'Добавить вопрос', question: 'Вопрос', answer: 'Ответ', correctAnswer: 'Правильный ответ', removeQuestion: 'Удалить', incompleteQuestion: 'Добавьте хотя бы один вопрос и заполните все четыре варианта ответа.', questionLimit: 'Максимум 10 вопросов в тесте.', exercise: 'Практическое задание', instructions: 'Инструкция', addCheck: 'Добавить проверку', checkLabel: 'Требование', selector: 'CSS-селектор', checkType: 'Тип проверки', expected: 'Ожидаемое значение', property: 'CSS-свойство', removeCheck: 'Удалить проверку', invalidExercise: 'Заполните инструкцию и все поля проверок.', preview: 'Предпросмотр текста урока', up: 'Вверх', down: 'Вниз', quizExplanation: 'Пояснение к ответу (после теста)' },
-  uz: { heading: 'Darslar va modullar boşqaruvi', intro: 'Har bir kursdagi interaktiv darslar va amaliy modullarni boşqariş', add: 'Yangi dars qöşiş', choose: 'Kursni tanlang:', lessons: 'ta dars', edit: 'Tahrirlaş', remove: 'Öçiriş', none: 'Bu kursda hali darslar yöq.', first: 'Birinçi darsni qöşiş', missingCourse: 'Kurs tanlanmagan.', courseLessons: 'darslari', total: 'Jami:', cancel: 'Bekor qiliş', save: 'Saqlaş', course: 'Kurs', title: 'Dars sarlavhasi', description: 'Qisqa tavsif', theory: 'Dars matni', required: 'Dars sarlavhasi majburiy', addTitle: 'Yangi dars qöşiş', editTitle: 'Darsni tahrirlaş', help: 'Dars matnini özbek tilida kiriting va amaliyot uçun boşlanğiç kodni qöşing.', editorLanguage: 'IDE dasturlaş tili', starterCode: 'Boşlanğiç kod', uzbek: 'Özbekça', quiz: 'Test savollari', addQuestion: 'Savol qöşiş', question: 'Savol', answer: 'Javob varianti', correctAnswer: 'Töğri javob', removeQuestion: 'Öçiriş', incompleteQuestion: 'Kamida bitta test savolini qöşib, törtta javob variantini töldiring.', questionLimit: 'Har bir testda eng köpi 10 ta savol.', exercise: 'Kod maşqi', instructions: 'Vazifa yöriqnomasi', addCheck: 'Tekşiruv qöşiş', checkLabel: 'Tekşiruv talabi', selector: 'CSS selektor', checkType: 'Tekşiriş turi', expected: 'Kutilgan qiymat', property: 'CSS xususiyati', removeCheck: 'Tekşiruvni öçiriş', invalidExercise: 'Maşq yöriqnomasi va barça tekşiruv maydonlarini töldiring.', preview: 'Dars matni körinişi', up: 'Yuqoriga', down: 'Pastga', quizExplanation: 'Javob izohi (testdan keyin körsatiladi)' },
+  uz: { heading: 'Darslar va modullar boshqaruvi', intro: 'Har bir kursdagi interaktiv darslar va amaliy modullarni boshqarish', add: 'Yangi dars qo‘shish', choose: 'Kursni tanlang:', lessons: 'ta dars', edit: 'Tahrirlash', remove: 'O‘chirish', none: 'Bu kursda hali darslar yo‘q.', first: 'Birinchi darsni qo‘shish', missingCourse: 'Kurs tanlanmagan.', courseLessons: 'darslari', total: 'Jami:', cancel: 'Bekor qilish', save: 'Saqlash', course: 'Kurs', title: 'Dars sarlavhasi', description: 'Qisqa tavsif', theory: 'Dars matni', required: 'Dars sarlavhasi majburiy', addTitle: 'Yangi dars qo‘shish', editTitle: 'Darsni tahrirlash', help: 'Dars matnini o‘zbek tilida kiriting va amaliyot uchun boshlang‘ich kodni qo‘shing.', editorLanguage: 'IDE dasturlash tili', starterCode: 'Boshlang‘ich kod', uzbek: 'O‘zbekcha', quiz: 'Test savollari', addQuestion: 'Savol qo‘shish', question: 'Savol', answer: 'Javob varianti', correctAnswer: 'To‘g‘ri javob', removeQuestion: 'O‘chirish', incompleteQuestion: 'Kamida bitta test savolini qo‘shib, to‘rtta javob variantini to‘ldiring.', questionLimit: 'Har bir testda eng ko‘pi 10 ta savol.', exercise: 'Kod mashqi', instructions: 'Vazifa yo‘riqnomasi', addCheck: 'Tekshiruv qo‘shish', checkLabel: 'Tekshiruv talabi', selector: 'CSS selektor', checkType: 'Tekshirish turi', expected: 'Kutilgan qiymat', property: 'CSS xususiyati', removeCheck: 'Tekshiruvni o‘chirish', invalidExercise: 'Mashq yo‘riqnomasi va barcha tekshiruv maydonlarini to‘ldiring.', preview: 'Dars matni ko‘rinishi', up: 'Yuqoriga', down: 'Pastga', quizExplanation: 'Javob izohi (testdan keyin ko‘rsatiladi)' },
 } as const;
 
 const translatedLessonFields = {
-  uz: { section: 'Dars tarjimalari', title: 'Sarlavha', description: 'Qisqa tavsif', theory: 'Dars matni', hint: 'Böş maydonlar özbekça asosiy matnni körsatadi.' },
+  uz: { section: 'Dars tarjimalari', title: 'Sarlavha', description: 'Qisqa tavsif', theory: 'Dars matni', hint: 'Bo‘sh maydonlar o‘zbekcha asosiy matnni ko‘rsatadi.' },
   ru: { section: 'Переводы урока', title: 'Название', description: 'Краткое описание', theory: 'Материал урока', hint: 'Пустые поля будут показывать основной текст на узбекском.' },
   en: { section: 'Lesson translations', title: 'Title', description: 'Short description', theory: 'Lesson content', hint: 'Empty fields fall back to the original Uzbek content.' },
 } as const;
 
 const lessonLocales = [
-  { code: 'uz', label: 'Özbekça' },
+  { code: 'uz', label: 'O‘zbekcha' },
   { code: 'ru', label: 'Русский' },
   { code: 'en', label: 'English' },
 ] as const;
@@ -262,7 +262,7 @@ export default function AdminLessonsPage() {
             url: `/courses/${currentCourse.slug}`,
           }, currentUser.id);
         } catch (error) {
-          const message = error instanceof Error ? error.message : tr('Bildirishnoma yubörilmadi.', 'Не удалось отправить уведомление.', 'Could not send the notification.');
+          const message = error instanceof Error ? error.message : tr('Bildirishnoma yuborilmadi.', 'Не удалось отправить уведомление.', 'Could not send the notification.');
           console.error('Yangi dars bildirishnomasi yuborilmadi.', error);
           setNotice({
             text: tr(
@@ -281,7 +281,7 @@ export default function AdminLessonsPage() {
   };
 
   const handleDelete = async (levelId: string, levelTitle: string) => {
-    if (confirm(`"${levelTitle}" darsini o'chirmoqchimisiz?`)) {
+    if (confirm(`"${levelTitle}" darsini o‘chirmoqchimisiz?`)) {
       const res = await deleteLevel(currentCourse.id, levelId);
       setNotice({ text: res.message, type: res.success ? 'success' : 'error' });
       setTimeout(() => setNotice(null), 3000);
@@ -651,8 +651,8 @@ export default function AdminLessonsPage() {
                     onChange={event => setLessonDifficulty(event.target.value as 'beginner' | 'intermediate' | 'advanced')}
                     className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white focus:border-neon-cyan focus:outline-none"
                   >
-                    <option value="beginner">{tr('Boşlanğiç', 'Начальный', 'Beginner')}</option>
-                    <option value="intermediate">{tr('Örta', 'Средний', 'Intermediate')}</option>
+                    <option value="beginner">{tr('Boshlang‘ich', 'Начальный', 'Beginner')}</option>
+                    <option value="intermediate">{tr('O‘rta', 'Средний', 'Intermediate')}</option>
                     <option value="advanced">{tr('Yuqori', 'Продвинутый', 'Advanced')}</option>
                   </select>
                 </div>

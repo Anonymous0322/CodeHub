@@ -154,22 +154,22 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-zinc-100 mb-2">{tr('Admin panelga kiriş', 'Вход в панель администратора', 'Admin panel access')}</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-zinc-100 mb-2">{tr('Admin panelga kirish', 'Вход в панель администратора', 'Admin panel access')}</h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
-            {tr('Admin panelni boşqariş uçun avval Administrator yoki Creator hisobiga kiring.', 'Чтобы управлять панелью, войдите с учётной записью администратора или создателя.', 'Sign in with an administrator or creator account to manage the admin panel.')}
+            {tr('Admin panelni boshqarish uchun avval Administrator yoki Creator hisobiga kiring.', 'Чтобы управлять панелью, войдите с учётной записью администратора или создателя.', 'Sign in with an administrator or creator account to manage the admin panel.')}
           </p>
           <div className="flex flex-col gap-3">
             <Link
               href="/auth/login"
               className="w-full rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 py-3 text-center text-xs font-bold text-white shadow-lg shadow-indigo-500/20"
             >
-              {tr('Kiriş', 'Войти', 'Sign in')}
+              {tr('Kirish', 'Войти', 'Sign in')}
             </Link>
             <Link
               href="/"
               className="w-full py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 dark:border-white/10 dark:hover:border-white/20 dark:text-slate-300 text-xs font-medium text-center"
             >
-              {tr('Boş sahifa', 'Главная', 'Home')}
+              {tr('Bosh sahifa', 'Главная', 'Home')}
             </Link>
           </div>
         </div>
@@ -189,12 +189,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </svg>
           </div>
           <span className="inline-block px-3 py-1 rounded-full bg-red-500/10 text-red-400 text-xs font-mono font-semibold mb-3">
-            {tr('403 — RUXSAT YÖQ', '403 — ДОСТУП ЗАПРЕЩЁН', '403 — ACCESS DENIED')}
+            {tr('403 — RUXSAT YO‘Q', '403 — ДОСТУП ЗАПРЕЩЁН', '403 — ACCESS DENIED')}
           </span>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-zinc-100 mb-2">{tr('Kiriş çeklangan!', 'Доступ ограничен!', 'Access restricted!')}</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-zinc-100 mb-2">{tr('Kirish cheklangan!', 'Доступ ограничен!', 'Access restricted!')}</h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
             {tr('Hisobingiz:', 'Ваша учётная запись:', 'Your account:')} <strong className="text-slate-900 dark:text-white">{currentUser.name}</strong> ({currentUser.email}).
-            {tr(' Sizda oddiy foydalanuvçi roli bölgani uçun admin paneliga kiriş taqiqlangan.', ' Доступ к панели запрещён, поскольку у вас роль пользователя.', ' Admin panel access is denied because your role is User.')}
+            {tr(' Sizda oddiy foydalanuvchi roli bo‘lgani uchun admin paneliga kirish taqiqlangan.', ' Доступ к панели запрещён, поскольку у вас роль пользователя.', ' Admin panel access is denied because your role is User.')}
           </p>
           <p className="text-xs text-slate-600 dark:text-slate-400 mb-6">
             {tr('Admin panel faqat', 'Панель доступна только ролям', 'The admin panel is available only to')} <strong className="text-purple-300">Creator</strong> {tr('va', 'и', 'and')} <strong className="text-blue-300">Admin</strong>.
@@ -204,13 +204,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               href="/"
               className="flex-1 py-2.5 rounded-xl bg-neon-blue/20 hover:bg-neon-blue/30 text-neon-cyan text-xs font-bold border border-neon-cyan/30 text-center"
             >
-              {tr('Boş sahifaga qaytiş', 'Вернуться на главную', 'Back to home')}
+              {tr('Bosh sahifaga qaytish', 'Вернуться на главную', 'Back to home')}
             </Link>
             <button
               onClick={() => void logout()}
               className="flex-1 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 dark:border-white/10 dark:hover:border-white/20 dark:text-slate-300 text-xs font-medium"
             >
-              {tr('Çiqiş', 'Выйти', 'Sign out')}
+              {tr('Chiqish', 'Выйти', 'Sign out')}
             </button>
           </div>
         </div>
@@ -248,7 +248,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     {
       title: tr('Boshqaruv', 'Управление', 'Management'),
       items: [
-        { label: tr('Foydalanuvçilar', 'Пользователи', 'Users'), href: '/admin/users', icon: Users },
+        { label: tr('Foydalanuvchilar', 'Пользователи', 'Users'), href: '/admin/users', icon: Users },
         { label: tr('Bildirishnomalar', 'Уведомления', 'Notifications'), href: '/admin/notifications', icon: Bell },
         { label: tr('Fikrlar', 'Отзывы', 'Feedback'), href: '/admin/feedback', icon: MessageSquare },
         { label: tr('Shikoyatlar', 'Жалобы', 'Reports'), href: '/admin/reports', icon: Flag },
@@ -285,7 +285,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       {sidebarOpen && (
         <button
           type="button"
-          aria-label={tr('Menyuni yopiş', 'Закрыть меню', 'Close menu')}
+          aria-label={tr('Menyuni yopish', 'Закрыть меню', 'Close menu')}
           onClick={() => setSidebarOpen(false)}
           className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] md:hidden"
         />
@@ -318,7 +318,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => setSidebarOpen(false)}
             className="md:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-            aria-label={tr('Yopiş', 'Закрыть', 'Close')}
+            aria-label={tr('Yopish', 'Закрыть', 'Close')}
           >
             <X size={18} />
           </button>
@@ -326,7 +326,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
         {/* Navigation Groups */}
         <nav
-          aria-label={tr('Admin bölimlari', 'Разделы администратора', 'Admin sections')}
+          aria-label={tr('Admin bo‘limlari', 'Разделы администратора', 'Admin sections')}
           className="flex-1 overflow-y-auto px-3 py-4 space-y-5 [scrollbar-width:thin]"
         >
           {navGroups.map(group => (
@@ -410,10 +410,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               'flex items-center justify-center gap-2 w-full py-2 px-3 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-xs font-semibold text-red-300 border border-red-500/20 transition-colors',
               collapsed && 'md:px-0',
             )}
-            title={tr('Çiqiş', 'Выйти', 'Sign out')}
+            title={tr('Chiqish', 'Выйти', 'Sign out')}
           >
             <LogOut size={14} />
-            <span className={clsx(collapsed && 'md:hidden')}>{tr('Çiqiş', 'Выйти', 'Sign out')}</span>
+            <span className={clsx(collapsed && 'md:hidden')}>{tr('Chiqish', 'Выйти', 'Sign out')}</span>
           </button>
         </div>
       </aside>
@@ -425,7 +425,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
-              aria-label={tr('Admin menyusini oçiş', 'Открыть меню администратора', 'Open admin menu')}
+              aria-label={tr('Admin menyusini ochish', 'Открыть меню администратора', 'Open admin menu')}
               aria-expanded={sidebarOpen}
               aria-controls="admin-sidebar"
               onClick={() => setSidebarOpen(true)}
@@ -461,7 +461,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               ref={searchInputRef}
               type="search"
               role="combobox"
-              aria-label={tr('Admin bölimlarini qidirish', 'Поиск по панели', 'Search admin sections')}
+              aria-label={tr('Admin bo‘limlarini qidirish', 'Поиск по панели', 'Search admin sections')}
               aria-expanded={searchOpen}
               aria-controls="admin-search-results"
               aria-autocomplete="list"
@@ -512,7 +512,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   );
                 }) : (
                   <p className="px-2.5 py-3 text-xs text-slate-600 dark:text-zinc-400">
-                    {tr('Heç narsa tapilmadi', 'Ничего не найдено', 'No sections found')}
+                    {tr('Hech narsa tapilmadi', 'Ничего не найдено', 'No sections found')}
                   </p>
                 )}
               </div>
@@ -531,8 +531,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={theme === 'light' ? tr('Qorong‘i mavzuga o‘tish', 'Включить тёмную тему', 'Switch to dark theme') : tr('Yoruğ mavzuga o‘tish', 'Включить светлую тему', 'Switch to light theme')}
-              title={theme === 'light' ? tr('Qorong‘i mavzu', 'Тёмная тема', 'Dark theme') : tr('Yoruğ mavzu', 'Светлая тема', 'Light theme')}
+              aria-label={theme === 'light' ? tr('Qorong‘i mavzuga o‘tish', 'Включить тёмную тему', 'Switch to dark theme') : tr('Yorug‘ mavzuga o‘tish', 'Включить светлую тему', 'Switch to light theme')}
+              title={theme === 'light' ? tr('Qorong‘i mavzu', 'Тёмная тема', 'Dark theme') : tr('Yorug‘ mavzu', 'Светлая тема', 'Light theme')}
               className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-slate-600 transition hover:border-indigo-400/30 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:text-white"
             >
               {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}

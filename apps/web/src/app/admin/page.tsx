@@ -157,7 +157,7 @@ export default function AdminDashboardPage() {
       href: '/admin/tests',
     },
     {
-      label: tr('Röyxatdan ötganlar', 'Зарегистрировано', 'Registered users'),
+      label: tr('Ro‘yxatdan o‘tganlar', 'Зарегистрировано', 'Registered users'),
       value: metrics.totalUsers,
       sub: `${metrics.activeUsers} ${tr('ta faol hisob', 'активных аккаунтов', 'active accounts')}`,
       icon: Users,
@@ -167,7 +167,7 @@ export default function AdminDashboardPage() {
       href: '/admin/users',
     },
     {
-      label: tr('Faol foydalanuvçilar (7 kun)', 'Активные (7 дней)', 'Active users (7d)'),
+      label: tr('Faol foydalanuvchilar (7 kun)', 'Активные (7 дней)', 'Active users (7d)'),
       value: metrics.activeLast7Days,
       sub: metrics.activeLast7Days === null
         ? tr('RPC migratsiya kutilmoqda', 'Требуется SQL миграция', 'Requires SQL migration')
@@ -186,10 +186,10 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col justify-between gap-4 pb-1 lg:flex-row lg:items-end">
         <div>
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-300">
-            {tr('Boşqaruv paneli', 'Панель управления', 'Overview Dashboard')}
+            {tr('Boshqaruv paneli', 'Панель управления', 'Overview Dashboard')}
           </p>
           <h1 className="mt-1 font-[Space_Grotesk] text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-100 sm:text-3xl">
-            {tr('Xuş kelibsiz', 'Добро пожаловать', 'Welcome back')}, {currentUser?.name}
+            {tr('Xush kelibsiz', 'Добро пожаловать', 'Welcome back')}, {currentUser?.name}
           </h1>
           <p className="mt-1 text-xs text-slate-600 dark:text-zinc-400 sm:text-sm">
             {tr('CodeHub platformasining real Supabase statistikalari va tezkor boshqaruv vositalari.', 'Реальная статистика CodeHub из Supabase и быстрые инструменты управления.', 'Live CodeHub metrics from Supabase and quick management shortcuts.')}
@@ -209,7 +209,7 @@ export default function AdminDashboardPage() {
             className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-500 px-3 py-2.5 text-xs font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-400"
           >
             <Plus size={14} />
-            <span>{tr('Kurs qöşiş', 'Новый курс', 'Add course')}</span>
+            <span>{tr('Kurs qo‘shish', 'Новый курс', 'Add course')}</span>
           </Link>
           <Link
             href="/admin/import-export"
@@ -275,7 +275,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center gap-3 text-[11px] text-slate-600 dark:text-zinc-400">
               <span className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-indigo-400" />
-                {tr('Faol öquvçilar', 'Активные', 'Active learners')}
+                {tr('Faol o‘quvchilar', 'Активные', 'Active learners')}
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-blue-400" />
@@ -335,7 +335,7 @@ export default function AdminDashboardPage() {
                     formatter={(value, name) => [
                       value,
                       name === 'active_learners'
-                        ? tr('Faol öquvçilar', 'Активные', 'Active learners')
+                        ? tr('Faol o‘quvchilar', 'Активные', 'Active learners')
                         : tr('Yangi hisoblar', 'Новые', 'New signups'),
                     ]}
                   />
@@ -417,12 +417,12 @@ export default function AdminDashboardPage() {
               <p className="text-[11px] text-slate-600 dark:text-zinc-400">{tr('Dars va testlar soni bo‘yicha', 'По количеству уроков и тестов', 'Sorted by total lessons and tests')}</p>
             </div>
             <Link href="/admin/courses" className="text-xs text-indigo-700 hover:underline dark:text-indigo-300">
-              {tr('Barçasi', 'Все', 'Manage all')} →
+              {tr('Barchasi', 'Все', 'Manage all')} →
             </Link>
           </div>
           <div className="space-y-2.5">
             {metrics.popularCourses.length === 0 ? (
-              <p className="py-6 text-center text-xs text-slate-600 dark:text-zinc-400">{tr('Hozirça kurslar yöq.', 'Курсов пока нет.', 'No courses yet.')}</p>
+              <p className="py-6 text-center text-xs text-slate-600 dark:text-zinc-400">{tr('Hozircha kurslar yo‘q.', 'Курсов пока нет.', 'No courses yet.')}</p>
             ) : (
               metrics.popularCourses.map(course => (
                 <div
@@ -475,7 +475,7 @@ export default function AdminDashboardPage() {
           </div>
           <div className="space-y-2.5">
             {metrics.recentLessons.length === 0 ? (
-              <p className="py-6 text-center text-xs text-slate-600 dark:text-zinc-400">{tr('Hali darslar yöq.', 'Уроков пока нет.', 'No lessons yet.')}</p>
+              <p className="py-6 text-center text-xs text-slate-600 dark:text-zinc-400">{tr('Hali darslar yo‘q.', 'Уроков пока нет.', 'No lessons yet.')}</p>
             ) : (
               metrics.recentLessons.map(({ course, level }) => (
                 <div

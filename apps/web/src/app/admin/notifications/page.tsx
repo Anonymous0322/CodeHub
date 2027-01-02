@@ -34,11 +34,11 @@ export default function AdminNotificationsPage() {
       return;
     }
     if (cleanUrl && (!cleanUrl.startsWith('/') || cleanUrl.startsWith('//'))) {
-      setNotice({ text: tr('Havola sayt ichidagi / bilan boshlanuvchi manzil bölişi kerak.', 'Ссылка должна быть внутренним адресом сайта и начинаться с /.', 'The link must be an internal site path starting with /.') , type: 'error' });
+      setNotice({ text: tr('Havola sayt ichidagi / bilan boshlanuvchi manzil bo‘lishi kerak.', 'Ссылка должна быть внутренним адресом сайта и начинаться с /.', 'The link must be an internal site path starting with /.') , type: 'error' });
       return;
     }
     if (!currentUser) {
-      setNotice({ text: tr('Bildiriş yuböriş uçun tizimga kiring.', 'Войдите, чтобы отправить уведомление.', 'Sign in to send a notification.') , type: 'error' });
+      setNotice({ text: tr('Bildirish yuborish uchun tizimga kiring.', 'Войдите, чтобы отправить уведомление.', 'Sign in to send a notification.') , type: 'error' });
       return;
     }
 
@@ -54,9 +54,9 @@ export default function AdminNotificationsPage() {
       setTitle('');
       setBody('');
       setUrl('');
-      setNotice({ text: tr('Bildiriş barça foydalanuvçilarga yuborildi.', 'Уведомление отправлено всем пользователям.', 'Notification sent to all users.') , type: 'success' });
+      setNotice({ text: tr('Bildirish barcha foydalanuvchilarga yuborildi.', 'Уведомление отправлено всем пользователям.', 'Notification sent to all users.') , type: 'success' });
     } catch (error) {
-      const message = error instanceof Error ? error.message : tr('Bildiriş yubörilmadi.', 'Не удалось отправить уведомление.', 'Could not send notification.');
+      const message = error instanceof Error ? error.message : tr('Bildirish yuborilmadi.', 'Не удалось отправить уведомление.', 'Could not send notification.');
       console.error('Admin bildirishnomasi yuborilmadi.', error);
       setNotice({ text: message, type: 'error' });
     } finally {
@@ -74,20 +74,20 @@ export default function AdminNotificationsPage() {
     <div className="mx-auto max-w-5xl space-y-8">
       <header className="border-b border-white/10 pb-5">
         <p className="mb-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300">
-          {tr('FOYDALANUVÇILAR BILAN ALOQA', 'СВЯЗЬ С ПОЛЬЗОВАТЕЛЯМИ', 'COMMUNICATE WITH USERS')}
+          {tr('FOYDALANUVChILAR BILAN ALOQA', 'СВЯЗЬ С ПОЛЬЗОВАТЕЛЯМИ', 'COMMUNICATE WITH USERS')}
         </p>
         <h1 className="text-2xl font-bold text-white sm:text-3xl">
           {tr('Bildirishnomalar', 'Уведомления', 'Notifications')}
         </h1>
         <p className="mt-2 text-sm text-slate-400">
-          {tr('Yangilik yoki xabar yuboring. Xabarlar tizimga kirgan foydalanuvchilarga darhol körinadi.', 'Отправляйте новости и сообщения. Они сразу появятся у вошедших пользователей.', 'Send news and messages that appear immediately for signed-in users.')}
+          {tr('Yangilik yoki xabar yuboring. Xabarlar tizimga kirgan foydalanuvchilarga darhol ko‘rinadi.', 'Отправляйте новости и сообщения. Они сразу появятся у вошедших пользователей.', 'Send news and messages that appear immediately for signed-in users.')}
         </p>
       </header>
 
       <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-7">
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="space-y-2 text-xs font-semibold text-slate-300">
-            {tr('Bildiriş turi', 'Тип уведомления', 'Notification type')}
+            {tr('Bildirish turi', 'Тип уведомления', 'Notification type')}
             <select
               value={category}
               onChange={event => setCategory(event.target.value as 'news' | 'message')}
@@ -105,7 +105,7 @@ export default function AdminNotificationsPage() {
               maxLength={160}
               required
               className="w-full rounded-xl border border-white/10 bg-[#0a0f24] px-3 py-3 text-sm text-white outline-none focus:border-cyan-400/50"
-              placeholder={tr('Masalan: Yangi kurs qöşildi', 'Например: Добавлен новый курс', 'For example: A new course is available')}
+              placeholder={tr('Masalan: Yangi kurs qo‘shildi', 'Например: Добавлен новый курс', 'For example: A new course is available')}
             />
           </label>
         </div>
@@ -133,7 +133,7 @@ export default function AdminNotificationsPage() {
             placeholder="/courses"
           />
           <span className="block font-normal text-slate-500">
-            {tr('Tashqi havolalar qöllab-quvvatlanmaydi.', 'Внешние ссылки не поддерживаются.', 'External links are not supported.')}
+            {tr('Tashqi havolalar qo‘llab-quvvatlanmaydi.', 'Внешние ссылки не поддерживаются.', 'External links are not supported.')}
           </span>
         </label>
 
@@ -148,19 +148,19 @@ export default function AdminNotificationsPage() {
           disabled={sending || !currentUser}
           className="rounded-xl bg-gradient-to-r from-neon-blue to-neon-purple px-5 py-3 text-sm font-bold text-white shadow-lg shadow-neon-blue/20 transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {sending ? tr('Yubörilmoqda...', 'Отправка...', 'Sending...') : tr('Bildirish yuböriş', 'Отправить уведомление', 'Send notification')}
+          {sending ? tr('Yuborilmoqda...', 'Отправка...', 'Sending...') : tr('Bildirish yuborish', 'Отправить уведомление', 'Send notification')}
         </button>
       </form>
 
       <section className="space-y-3">
         <div>
           <h2 className="text-lg font-bold text-white">{tr('Oxirgi bildirishnomalar', 'Последние уведомления', 'Recent notifications')}</h2>
-          <p className="mt-1 text-xs text-slate-500">{tr('Bu xabarlar barcha tizimga kirgan foydalanuvçilarga körinadi.', 'Эти сообщения видны всем вошедшим пользователям.', 'These messages are visible to all signed-in users.')}</p>
+          <p className="mt-1 text-xs text-slate-500">{tr('Bu xabarlar barcha tizimga kirgan foydalanuvchilarga ko‘rinadi.', 'Эти сообщения видны всем вошедшим пользователям.', 'These messages are visible to all signed-in users.')}</p>
         </div>
         {loading && notifications.length === 0 ? (
           <p className="rounded-xl border border-white/10 p-5 text-sm text-slate-400">{tr('Yuklanmoqda...', 'Загрузка...', 'Loading...')}</p>
         ) : notifications.length === 0 ? (
-          <p className="rounded-xl border border-white/10 p-5 text-sm text-slate-400">{tr('Hali bildirishnomalar yöq.', 'Уведомлений пока нет.', 'No notifications yet.')}</p>
+          <p className="rounded-xl border border-white/10 p-5 text-sm text-slate-400">{tr('Hali bildirishnomalar yo‘q.', 'Уведомлений пока нет.', 'No notifications yet.')}</p>
         ) : notifications.slice(0, 20).map(notification => (
           <article key={notification.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

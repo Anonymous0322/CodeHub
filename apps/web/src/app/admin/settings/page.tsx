@@ -392,7 +392,7 @@ export default function AdminSettingsPage() {
 
       <section className="admin-card space-y-4 rounded-2xl border border-white/10 bg-zinc-900/50 p-5 backdrop-blur-xl sm:p-6">
         <div>
-          <h2 className="text-base font-bold text-white">Yangi O&apos;zbek Alifbosi (Ş, Ç, Ö, Ğ)</h2>
+          <h2 className="text-base font-bold text-white">O‘zbek lotin yozuvi konvertatsiyasi</h2>
           <p className="mt-1 text-xs text-slate-400">
             Eski yozuvlarni faqat o‘zbekcha kontentda almashtiradi. Kod bloklari, inline kod, HTML teglar, URL manzillar, sluglar va RU/EN tarjimalar saqlanib qoladi.
           </p>
@@ -404,7 +404,7 @@ export default function AdminSettingsPage() {
             onClick={() => void runAlphabetConversion('preview')}
             className="rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-2.5 text-xs font-bold text-cyan-100 transition hover:bg-cyan-500/20 disabled:cursor-wait disabled:opacity-50"
           >
-            {alphabetAction === 'preview' ? 'Tekshirilmoqda...' : 'Tekshirish (Preview)'}
+            {alphabetAction === 'preview' ? 'Ko‘rib chiqilmoqda...' : 'Ko‘rib chiqish'}
           </button>
           <button
             type="button"
@@ -457,7 +457,7 @@ export default function AdminSettingsPage() {
             <span className="text-white font-mono font-bold">CodeHub</span>
           </div>
           <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-            <span className="text-slate-400 block mb-1">{tr('Boşqaruvçi:', 'Администратор:', 'Administrator:')}</span>
+            <span className="text-slate-400 block mb-1">{tr('Boshqaruvchi:', 'Администратор:', 'Administrator:')}</span>
             <span className="text-neon-cyan font-mono font-bold">{currentUser?.name} ({currentUser?.role?.toUpperCase()})</span>
           </div>
           <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
@@ -467,7 +467,7 @@ export default function AdminSettingsPage() {
           <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
             <span className="text-slate-400 block mb-1">{tr('Ma’lumotlar bazasi:', 'База данных:', 'Database:')}</span>
             <span className={`font-mono font-bold ${syncError ? 'text-red-300' : 'text-purple-300'}`}>
-              {syncError ? tr('Ulaniş xatosi', 'Ошибка подключения', 'Connection error') : coursesInitialized ? tr('Supabase bilan ulangan', 'Подключено к Supabase', 'Connected to Supabase') : tr('Ulanmoqda...', 'Подключение...', 'Connecting...')}
+              {syncError ? tr('Ulanish xatosi', 'Ошибка подключения', 'Connection error') : coursesInitialized ? tr('Supabase bilan ulangan', 'Подключено к Supabase', 'Connected to Supabase') : tr('Ulanmoqda...', 'Подключение...', 'Connecting...')}
             </span>
           </div>
         </div>
@@ -592,7 +592,7 @@ export default function AdminSettingsPage() {
           <label className="space-y-1 text-slate-300">
             <span className="font-semibold">{tr('Asosiy til', 'Язык по умолчанию', 'Default language')}</span>
             <select value={defaultLanguage} onChange={e => setDefaultLanguage(e.target.value as 'uz' | 'ru' | 'en')} className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-white">
-              <option value="uz">Özbekça (UZ)</option>
+              <option value="uz">O‘zbekcha (UZ)</option>
               <option value="ru">Русский (RU)</option>
               <option value="en">English (EN)</option>
             </select>
@@ -618,13 +618,13 @@ export default function AdminSettingsPage() {
           </label>
           <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-slate-200 cursor-pointer">
             <input type="checkbox" checked={announcementEnabled} onChange={e => setAnnouncementEnabled(e.target.checked)} />
-            <span>{tr('E‘lon banneri', 'Баннер объявления', 'Announcement banner')}</span>
+            <span>{tr('E’lon banneri', 'Баннер объявления', 'Announcement banner')}</span>
           </label>
         </div>
 
         {announcementEnabled && (
           <label className="block space-y-1 text-slate-300">
-            <span className="font-semibold">{tr('E‘lon matni', 'Текст объявления', 'Announcement text')}</span>
+            <span className="font-semibold">{tr('E’lon matni', 'Текст объявления', 'Announcement text')}</span>
             <textarea rows={2} value={announcementText} onChange={e => setAnnouncementText(e.target.value)} className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-white" />
           </label>
         )}

@@ -325,8 +325,8 @@ export default function AdminTestsPage() {
                     onChange={e => setDifficulty(e.target.value as 'beginner' | 'intermediate' | 'advanced')}
                     className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white"
                   >
-                    <option value="beginner">{tr('Boşlanğiç', 'Начальный', 'Beginner')}</option>
-                    <option value="intermediate">{tr('Örta', 'Средний', 'Intermediate')}</option>
+                    <option value="beginner">{tr('Boshlang‘ich', 'Начальный', 'Beginner')}</option>
+                    <option value="intermediate">{tr('O‘rta', 'Средний', 'Intermediate')}</option>
                     <option value="advanced">{tr('Yuqori', 'Продвинутый', 'Advanced')}</option>
                   </select>
                 </label>

@@ -312,7 +312,7 @@ export default function AdminTranslationsPage() {
         </h1>
         <p className="mt-1 text-xs text-slate-400 sm:text-sm">
           {tr(
-            'Kurs, dars va testlarni Özbekça, Русский va English tillarida solishtiring, tahrirlang va AI bilan tarjima qiling.',
+            'Kurs, dars va testlarni o‘zbek, rus va ingliz tillarida solishtiring, tahrirlang va AI yordamida tarjima qiling.',
             'Сравнивайте, редактируйте и переводите курсы, уроки и тесты на узбекский, русский и английский.',
             'Compare, edit, identify missing fields, and AI-translate content across Uzbek, Russian, and English.',
           )}
@@ -322,7 +322,7 @@ export default function AdminTranslationsPage() {
       {/* Missing Translation Summary */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="admin-card rounded-xl border border-white/10 bg-[#0a0f24]/80 p-4 text-xs">
-          <p className="text-slate-400">Özbekça (UZ) — {tr('yetishmayapti', 'не хватает', 'missing')}</p>
+          <p className="text-slate-400">O‘zbekcha (UZ) — {tr('yetishmayapti', 'не хватает', 'missing')}</p>
           <p className="mt-1 text-2xl font-bold text-white">{missingStats.missingUz} <span className="text-xs font-normal text-slate-500">/ {missingStats.total}</span></p>
         </div>
         <div className="admin-card rounded-xl border border-white/10 bg-[#0a0f24]/80 p-4 text-xs">

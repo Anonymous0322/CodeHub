@@ -439,8 +439,8 @@ export default function AdminAiGeneratorPage() {
               onChange={e => setDifficulty(e.target.value as 'beginner' | 'intermediate' | 'advanced')}
               className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2.5 text-white"
             >
-              <option value="beginner">{tr('Boşlanğiç', 'Начальный', 'Beginner')}</option>
-              <option value="intermediate">{tr('Örta', 'Средний', 'Intermediate')}</option>
+              <option value="beginner">{tr('Boshlang‘ich', 'Начальный', 'Beginner')}</option>
+              <option value="intermediate">{tr('O‘rta', 'Средний', 'Intermediate')}</option>
               <option value="advanced">{tr('Yuqori', 'Продвинутый', 'Advanced')}</option>
             </select>
           </label>
@@ -452,7 +452,7 @@ export default function AdminAiGeneratorPage() {
               onChange={e => setContentLanguage(e.target.value as 'uz' | 'ru' | 'en')}
               className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2.5 text-white"
             >
-              <option value="uz">Özbekça (UZ)</option>
+              <option value="uz">O‘zbekcha (UZ)</option>
               <option value="ru">Русский (RU)</option>
               <option value="en">English (EN)</option>
             </select>
