@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useI18n } from '@/components/ui/providers';
+import { CategoryIcon } from '@/components/categories/CategoryIcon';
 import { useCourseStore, CourseItem } from '@/store/courseStore';
 import { getSupabase } from '@/lib/supabase';
 import { buildCourseExport, downloadJsonFile } from '@/lib/admin/jsonSchema';
@@ -417,7 +418,7 @@ export default function AdminCoursesPage() {
                               : 'border-white/10 bg-[#060914] text-slate-300 hover:border-indigo-400/60'
                           }`}
                         >
-                          <span aria-hidden="true">{category.icon}</span>
+                          <CategoryIcon icon={category.icon} name={category.name} className="h-7 w-7 text-xs" />
                           <span>{category.name}</span>
                           {selected && <span aria-hidden="true" className="font-bold text-indigo-200">✓</span>}
                         </button>

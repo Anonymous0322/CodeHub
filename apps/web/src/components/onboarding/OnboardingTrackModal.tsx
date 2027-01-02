@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useAuthStore } from '@/store/authStore';
 import { courseMatchesCategory, useCourseStore } from '@/store/courseStore';
+import { CategoryIcon } from '@/components/categories/CategoryIcon';
 
 export function OnboardingTrackModal() {
   const currentUser = useAuthStore((state) => state.currentUser);
@@ -163,9 +164,7 @@ export function OnboardingTrackModal() {
                       }`}
                     >
                       <span className="flex items-center gap-3">
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-2xl shadow-sm dark:bg-white/10">
-                          {category.icon}
-                        </span>
+                        <CategoryIcon icon={category.icon} name={category.name} className="h-11 w-11 text-2xl" />
                         <span className="min-w-0">
                           <span className="block font-semibold text-slate-900 dark:text-zinc-100">{category.name}</span>
                           <span className="mt-1 block text-xs text-slate-500 dark:text-zinc-400">

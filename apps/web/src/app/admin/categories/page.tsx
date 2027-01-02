@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/ui/providers';
 import { CategoryItem, courseMatchesCategory, useCourseStore } from '@/store/courseStore';
 import { IconCategories, IconPlus } from '@/lib/admin/icons';
+import { CategoryIcon } from '@/components/categories/CategoryIcon';
 
 export default function AdminCategoriesPage() {
   const { tr } = useI18n();
@@ -17,7 +18,7 @@ export default function AdminCategoriesPage() {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [description, setDescription] = useState('');
-  const [icon, setIcon] = useState('💻');
+  const [icon, setIcon] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -28,7 +29,7 @@ export default function AdminCategoriesPage() {
     setName('');
     setSlug('');
     setDescription('');
-    setIcon('💻');
+    setIcon('');
     setIsActive(true);
     setModalOpen(true);
   };
@@ -57,7 +58,7 @@ export default function AdminCategoriesPage() {
         name: name.trim(),
         slug: normalizedSlug,
         description: description.trim(),
-        icon: icon.trim() || '💻',
+        icon: icon.trim(),
         orderIndex: editing ? editing.orderIndex : categories.length,
         isActive,
       };
@@ -134,7 +135,7 @@ export default function AdminCategoriesPage() {
               <div key={cat.id} className="admin-card rounded-2xl border border-white/10 bg-[#0a0f24]/80 p-5 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-xl">{cat.icon}</span>
+                    <CategoryIcon icon={cat.icon} name={cat.name} className="h-10 w-10 text-xl" />
                     <div>
                       <h3 className="text-sm font-bold text-white">{cat.name}</h3>
                       <p className="font-mono text-[10px] text-slate-400">/{cat.slug}</p>
@@ -191,8 +192,11 @@ export default function AdminCategoriesPage() {
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block space-y-1 text-slate-300">
-                  <span>{tr('Belgi (emoji)', 'Значок (emoji)', 'Icon (emoji)')}</span>
-                  <input value={icon} onChange={e => setIcon(e.target.value)} maxLength={12} placeholder="💻" className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white" />
+                  <span>{tr('Logo URL (https://...)', 'URL логотипа (https://...)', 'Logo URL (https://...)')}</span>
+                  <span className="flex items-center gap-2">
+                    <input value={icon} onChange={e => setIcon(e.target.value)} placeholder="https://example.com/logo.png" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white" />
+                    <CategoryIcon icon={icon} name={name} className="h-10 w-10 text-xl" />
+                  </span>
                 </label>
                 <label className="block space-y-1 text-slate-300">
                   <span>{tr('Holati', 'Статус', 'Status')}</span>

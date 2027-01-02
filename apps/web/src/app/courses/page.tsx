@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CourseCard } from '@/components/courses/CourseCard';
+import { CategoryIcon } from '@/components/categories/CategoryIcon';
 import { useI18n } from '@/components/ui/providers';
 import { useAuthStore } from '@/store/authStore';
 import { courseMatchesCategory, useCourseStore } from '@/store/courseStore';
@@ -156,9 +157,7 @@ export default function CoursesPage() {
                     selectedCategoryId === category.id ? 'border-accent-secondary/50' : ''
                   }`}
                 >
-                  <span className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-border-subtle bg-bg-secondary text-3xl">
-                    {category.icon}
-                  </span>
+                  <CategoryIcon icon={category.icon} name={category.name} className="mb-5 h-14 w-14 text-3xl" />
                   <h2 className="text-xl font-bold text-text-primary">{category.name}</h2>
                   <p className="mt-2 flex-1 text-sm leading-6 text-text-secondary">{category.description}</p>
                   <div className="mt-5 flex w-full items-center justify-between border-t border-border-subtle pt-4 text-xs">

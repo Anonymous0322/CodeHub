@@ -206,7 +206,7 @@ function readCategoryData(row: Record<string, unknown>): CategoryItem {
     name: String(row.name),
     slug: String(row.slug),
     description: String(row.description || ''),
-    icon: String(row.icon || '💻'),
+    icon: String(row.icon ?? '💻'),
     orderIndex: Number(row.order_index || 0),
     isActive: Boolean(row.is_active),
   };
