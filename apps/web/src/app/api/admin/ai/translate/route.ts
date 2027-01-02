@@ -90,6 +90,7 @@ Translate all human-readable text everywhere, including prose, text inside Markd
 For fields named "starterCode" or "code", keep executable syntax and identifiers unchanged, but translate human-readable string literals, comments, and displayed text. Do not leave source-language text in examples or outputs.
 Translate prose references to example output so they match the translated strings and expected outputs. Keep variable names consistent between example code and explanations; prefer retaining simple Latin identifiers such as "name" rather than translating them.
 Preserve Markdown formatting, HTML tags, selectors, backtick identifiers, JSON structure, and non-human-readable literal values.
+For objects under "exercise.checks", translate only each "label" value; keep HTML tags (such as <h1> and <p>), CSS selectors, quoted expected text (such as "Hello"), and CSS property names (such as color) exactly unchanged.
 Return ONLY a valid JSON object with the exact same structure.`;
 
     const userPrompt = `Translate this JSON object:\n${JSON.stringify(fields, null, 2)}`;

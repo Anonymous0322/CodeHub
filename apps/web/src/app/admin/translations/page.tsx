@@ -21,6 +21,7 @@ export default function AdminTranslationsPage() {
   const [draftDescription, setDraftDescription] = useState('');
   const [draftTheory, setDraftTheory] = useState('');
   const [draftQuiz, setDraftQuiz] = useState<NonNullable<LessonTranslation['quiz']>>({});
+  const [draftCheckLabels, setDraftCheckLabels] = useState<Record<string, string>>({});
   const [translating, setTranslating] = useState(false);
   const [autoTranslating, setAutoTranslating] = useState(false);
   const [translationStatus, setTranslationStatus] = useState('');
@@ -61,6 +62,7 @@ export default function AdminTranslationsPage() {
       setDraftDescription(course.translations?.[locale]?.description || '');
       setDraftTheory('');
       setDraftQuiz({});
+      setDraftCheckLabels({});
       return;
     }
     const level = course.levels.find(l => l.id === itemId);
@@ -68,6 +70,10 @@ export default function AdminTranslationsPage() {
     setDraftDescription(level?.translations?.[locale]?.description || '');
     setDraftTheory(level?.translations?.[locale]?.theory || '');
     setDraftQuiz(level?.translations?.[locale]?.quiz || {});
+    setDraftCheckLabels(Object.fromEntries((level?.exercise?.checks || []).map(check => [
+      check.id,
+      level?.translations?.[locale]?.exercise?.checks?.[check.id]?.label || '',
+    ])));
   };
 
   const handleSelectCourse = (courseId: string) => {
@@ -136,6 +142,16 @@ export default function AdminTranslationsPage() {
           }];
         }));
       }
+      if (selectedLevel?.exercise?.checks.length) {
+        fields.exercise = {
+          checks: Object.fromEntries(selectedLevel.exercise.checks.map(check => [
+            check.id,
+            {
+              label: selectedLevel.translations?.[sourceLang]?.exercise?.checks?.[check.id]?.label || check.label,
+            },
+          ])),
+        };
+      }
 
       const response = await fetch('/api/admin/ai/translate', {
         method: 'POST',
@@ -160,8 +176,41 @@ export default function AdminTranslationsPage() {
       if (result.translated.description) setDraftDescription(result.translated.description);
       if (result.translated.theory) setDraftTheory(result.translated.theory);
       if (result.translated.quiz) setDraftQuiz(result.translated.quiz);
+      if (selectedCourse && selectedLevel && result.translated.exercise?.checks) {
+        const translatedChecks = result.translated.exercise.checks;
+        const targetTranslation = selectedLevel.translations?.[targetLang] || {};
+        const checks = Object.fromEntries(selectedLevel.exercise?.checks.map(check => [
+          check.id,
+          {
+            ...targetTranslation.exercise?.checks?.[check.id],
+            ...translatedChecks[check.id],
+          },
+        ]) || []);
+        const nextTranslations = {
+          ...(selectedLevel.translations || {}),
+          [targetLang]: {
+            ...targetTranslation,
+            exercise: {
+              ...targetTranslation.exercise,
+              checks: {
+                ...targetTranslation.exercise?.checks,
+                ...checks,
+              },
+            },
+          },
+        };
+        const saved = await updateLevel(selectedCourse.id, selectedLevel.id, { translations: nextTranslations });
+        if (!saved.success) throw new Error(saved.message);
+        setDraftCheckLabels(Object.fromEntries(Object.entries(translatedChecks).map(([id, check]) => [id, check.label || ''])));
+      }
       setNotice({
-        text: tr('AI tarjima tayyor! Saqlashdan oldin tekshirib chiqing.', 'Перевод готов! Проверьте перед сохранением.', 'AI translation generated! Review and edit before saving.'),
+        text: result.translated.exercise?.checks
+          ? tr(
+              'AI tarjima tayyor! Tekshiruv talablari saqlandi. Qolgan maydonlarni tekshirib, saqlang.',
+              'Перевод готов! Требования проверок сохранены. Проверьте и сохраните остальные поля.',
+              'AI translation ready! Check labels were saved. Review and save the remaining fields.',
+            )
+          : tr('AI tarjima tayyor! Saqlashdan oldin tekshirib chiqing.', 'Перевод готов! Проверьте перед сохранением.', 'AI translation generated! Review before saving.'),
         type: 'success',
       });
     } catch (err) {
@@ -200,9 +249,6 @@ export default function AdminTranslationsPage() {
             check.id,
             {
               label: sourceTranslation?.exercise?.checks?.[check.id]?.label || check.label,
-              ...(check.type === 'text' && (sourceTranslation?.exercise?.checks?.[check.id]?.expected || check.expected)
-                ? { expected: sourceTranslation?.exercise?.checks?.[check.id]?.expected || check.expected }
-                : {}),
             },
           ])),
         };
@@ -248,7 +294,19 @@ export default function AdminTranslationsPage() {
             ...existing,
             ...result.translated,
             ...(result.translated.exercise ? {
-              exercise: { ...existing.exercise, ...result.translated.exercise },
+              exercise: {
+                ...existing.exercise,
+                ...result.translated.exercise,
+                ...(result.translated.exercise.checks ? {
+                  checks: {
+                    ...existing.exercise?.checks,
+                    ...Object.fromEntries(Object.entries(result.translated.exercise.checks).map(([id, check]) => [
+                      id,
+                      { ...existing.exercise?.checks?.[id], ...check },
+                    ])),
+                  },
+                } : {}),
+              },
             } : {}),
             ...(result.translated.quiz ? {
               quiz: { ...existing.quiz, ...result.translated.quiz },
@@ -260,6 +318,10 @@ export default function AdminTranslationsPage() {
         savedLocales.push(locale);
       }
 
+      setDraftCheckLabels(Object.fromEntries((selectedLevel.exercise?.checks || []).map(check => [
+        check.id,
+        nextTranslations[targetLang]?.exercise?.checks?.[check.id]?.label || check.label,
+      ])));
       setNotice({
         text: tr(
           `Tarjima saqlandi: ${savedLocales.map(locale => locale.toUpperCase()).join(', ')}.`,
@@ -312,6 +374,21 @@ export default function AdminTranslationsPage() {
               quiz: {
                 ...selectedLevel.translations?.[targetLang]?.quiz,
                 ...draftQuiz,
+              },
+            } : {}),
+            ...(selectedLevel.exercise?.checks.length ? {
+              exercise: {
+                ...selectedLevel.translations?.[targetLang]?.exercise,
+                checks: {
+                  ...selectedLevel.translations?.[targetLang]?.exercise?.checks,
+                  ...Object.fromEntries(selectedLevel.exercise.checks.map(check => [
+                    check.id,
+                    {
+                      ...selectedLevel.translations?.[targetLang]?.exercise?.checks?.[check.id],
+                      label: draftCheckLabels[check.id] ?? check.label,
+                    },
+                  ])),
+                },
               },
             } : {}),
           },
@@ -424,7 +501,7 @@ export default function AdminTranslationsPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 text-xs">
         {/* Source */}
         <div className="admin-card rounded-2xl border border-white/10 bg-[#0a0f24]/80 p-5 space-y-4">
-          <h2 className="text-sm font-bold text-white uppercase">{tr('Asl matn', 'Оригинал', 'Source')} ({sourceLang.toUpperCase()})</h2>
+          <h2 className="text-sm font-bold text-white uppercase">{tr('ASL MATN', 'ИСХОДНЫЙ ТЕКСТ', 'SOURCE TEXT')} ({sourceLang.toUpperCase()})</h2>
           <div className="space-y-1">
             <span className="text-slate-400">{tr('Sarlavha', 'Заголовок', 'Title')}</span>
             <div className="rounded-xl border border-white/10 bg-[#060914] p-3 text-slate-200">{sourceValues.title || '—'}</div>
@@ -441,6 +518,20 @@ export default function AdminTranslationsPage() {
               </div>
             </div>
           )}
+          {selectedLevel?.exercise?.checks.map((check, index) => (
+            <div key={check.id} className="space-y-1">
+              <span className="text-slate-400">{tr('Tekshiruv talabi', 'Требование проверки', 'Check label')} {index + 1}</span>
+              <div className="rounded-xl border border-white/10 bg-[#060914] p-3 text-slate-200">
+                {selectedLevel.translations?.[sourceLang]?.exercise?.checks?.[check.id]?.label || check.label}
+              </div>
+              <div className="px-1 font-mono text-[10px] text-slate-500">
+                {tr('Turi', 'Тип', 'Type')}: {check.type}
+                {' · '}{tr('Selektor', 'Селектор', 'Selector')}: {check.selector}
+                {check.property ? <> · {tr('CSS xususiyati', 'CSS-свойство', 'CSS property')}: {check.property}</> : null}
+                {check.expected ? <> · {tr('Kutilgan qiymat', 'Ожидаемое значение', 'Expected value')}: &quot;{check.expected}&quot;</> : null}
+              </div>
+            </div>
+          ))}
         </div>
 
         {/* Target */}
@@ -497,6 +588,21 @@ export default function AdminTranslationsPage() {
               />
             </label>
           )}
+          {selectedLevel?.exercise?.checks.map((check, index) => (
+            <label key={check.id} className="block space-y-1">
+              <span className="text-slate-400">{tr('Tekshiruv talabi', 'Требование проверки', 'Check label')} {index + 1}</span>
+              <span className="block px-1 font-mono text-[10px] text-slate-500">
+                {check.type} · {check.selector}
+                {check.property ? ` · ${check.property}` : ''}
+                {check.expected ? ` · "${check.expected}"` : ''}
+              </span>
+              <input
+                value={draftCheckLabels[check.id] ?? ''}
+                onChange={event => setDraftCheckLabels(current => ({ ...current, [check.id]: event.target.value }))}
+                className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 text-white focus:border-neon-cyan focus:outline-none"
+              />
+            </label>
+          ))}
           {selectedItemId !== 'course' && selectedLevel?.kind === 'test' && selectedLevel.quiz?.map((question, questionIndex) => (
             <fieldset key={question.id} className="space-y-3 rounded-xl border border-white/10 p-4">
               <legend className="px-2 text-slate-400">{tr('Savol', 'Вопрос', 'Question')} {questionIndex + 1}</legend>

@@ -62,9 +62,9 @@ function SettingsPopover() {
         aria-label={tr('Sozlamalar', 'Настройки', 'Settings')}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-slate-700 transition-colors duration-200 hover:border-indigo-400/40 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 dark:border-white/10 dark:bg-white/[0.045] dark:text-zinc-200 dark:hover:bg-white/5 dark:hover:text-white"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-slate-700 transition-colors duration-200 hover:border-indigo-400/40 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 dark:border-white/10 dark:bg-white/[0.045] dark:text-zinc-200 dark:hover:bg-white/5 dark:hover:text-white sm:h-9 sm:w-9"
       >
-        <Settings className="h-4 w-4" aria-hidden="true" />
+        <Settings className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
       </button>
       <AnimatePresence>
         {open && (
@@ -214,13 +214,13 @@ export function Navigation() {
 
   return (
     <nav ref={navRef} className="sticky top-0 z-50 border border-slate-200 bg-white/90 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-[#09090B]/90">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="flex h-16 items-center justify-between">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6">
+        <div className="flex h-16 items-center justify-between gap-2">
 
           {/* Logo */}
-          <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="uzcodehub.tech">
-            <img src="/favicon-96x96.png" alt="uzcodehub.tech" className="h-10 w-10 rounded-xl object-contain shrink-0" />
-            <span className="font-bold text-xl tracking-tight whitespace-nowrap text-slate-900 dark:text-white">uzcodehub<span className="text-sky-400">.tech</span></span>
+          <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-3" aria-label="uzcodehub.tech">
+            <img src="/favicon-96x96.png" alt="uzcodehub.tech" className="h-7 w-7 shrink-0 rounded-xl object-contain sm:h-9 sm:w-9" />
+            <span className="whitespace-nowrap text-sm font-bold tracking-tight text-slate-900 dark:text-white sm:text-lg">uzcodehub<span className="hidden text-sky-400 min-[380px]:inline">.tech</span></span>
           </Link>
 
           {/* Desktop nav links */}
@@ -287,7 +287,7 @@ export function Navigation() {
           </div>
 
           {/* Mobile: lang + burger */}
-          <div className="flex items-center gap-2 xl:hidden">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 xl:hidden">
             <LanguageSwitcher />
             <NotificationCenter />
             <SettingsPopover />
@@ -296,10 +296,10 @@ export function Navigation() {
               aria-controls="mobile-navigation-menu"
               aria-expanded={mobileOpen}
               aria-label={mobileOpen ? tr('Menyuni yopiş', 'Закрыть меню', 'Close menu') : tr('Menyuni oçiş', 'Открыть меню', 'Open menu')}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 transition hover:border-indigo-400/40 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-white"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 transition hover:border-indigo-400/40 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-white sm:h-9 sm:w-9"
               onClick={() => setMobileOpen(v => !v)}
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 {mobileOpen
                   ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/>
                   : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16"/>}

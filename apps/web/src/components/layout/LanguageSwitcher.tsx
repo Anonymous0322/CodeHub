@@ -9,7 +9,7 @@ import { useI18n, Language } from '@/components/ui/providers';
 function Flag({ code }: { code: Language }) {
   const svgProps = {
     viewBox: '0 0 32 20',
-    className: 'h-5 w-5 flex-shrink-0 overflow-hidden rounded-sm',
+    className: 'h-3 w-4 flex-shrink-0 overflow-hidden rounded-sm sm:h-3.5 sm:w-5',
     fill: 'none',
     'aria-hidden': true as const,
   };
@@ -92,7 +92,7 @@ export function LanguageSwitcher() {
         aria-haspopup="listbox"
         aria-expanded={open}
         className={clsx(
-          'flex h-9 cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-2.5 text-xs font-semibold text-slate-900 outline-none transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white motion-reduce:transition-none dark:border-white/10 dark:bg-zinc-900/70 dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:ring-offset-[#09090b]'
+          'flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white/80 px-2 py-1 text-xs font-semibold text-slate-900 outline-none transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white motion-reduce:transition-none dark:border-white/10 dark:bg-zinc-900/70 dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:ring-offset-[#09090b] sm:h-9 sm:gap-1 sm:px-3 sm:py-1.5 sm:text-sm'
         )}
       >
         <Flag code={current.code} />

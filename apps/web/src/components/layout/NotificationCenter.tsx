@@ -125,9 +125,9 @@ export function NotificationCenter() {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => { setOpen(value => !value); setActionError(null); }}
-        className="group relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-400/40 hover:bg-cyan-50 hover:text-slate-900 hover:shadow-[0_6px_18px_rgba(34,211,238,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 motion-reduce:transform-none motion-reduce:transition-none dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-cyan-400/[0.08] dark:hover:text-white"
+        className="group relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-400/40 hover:bg-cyan-50 hover:text-slate-900 hover:shadow-[0_6px_18px_rgba(34,211,238,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 motion-reduce:transform-none motion-reduce:transition-none dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-cyan-400/[0.08] dark:hover:text-white sm:h-9 sm:w-9"
       >
-        <svg className="h-4 w-4 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110 motion-reduce:transform-none motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <svg className="h-4 w-4 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110 motion-reduce:transform-none motion-reduce:transition-none sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
         </svg>
         {unreadCount > 0 && (
