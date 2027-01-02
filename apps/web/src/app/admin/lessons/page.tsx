@@ -74,9 +74,9 @@ function mergeMissingTranslation<T>(existing: T | undefined, translated: T): T {
 }
 
 const labels = {
-  en: { heading: 'Lessons and Modules', intro: 'Manage interactive lessons and practical modules for each course', add: 'Add lesson', choose: 'Choose a course:', lessons: 'lessons', edit: 'Edit', remove: 'Delete', none: 'No lessons in this course yet.', first: 'Add the first lesson', missingCourse: 'No course selected.', courseLessons: 'lessons', total: 'Total:', cancel: 'Cancel', save: 'Save', course: 'Course', title: 'Lesson title', description: 'Short description', theory: 'Lesson text', required: 'Lesson title is required', addTitle: 'Add lesson', editTitle: 'Edit lesson', help: 'Add the lesson content in Uzbek, then provide starter code for the playground.', editorLanguage: 'Playground language', starterCode: 'Starter code', uzbek: 'Uzbek', quiz: 'Test questions', addQuestion: 'Add question', question: 'Question', answer: 'Answer', correctAnswer: 'Correct answer', removeQuestion: 'Remove', incompleteQuestion: 'Add at least one test question and complete all four answer options.', questionLimit: 'Maximum 10 questions per test.', exercise: 'Coding exercise', instructions: 'Exercise instructions', addCheck: 'Add check', checkLabel: 'Requirement', selector: 'CSS selector', checkType: 'Check type', expected: 'Expected value', property: 'CSS property', removeCheck: 'Remove check', invalidExercise: 'Complete the instructions and every check field.', preview: 'Lesson text preview', up: 'Move up', down: 'Move down', quizExplanation: 'Answer explanation (shown after submission)' },
-  ru: { heading: 'Уроки и модули', intro: 'Управление интерактивными уроками и практическими модулями курса', add: 'Добавить урок', choose: 'Выберите курс:', lessons: 'уроков', edit: 'Изменить', remove: 'Удалить', none: 'В этом курсе пока нет уроков.', first: 'Добавить первый урок', missingCourse: 'Курс не выбран.', courseLessons: 'уроки', total: 'Всего:', cancel: 'Отмена', save: 'Сохранить', course: 'Курс', title: 'Название урока', description: 'Краткое описание', theory: 'Материал урока', required: 'Введите название урока', addTitle: 'Добавить урок', editTitle: 'Изменить урок', help: 'Добавьте материал урока на узбекском языке и начальный код для практики.', editorLanguage: 'Язык редактора', starterCode: 'Начальный код', uzbek: 'Узбекский', quiz: 'Вопросы теста', addQuestion: 'Добавить вопрос', question: 'Вопрос', answer: 'Ответ', correctAnswer: 'Правильный ответ', removeQuestion: 'Удалить', incompleteQuestion: 'Добавьте хотя бы один вопрос и заполните все четыре варианта ответа.', questionLimit: 'Максимум 10 вопросов в тесте.', exercise: 'Практическое задание', instructions: 'Инструкция', addCheck: 'Добавить проверку', checkLabel: 'Требование', selector: 'CSS-селектор', checkType: 'Тип проверки', expected: 'Ожидаемое значение', property: 'CSS-свойство', removeCheck: 'Удалить проверку', invalidExercise: 'Заполните инструкцию и все поля проверок.', preview: 'Предпросмотр текста урока', up: 'Вверх', down: 'Вниз', quizExplanation: 'Пояснение к ответу (после теста)' },
-  uz: { heading: 'Darslar va modullar boshqaruvi', intro: 'Har bir kursdagi interaktiv darslar va amaliy modullarni boshqarish', add: 'Yangi dars qo‘shish', choose: 'Kursni tanlang:', lessons: 'ta dars', edit: 'Tahrirlash', remove: 'O‘chirish', none: 'Bu kursda hali darslar yo‘q.', first: 'Birinchi darsni qo‘shish', missingCourse: 'Kurs tanlanmagan.', courseLessons: 'darslari', total: 'Jami:', cancel: 'Bekor qilish', save: 'Saqlash', course: 'Kurs', title: 'Dars sarlavhasi', description: 'Qisqa tavsif', theory: 'Dars matni', required: 'Dars sarlavhasi majburiy', addTitle: 'Yangi dars qo‘shish', editTitle: 'Darsni tahrirlash', help: 'Dars matnini o‘zbek tilida kiriting va amaliyot uchun boshlang‘ich kodni qo‘shing.', editorLanguage: 'IDE dasturlash tili', starterCode: 'Boshlang‘ich kod', uzbek: 'O‘zbekcha', quiz: 'Test savollari', addQuestion: 'Savol qo‘shish', question: 'Savol', answer: 'Javob varianti', correctAnswer: 'To‘g‘ri javob', removeQuestion: 'O‘chirish', incompleteQuestion: 'Kamida bitta test savolini qo‘shib, to‘rtta javob variantini to‘ldiring.', questionLimit: 'Har bir testda eng ko‘pi 10 ta savol.', exercise: 'Kod mashqi', instructions: 'Vazifa yo‘riqnomasi', addCheck: 'Tekshiruv qo‘shish', checkLabel: 'Tekshiruv talabi', selector: 'CSS selektor', checkType: 'Tekshirish turi', expected: 'Kutilgan qiymat', property: 'CSS xususiyati', removeCheck: 'Tekshiruvni o‘chirish', invalidExercise: 'Mashq yo‘riqnomasi va barcha tekshiruv maydonlarini to‘ldiring.', preview: 'Dars matni ko‘rinishi', up: 'Yuqoriga', down: 'Pastga', quizExplanation: 'Javob izohi (testdan keyin ko‘rsatiladi)' },
+  en: { heading: 'Lessons and Modules', intro: 'Manage interactive lessons and practical modules for each course', add: 'Add lesson', choose: 'Choose a course:', lessons: 'lessons', edit: 'Edit', remove: 'Delete', none: 'No lessons in this course yet.', first: 'Add the first lesson', missingCourse: 'No course selected.', courseLessons: 'lessons', total: 'Total:', cancel: 'Cancel', save: 'Save', course: 'Course', title: 'Lesson title', description: 'Short description', theory: 'Lesson text', required: 'Lesson title is required', addTitle: 'Add lesson', editTitle: 'Edit lesson', help: 'Add the lesson content in Uzbek, then provide starter code for the playground.', editorLanguage: 'Playground language', starterCode: 'Starter code', uzbek: 'Uzbek', quiz: 'Test questions', addQuestion: 'Add question', question: 'Question', answer: 'Answer', correctAnswer: 'Correct answer', removeQuestion: 'Remove', incompleteQuestion: 'Add at least one test question and complete all four answer options.', questionLimit: 'Maximum 10 questions per test.', exercise: 'Coding exercise', instructions: 'Exercise instructions', addCheck: 'Add check', checkLabel: 'Requirement', checkLabelPlaceholder: 'Check description (Uzbek)', selector: 'CSS selector', selectorPlaceholder: 'Selector (e.g. h1)', checkType: 'Check type', expected: 'Expected value', expectedText: 'Expected text', property: 'CSS property', removeCheck: 'Remove check', invalidExercise: 'Complete the instructions and every check field.', preview: 'Lesson text preview', up: 'Move up', down: 'Move down', quizExplanation: 'Answer explanation (shown after submission)' },
+  ru: { heading: 'Уроки и модули', intro: 'Управление интерактивными уроками и практическими модулями курса', add: 'Добавить урок', choose: 'Выберите курс:', lessons: 'уроков', edit: 'Изменить', remove: 'Удалить', none: 'В этом курсе пока нет уроков.', first: 'Добавить первый урок', missingCourse: 'Курс не выбран.', courseLessons: 'уроки', total: 'Всего:', cancel: 'Отмена', save: 'Сохранить', course: 'Курс', title: 'Название урока', description: 'Краткое описание', theory: 'Материал урока', required: 'Введите название урока', addTitle: 'Добавить урок', editTitle: 'Изменить урок', help: 'Добавьте материал урока на узбекском языке и начальный код для практики.', editorLanguage: 'Язык редактора', starterCode: 'Начальный код', uzbek: 'Узбекский', quiz: 'Вопросы теста', addQuestion: 'Добавить вопрос', question: 'Вопрос', answer: 'Ответ', correctAnswer: 'Правильный ответ', removeQuestion: 'Удалить', incompleteQuestion: 'Добавьте хотя бы один вопрос и заполните все четыре варианта ответа.', questionLimit: 'Максимум 10 вопросов в тесте.', exercise: 'Практическое задание', instructions: 'Инструкция', addCheck: 'Добавить проверку', checkLabel: 'Требование', checkLabelPlaceholder: 'Описание проверки (на узбекском)', selector: 'CSS-селектор', selectorPlaceholder: 'Селектор (например: h1)', checkType: 'Тип проверки', expected: 'Ожидаемое значение', expectedText: 'Ожидаемый текст', property: 'CSS-свойство', removeCheck: 'Удалить проверку', invalidExercise: 'Заполните инструкцию и все поля проверок.', preview: 'Предпросмотр текста урока', up: 'Вверх', down: 'Вниз', quizExplanation: 'Пояснение к ответу (после теста)' },
+  uz: { heading: 'Darslar va modullar boshqaruvi', intro: 'Har bir kursdagi interaktiv darslar va amaliy modullarni boshqarish', add: 'Yangi dars qo‘shish', choose: 'Kursni tanlang:', lessons: 'ta dars', edit: 'Tahrirlash', remove: 'O‘chirish', none: 'Bu kursda hali darslar yo‘q.', first: 'Birinchi darsni qo‘shish', missingCourse: 'Kurs tanlanmagan.', courseLessons: 'darslari', total: 'Jami:', cancel: 'Bekor qilish', save: 'Saqlash', course: 'Kurs', title: 'Dars sarlavhasi', description: 'Qisqa tavsif', theory: 'Dars matni', required: 'Dars sarlavhasi majburiy', addTitle: 'Yangi dars qo‘shish', editTitle: 'Darsni tahrirlash', help: 'Dars matnini o‘zbek tilida kiriting va amaliyot uchun boshlang‘ich kodni qo‘shing.', editorLanguage: 'IDE dasturlash tili', starterCode: 'Boshlang‘ich kod', uzbek: 'O‘zbekcha', quiz: 'Test savollari', addQuestion: 'Savol qo‘shish', question: 'Savol', answer: 'Javob varianti', correctAnswer: 'To‘g‘ri javob', removeQuestion: 'O‘chirish', incompleteQuestion: 'Kamida bitta test savolini qo‘shib, to‘rtta javob variantini to‘ldiring.', questionLimit: 'Har bir testda eng ko‘pi 10 ta savol.', exercise: 'Kod mashqi', instructions: 'Vazifa yo‘riqnomasi', addCheck: 'Tekshiruv qo‘shish', checkLabel: 'Tekshiruv talabi', checkLabelPlaceholder: 'Tekshiruv tavsifi (O‘zbekcha)', selector: 'CSS selektor', selectorPlaceholder: 'Selektor (masalan: h1)', checkType: 'Tekshirish turi', expected: 'Kutilgan qiymat', expectedText: 'Kutilgan matn', property: 'CSS xususiyati', removeCheck: 'Tekshiruvni o‘chirish', invalidExercise: 'Mashq yo‘riqnomasi va barcha tekshiruv maydonlarini to‘ldiring.', preview: 'Dars matni ko‘rinishi', up: 'Yuqoriga', down: 'Pastga', quizExplanation: 'Javob izohi (testdan keyin ko‘rsatiladi)' },
 } as const;
 
 const translatedLessonFields = {
@@ -98,6 +98,23 @@ const getEditorLanguage = (languageCode: string): NonNullable<LevelItem['editorL
   if (normalized === 'python' || normalized === 'py') return 'python';
   return 'html';
 };
+
+function defaultExerciseCheckLabel(type: ExerciseCheck['type'], selector = '', expected = ''): string {
+  const cleanSelector = selector.trim();
+  const cleanExpected = expected.trim();
+  if (type === 'element') {
+    return cleanSelector
+      ? `Sahifada <${cleanSelector}> elementi mavjud bo‘lsin`
+      : 'Kerakli HTML element mavjud bo‘lsin';
+  }
+  if (type === 'text') {
+    if (cleanSelector && cleanExpected) return `<${cleanSelector}> elementi ichida "${cleanExpected}" matni bo‘lsin`;
+    return cleanSelector
+      ? `<${cleanSelector}> elementi kutilgan matnni o‘z ichiga olsin`
+      : 'Element kutilgan matnni o‘z ichiga olsin';
+  }
+  return 'CSS uslubi to‘g‘ri qo‘llangan bo‘lsin';
+}
 
 export default function AdminLessonsPage() {
   const { language, tr, formatText } = useI18n();
@@ -314,22 +331,22 @@ export default function AdminLessonsPage() {
       html: {
         starterCode: '<h1>Salom, dunyo!</h1>',
         instructions: 'Sahifada “Salom, dunyo!” matnli sarlavha yarating.',
-        check: { label: 'Sarlavha matni', selector: 'h1', type: 'text', expected: 'Salom, dunyo!' },
+        check: { label: '<h1> elementi ichida "Salom, dunyo!" matni bo‘lsin', selector: 'h1', type: 'text', expected: 'Salom, dunyo!' },
       },
       css: {
         starterCode: 'h1 {\n  color: red;\n}',
         instructions: 'Sarlavha rangini qizil rangga o‘zgartiring.',
-        check: { label: 'Sarlavha rangi', selector: 'h1', type: 'style', property: 'color', expected: 'red' },
+        check: { label: 'CSS uslubi to‘g‘ri qo‘llangan bo‘lsin', selector: 'h1', type: 'style', property: 'color', expected: 'red' },
       },
       javascript: {
         starterCode: "function salomBer() {\n  return 'Salom, dunyo!';\n}\n\ndocument.getElementById('output').textContent = salomBer();",
         instructions: 'salomBer funksiyasini yozing va natijani sahifadagi #output elementiga chiqaring.',
-        check: { label: 'Funksiya natijasi', selector: '#output', type: 'text', expected: 'Salom, dunyo!' },
+        check: { label: '<#output> elementi ichida "Salom, dunyo!" matni bo‘lsin', selector: '#output', type: 'text', expected: 'Salom, dunyo!' },
       },
       python: {
         starterCode: 'print("Salom, dunyo!")',
         instructions: 'Salom, dunyo! matnini chiqaradigan Python kodini yozing.',
-        check: { label: 'Chiqariladigan matn', selector: 'pre', type: 'text', expected: 'Salom, dunyo!' },
+        check: { label: '<pre> elementi ichida "Salom, dunyo!" matni bo‘lsin', selector: 'pre', type: 'text', expected: 'Salom, dunyo!' },
       },
     };
     const template = templates[editorLanguage];
@@ -401,10 +418,17 @@ export default function AdminLessonsPage() {
   };
 
   const addExerciseCheck = () => setExerciseChecks(current => [...current, {
-    id: crypto.randomUUID(), label: '', selector: '', type: 'element',
+    id: crypto.randomUUID(), label: defaultExerciseCheckLabel('element'), selector: '', type: 'element',
   }]);
   const updateExerciseCheck = (checkId: string, updates: Partial<ExerciseCheck>) => {
-    setExerciseChecks(current => current.map(check => check.id === checkId ? { ...check, ...updates } : check));
+    setExerciseChecks(current => current.map(check => {
+      if (check.id !== checkId) return check;
+      const labelIsDefault = check.label === defaultExerciseCheckLabel(check.type, check.selector, check.expected);
+      const updated = { ...check, ...updates };
+      return labelIsDefault
+        ? { ...updated, label: defaultExerciseCheckLabel(updated.type, updated.selector, updated.expected) }
+        : updated;
+    }));
   };
   const updateLessonTranslation = (locale: 'uz' | 'ru' | 'en', field: 'title' | 'description' | 'theory', value: string) => {
     setTranslations(current => ({
@@ -1094,16 +1118,16 @@ export default function AdminLessonsPage() {
                 </label>
                 {exerciseChecks.map((check, index) => <fieldset key={check.id} className="space-y-2 rounded-lg border border-white/10 p-3">
                   <legend className="px-1 text-[10px] text-slate-400">{text.checkLabel} {index + 1}</legend>
-                  <input aria-label={text.checkLabel} value={check.label} onChange={event => updateExerciseCheck(check.id, { label: event.target.value })} placeholder={text.checkLabel} className="w-full rounded-lg border border-white/10 bg-[#060914] px-3 py-2 text-white focus:border-neon-cyan focus:outline-none" />
+                  <input aria-label={text.checkLabel} value={check.label} onChange={event => updateExerciseCheck(check.id, { label: event.target.value })} placeholder={text.checkLabelPlaceholder} className="w-full rounded-lg border border-white/10 bg-[#060914] px-3 py-2 text-white focus:border-neon-cyan focus:outline-none" />
                   <div className="grid gap-2 sm:grid-cols-2">
-                    <input aria-label={text.selector} value={check.selector} onChange={event => updateExerciseCheck(check.id, { selector: event.target.value })} placeholder={text.selector + ' (masalan, h1)'} className="w-full rounded-lg border border-white/10 bg-[#060914] px-3 py-2 text-white focus:border-neon-cyan focus:outline-none" />
+                    <input aria-label={text.selector} value={check.selector} onChange={event => updateExerciseCheck(check.id, { selector: event.target.value })} placeholder={text.selectorPlaceholder} className="w-full rounded-lg border border-white/10 bg-[#060914] px-3 py-2 text-white focus:border-neon-cyan focus:outline-none" />
                     <select aria-label={text.checkType} value={check.type} onChange={event => updateExerciseCheck(check.id, { type: event.target.value as ExerciseCheck['type'] })} className="w-full rounded-lg border border-white/10 bg-[#060914] px-3 py-2 text-white focus:border-neon-cyan focus:outline-none">
                       <option value="element">Element mavjud</option><option value="text">Matn ichida bor</option><option value="style">CSS qiymati</option>
                     </select>
                   </div>
                   {(check.type === 'text' || check.type === 'style') && <div className="grid gap-2 sm:grid-cols-2">
                     {check.type === 'style' && <input aria-label={text.property} value={check.property || ''} onChange={event => updateExerciseCheck(check.id, { property: event.target.value })} placeholder={text.property + ' (color)'} className="w-full rounded-lg border border-white/10 bg-[#060914] px-3 py-2 text-white focus:border-neon-cyan focus:outline-none" />}
-                    <input aria-label={text.expected} value={check.expected || ''} onChange={event => updateExerciseCheck(check.id, { expected: event.target.value })} placeholder={text.expected} className="w-full rounded-lg border border-white/10 bg-[#060914] px-3 py-2 text-white focus:border-neon-cyan focus:outline-none" />
+                    <input aria-label={text.expected} value={check.expected || ''} onChange={event => updateExerciseCheck(check.id, { expected: event.target.value })} placeholder={check.type === 'text' ? text.expectedText : text.expected} className="w-full rounded-lg border border-white/10 bg-[#060914] px-3 py-2 text-white focus:border-neon-cyan focus:outline-none" />
                   </div>}
                   <button type="button" onClick={() => setExerciseChecks(current => current.filter(item => item.id !== check.id))} className="text-[10px] text-rose-300">{text.removeCheck}</button>
                 </fieldset>)}

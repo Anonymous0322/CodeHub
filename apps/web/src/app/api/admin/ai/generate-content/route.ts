@@ -13,6 +13,27 @@ const LANGUAGE_NAMES: Record<'uz' | 'ru' | 'en', string> = {
   en: 'English',
 };
 
+const CHECK_LABEL_EXAMPLES = {
+  uz: {
+    element: 'Sahifada <h1> elementi mavjud bo‘lsin',
+    text: '<p> elementi ichida "Hello" matni bo‘lsin',
+    output: '<#output> elementi ichida kutilgan natija bo‘lsin',
+    style: 'CSS uslubi to‘g‘ri qo‘llangan bo‘lsin',
+  },
+  ru: {
+    element: 'На странице должен быть элемент <h1>',
+    text: 'Внутри элемента <p> должен быть текст "Hello"',
+    output: 'Элемент <#output> должен содержать ожидаемый результат',
+    style: 'Стиль CSS должен быть применён правильно',
+  },
+  en: {
+    element: 'The page should contain the required <h1> element',
+    text: 'The <p> element should contain the text "Hello"',
+    output: 'The <#output> element should contain the expected result',
+    style: 'The CSS style should be applied correctly',
+  },
+} satisfies Record<'uz' | 'ru' | 'en', Record<'element' | 'text' | 'output' | 'style', string>>;
+
 export async function POST(request: Request) {
   try {
     const auth = await requireAdministrator(request);
@@ -57,29 +78,32 @@ Keep all code snippets syntactically valid ${programmingLanguage}.
 For Beginner difficulty, use simple, clear, encouraging explanations with zero unexplained jargon.
 Keep lesson explanations concise and well-structured: use short sections and bullets, avoid repetition, and keep each explanation to a few sentences so the complete JSON fits within the token limit.
 For "exerciseChecks":
+- Write every check "label" in the selected content language as a clear, student-facing explanation of what the student must achieve; avoid vague labels and do not use English when the selected language is Uzbek.
+- For Uzbek check labels, use natural Uzbek Latin with proper Uzbek apostrophes (for example: "Sahifada <h1> elementi mavjud bo‘lsin" and "<p> elementi ichida 'Hello' matni bo‘lsin").
 - Use type "element" to check that a tag/selector exists (e.g. selector: "h1").
 - Use type "text" ONLY to check text inside an element (never for CSS colors!).
 - Use type "style" to check CSS properties (e.g. selector: "p", property: "color", expected: "red" — NO trailing semicolon!).
 - Return [] for Python lessons (no browser DOM checks).`;
 
     const exampleCheckByLang = (() => {
+      const labels = CHECK_LABEL_EXAMPLES[contentLanguage];
       const lower = programmingLanguage.toLowerCase();
       if (lower === 'css') {
         return `[
-    { "id": "chk-1", "label": "Paragraph color is styled", "selector": "p", "type": "style", "property": "color", "expected": "red" }
+    { "id": "chk-1", "label": ${JSON.stringify(labels.style)}, "selector": "p", "type": "style", "property": "color", "expected": "red" }
   ]`;
       }
       if (lower === 'javascript' || lower === 'js') {
         return `[
-    { "id": "chk-1", "label": "Output element shows the expected result", "selector": "#output", "type": "text", "expected": "EXPECTED_RESULT" }
+    { "id": "chk-1", "label": ${JSON.stringify(labels.output)}, "selector": "#output", "type": "text", "expected": "EXPECTED_RESULT" }
   ]`;
       }
       if (lower === 'python' || lower === 'py') {
         return `[]`;
       }
       return `[
-    { "id": "chk-1", "label": "Has required HTML element", "selector": "h1", "type": "element" },
-    { "id": "chk-2", "label": "Element contains expected text", "selector": "p", "type": "text", "expected": "Hello" }
+    { "id": "chk-1", "label": ${JSON.stringify(labels.element)}, "selector": "h1", "type": "element" },
+    { "id": "chk-2", "label": ${JSON.stringify(labels.text)}, "selector": "p", "type": "text", "expected": "Hello" }
   ]`;
     })();
 

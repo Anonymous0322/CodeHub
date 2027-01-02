@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/components/ui/providers';
-import { LessonExercise } from '@/store/courseStore';
+import { ExerciseCheck, LessonExercise } from '@/store/courseStore';
 
 type PlaygroundLanguage = 'html' | 'css' | 'javascript' | 'python';
 
@@ -34,13 +34,25 @@ const FILE_NAMES: Record<PlaygroundLanguage, string> = {
 };
 
 const CHECK_LABEL_TRANSLATIONS: Record<string, string> = {
-  'Has required HTML element': 'Kerakli HTML element mavjud',
-  'Element contains expected text': 'Element kutilgan matnni o‘z ichiga oladi',
-  'Has output element': 'Chiqish elementi mavjud',
-  'CSS style check': 'CSS uslubi tekshiruvi',
-  'Output text check': 'Chiqish matni tekshiruvi',
-  'Element exists check': 'Element mavjudligini tekshirish',
+  'Has output element': 'Chiqish elementi mavjud bo‘lsin',
+  'CSS style check': 'CSS uslubi to‘g‘ri qo‘llangan bo‘lsin',
+  'Output text check': 'Chiqish elementi kutilgan matnni o‘z ichiga olsin',
+  'Element exists check': 'Kerakli HTML element mavjud bo‘lsin',
 };
+
+function getLocalizedCheckLabel(check: ExerciseCheck, formatText: (text: string) => string): string {
+  if (check.label === 'Has required HTML element') {
+    return check.selector
+      ? `Sahifada <${check.selector}> elementi mavjud bo‘lsin`
+      : 'Kerakli HTML element mavjud bo‘lsin';
+  }
+  if (check.label === 'Element contains expected text') {
+    return check.selector && check.expected
+      ? `<${check.selector}> elementi ichida "${check.expected}" matni bo‘lsin`
+      : 'Element kutilgan matnni o‘z ichiga olsin';
+  }
+  return CHECK_LABEL_TRANSLATIONS[check.label] || formatText(check.label);
+}
 
 const COMPLETIONS: Record<PlaygroundLanguage, CompletionItem[]> = {
   html: [
@@ -703,7 +715,7 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
                     {checkResults?.[check.id] ? '✓' : checkResults ? '✕' : '○'}
                   </span>
                   <span className="text-slate-700 dark:text-slate-300">
-                    {language === 'uz' ? CHECK_LABEL_TRANSLATIONS[check.label] || formatText(check.label) : formatText(check.label)}
+                    {language === 'uz' ? getLocalizedCheckLabel(check, formatText) : formatText(check.label)}
                   </span>
                   {checkResults && (
                     <span className={`ml-auto font-semibold ${checkResults[check.id] ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
