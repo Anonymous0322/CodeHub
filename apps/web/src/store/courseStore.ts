@@ -391,13 +391,14 @@ export const useCourseStore = create<CourseState>((set, get) => ({
       else window.localStorage.removeItem(SELECTED_CATEGORY_STORAGE_KEY);
     }
     try {
-      const { data: { user }, error: userError } = await getSupabase().auth.getUser();
-      if (userError) throw userError;
-      if (!user) return { success: true, message: 'Yo‘nalish tanlovi qurilmada saqlandi.' };
-      const { error } = await getSupabase()
+      const supabase = getSupabase();
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!session?.user) return { success: true, message: 'Yo‘nalish tanlovi qurilmada saqlandi.' };
+      const { error } = await supabase
         .from('profiles')
         .update({ selected_category_id: id })
-        .eq('id', user.id);
+        .eq('id', session.user.id);
       if (error) throw error;
       return { success: true, message: 'Yo‘nalish tanlovi profilga saqlandi.' };
     } catch (error) {

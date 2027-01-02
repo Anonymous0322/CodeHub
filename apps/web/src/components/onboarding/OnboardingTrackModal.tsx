@@ -21,7 +21,6 @@ export function OnboardingTrackModal() {
   const [preferenceReady, setPreferenceReady] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
   const [choice, setChoice] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
   const closeModal = useCallback(() => {
     setOpen(false);
@@ -68,7 +67,6 @@ export function OnboardingTrackModal() {
     const openPicker = () => {
       setChoice(selectedCategoryId);
       setStep(1);
-      setSaveError('');
       setOpen(true);
     };
     window.addEventListener('codehub:open-track-modal', openPicker);
@@ -87,15 +85,13 @@ export function OnboardingTrackModal() {
   const saveTrack = async () => {
     if (!choice || saving) return;
     setSaving(true);
-    setSaveError('');
-    const result = await setSelectedCategoryId(choice);
-    setSaving(false);
-    if (!result.success) {
-      setSaveError(result.message);
-      return;
+    try {
+      await setSelectedCategoryId(choice);
+    } finally {
+      setSaving(false);
+      setOpen(false);
+      setDismissed(false);
     }
-    setOpen(false);
-    setDismissed(false);
   };
 
   return (
@@ -155,7 +151,6 @@ export function OnboardingTrackModal() {
                       onClick={() => {
                         setChoice(category.id);
                         setStep(2);
-                        setSaveError('');
                       }}
                       className={`rounded-2xl border p-4 text-left transition-colors ${
                         choice === category.id
@@ -214,7 +209,6 @@ export function OnboardingTrackModal() {
               </div>
             )}
 
-            {saveError && <p role="alert" className="mt-4 text-sm text-rose-600 dark:text-rose-300">{saveError}</p>}
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
               {step === 2 ? (
                 <button

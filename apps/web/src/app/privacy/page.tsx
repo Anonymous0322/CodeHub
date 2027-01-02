@@ -9,7 +9,7 @@ const laws = [
 
 export default function PrivacyPage() {
   return <main className="mx-auto max-w-4xl px-5 py-12 sm:px-8 sm:py-16">
-    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">CodeHub</p>
+    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-700 dark:text-cyan-300">CodeHub</p>
     <h1 className="mt-3 font-[Space_Grotesk] text-4xl font-bold text-white">Maxfiylik siyosati</h1>
     <p className="mt-3 text-sm text-slate-400">Amal qilish sanasi: 2026-yil 17-noyabr</p>
 
@@ -17,17 +17,17 @@ export default function PrivacyPage() {
       <section className="rounded-2xl border border-white/10 bg-white/[0.035] p-5 text-sm leading-6 text-slate-300">
         <h2 className="font-semibold text-white">Xizmatni yurituvchi va aloqa</h2>
         <p className="mt-2">CodeHub loyihasini yurituvchi: <strong className="text-white">Ruhiddinov Behruz</strong>. Loyiha yuridik shaxs yoki yakka tartibdagi tadbirkor nomidan yuritiladimi — bu ma’lumot hozircha taqdim etilmagan.</p>
-        <p>Email: <a className="text-cyan-300 underline" href="mailto:ruhiddinov03@gmail.com">ruhiddinov03@gmail.com</a> · Telefon: <a className="text-cyan-300 underline" href="tel:+998991916203">+998 99 191 62 03</a>.</p>
+        <p>Email: <a className="text-cyan-700 underline dark:text-cyan-300" href="mailto:ruhiddinov03@gmail.com">ruhiddinov03@gmail.com</a> · Telefon: <a className="text-cyan-700 underline dark:text-cyan-300" href="tel:+998991916203">+998 99 191 62 03</a>.</p>
         <p>Pochta manzili: hozircha taqdim etilmagan. Email pochta manzili o‘rnini bosmaydi.</p>
       </section>
 
-      <section className="rounded-2xl border border-amber-300/20 bg-amber-300/[0.05] p-5 text-sm leading-6 text-amber-100">
-        <h2 className="font-semibold">Muhim: voyaga yetmaganlar</h2>
+      <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm leading-6 text-amber-950/90 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-100/90">
+        <h2 className="font-semibold text-amber-900 dark:text-amber-200">Muhim: voyaga yetmaganlar</h2>
         <p className="mt-2">O‘zbekistonning “Shaxsga doir ma’lumotlar to‘g‘risida”gi Qonuni 21-moddasiga ko‘ra, voyaga yetmagan shaxsning ma’lumotlarini qayta ishlash uchun ota-onasi, vasiysi yoki homiysining yozma, shu jumladan elektron hujjat shaklidagi roziligi talab etiladi. Hozirgi CodeHub ro‘yxatdan o‘tish jarayoni bunday rozilikni so‘ramaydi yoki tekshirmaydi. Shu sababli ota-ona yoki vasiyning qonuniy roziligi oldindan olinmaguncha 18 yoshga to‘lmagan shaxs hisob ochmasligi va xizmatdan foydalanmasligi kerak. Bu qoida bajarilishini CodeHub alohida tasdiqlamaguncha sayt voyaga yetmaganlar uchun rozilik jarayoni tayyor deb hisoblanmasin.</p>
       </section>
 
-      <section className="rounded-2xl border border-amber-300/20 bg-amber-300/[0.05] p-5 text-sm leading-6 text-amber-100">
-        <h2 className="font-semibold">Muhim: ma’lumotlarning xorijda saqlanishi</h2>
+      <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm leading-6 text-amber-950/90 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-100/90">
+        <h2 className="font-semibold text-amber-900 dark:text-amber-200">Muhim: ma’lumotlarning xorijda saqlanishi</h2>
         <p className="mt-2">CodeHub’ning Supabase loyihasi siz bergan ma’lumotga ko‘ra Fransiyaning Parij (West EU, eu-west-3) hududida joylashgan. O‘zbekiston qonunining 27¹-moddasi xorijda saqlanadigan shaxsga doir ma’lumotlar uchun tegishli himoya shartlarini belgilaydi. CodeHub operatori Supabase shartnomasi, zaxira nusxalari, xizmat ko‘rsatuvchi subpudratchilar va qonundagi himoya shartlariga muvofiqlikni tekshirishi kerak. Faqat ushbu siyosatni e’lon qilish xorijda ma’lumot saqlashga o‘z-o‘zidan qonuniy asos yaratmaydi. Muvofiqlik tekshirilgani haqida hozircha ma’lumot berilmagan.</p>
       </section>
     </div>
@@ -59,7 +59,7 @@ export default function PrivacyPage() {
       <section>
         <h2 className="text-lg font-semibold text-white">5. Xizmat ko‘rsatuvchilar va ma’lumot uzatish</h2>
         <p className="mt-2">CodeHub Supabase’dan tizimga kirish, ma’lumotlar bazasi va fayllarni saqlash uchun, Vercel’dan esa veb-ilovani joylashtirish va ishlatish uchun foydalanadi. Google va GitHub siz tanlagan kirish usulini tasdiqlaydi. Ular o‘z xizmatlari uchun zarur ma’lumotlarni tegishli shartlar asosida qayta ishlashi mumkin. CodeHub ma’lumotlaringizni sotmaydi.</p>
-        <p className="mt-2">Supabase ma’lumotlar bazasi Fransiyada joylashgan. Qonunning 15 va 27¹-moddalariga muvofiq, ma’lumotlarni chegaradan tashqariga uzatish va xorijda saqlash uchun zarur huquqiy asos hamda himoya choralarini operator tekshirishi lozim. Ma’lumotlarning Fransiyada saqlanishi ushbu talablar bajarilganini o‘z-o‘zidan anglatmaydi. Ma’lumot oluvchilar va uzatish asoslari haqida <a className="text-cyan-300 underline" href="mailto:ruhiddinov03@gmail.com">ruhiddinov03@gmail.com</a> orqali so‘rashingiz mumkin.</p>
+        <p className="mt-2">Supabase ma’lumotlar bazasi Fransiyada joylashgan. Qonunning 15 va 27¹-moddalariga muvofiq, ma’lumotlarni chegaradan tashqariga uzatish va xorijda saqlash uchun zarur huquqiy asos hamda himoya choralarini operator tekshirishi lozim. Ma’lumotlarning Fransiyada saqlanishi ushbu talablar bajarilganini o‘z-o‘zidan anglatmaydi. Ma’lumot oluvchilar va uzatish asoslari haqida <a className="text-cyan-700 underline dark:text-cyan-300" href="mailto:ruhiddinov03@gmail.com">ruhiddinov03@gmail.com</a> orqali so‘rashingiz mumkin.</p>
       </section>
       <section>
         <h2 className="text-lg font-semibold text-white">6. Brauzer xotirasi</h2>
@@ -72,7 +72,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2 className="text-lg font-semibold text-white">8. Huquqlaringiz va murojaat tartibi</h2>
-        <p className="mt-2">Qonunda ko‘rsatilgan doirada ma’lumotlaringiz bor-yo‘qligini bilish, qayta ishlash maqsadi va asoslari haqida ma’lumot so‘rash, rozilikka asoslangan ishlovni bekor qilish, qonundagi shartlarda ishlovni to‘xtatishni talab qilish hamda vakolatli organga yoki sudga murojaat qilish huquqlaringiz bor. Ma’lumotni tuzatish so‘rovlarini qonundagi muddatlarda, shu jumladan 11-moddadagi talablarni hisobga olib ko‘rib chiqamiz. Murojaat: <a className="text-cyan-300 underline" href="mailto:ruhiddinov03@gmail.com">ruhiddinov03@gmail.com</a>.</p>
+        <p className="mt-2">Qonunda ko‘rsatilgan doirada ma’lumotlaringiz bor-yo‘qligini bilish, qayta ishlash maqsadi va asoslari haqida ma’lumot so‘rash, rozilikka asoslangan ishlovni bekor qilish, qonundagi shartlarda ishlovni to‘xtatishni talab qilish hamda vakolatli organga yoki sudga murojaat qilish huquqlaringiz bor. Ma’lumotni tuzatish so‘rovlarini qonundagi muddatlarda, shu jumladan 11-moddadagi talablarni hisobga olib ko‘rib chiqamiz. Murojaat: <a className="text-cyan-700 underline dark:text-cyan-300" href="mailto:ruhiddinov03@gmail.com">ruhiddinov03@gmail.com</a>.</p>
       </section>
       <section>
         <h2 className="text-lg font-semibold text-white">9. Himoya va ommaviy kontent</h2>
@@ -84,10 +84,10 @@ export default function PrivacyPage() {
       </section>
       <section className="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
         <h2 className="text-lg font-semibold text-white">Rasmiy huquqiy manbalar</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5">{laws.map(law => <li key={law.href}><a className="text-cyan-300 underline" href={law.href} target="_blank" rel="noreferrer">{law.title} — LexUZ</a></li>)}</ul>
+        <ul className="mt-2 list-disc space-y-1 pl-5">{laws.map(law => <li key={law.href}><a className="text-cyan-700 underline dark:text-cyan-300" href={law.href} target="_blank" rel="noreferrer">{law.title} — LexUZ</a></li>)}</ul>
         <p className="mt-3 text-xs leading-5 text-slate-400">Moddalar havolalari ma’lumot uchun keltirildi; sahifa huquqiy xulosa emas. Xizmat operatori qonunlarning amaldagi tahririni, haqiqiy ma’lumotlar oqimini va xizmat ko‘rsatuvchilar shartlarini tekshirishi shart.</p>
       </section>
     </div>
-    <Link href="/" className="mt-8 inline-flex text-sm text-cyan-300 hover:underline">← Bosh sahifa</Link>
+    <Link href="/" className="mt-8 inline-flex text-sm text-cyan-700 hover:underline dark:text-cyan-300">← Bosh sahifa</Link>
   </main>;
 }
