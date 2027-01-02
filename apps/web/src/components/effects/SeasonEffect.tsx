@@ -198,5 +198,5 @@ export function SeasonEffect({ season }: SeasonEffectProps) {
 
   if (season === 'off') return null;
 
-  return <canvas ref={canvasRef} aria-hidden="true" className="fixed inset-0 w-full h-full pointer-events-none z-50" />;
+  return <canvas ref={canvasRef} aria-hidden="true" className="season-effect-canvas fixed inset-0 w-full h-full pointer-events-none z-50" />;
 }

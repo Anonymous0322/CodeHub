@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { AppAccess } from '@/components/auth/AppAccess';
 import { SeasonProvider } from '@/components/effects/SeasonProvider';
+import { CommandPalette } from '@/components/ui/CommandPalette';
 import { Providers } from '@/components/ui/providers';
 import './globals.css';
 
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Providers>
           <SeasonProvider>
             <AppAccess>{children}</AppAccess>
+            <CommandPalette />
           </SeasonProvider>
         </Providers>
       </body>

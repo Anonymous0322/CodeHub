@@ -61,6 +61,11 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+html.challenge-focus nav,
+html.challenge-focus .season-effect-canvas {
+  display: none;
+}
+
 a {
   color: inherit;
   text-decoration: none;

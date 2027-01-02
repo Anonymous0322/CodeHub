@@ -266,7 +266,7 @@ export default function AdminSettingsPage() {
         </p>
       </div>
 
-      <section className="admin-card space-y-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl sm:p-6">
+      <section className="admin-card space-y-4 rounded-2xl border border-white/10 bg-zinc-900/50 p-5 backdrop-blur-xl sm:p-6">
         <div>
           <h2 className="text-base font-bold text-white">Fasl effektlari (Sayt vibe)</h2>
           <p className="mt-1 text-xs text-slate-400">
@@ -275,11 +275,11 @@ export default function AdminSettingsPage() {
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {([
-            { mode: 'winter', label: 'Qish (Yangi yil)', symbol: '❄' },
-            { mode: 'spring', label: 'Bahor', symbol: '✿' },
-            { mode: 'summer', label: 'Yoz', symbol: '☀' },
-            { mode: 'autumn', label: 'Kuz', symbol: '🍂' },
-            { mode: 'off', label: "O'chirilgan", symbol: '○' },
+            { mode: 'winter', label: tr('Qish (Yangi yil)', 'Зима (Новый год)', 'Winter (New Year)'), symbol: '❄' },
+            { mode: 'spring', label: tr('Bahor', 'Весна', 'Spring'), symbol: '✿' },
+            { mode: 'summer', label: tr('Yoz', 'Лето', 'Summer'), symbol: '☀' },
+            { mode: 'autumn', label: tr('Kuz', 'Осень', 'Autumn'), symbol: '🍂' },
+            { mode: 'off', label: tr('O‘chirilgan', 'Выключено', 'Off'), symbol: '○' },
           ] satisfies { mode: SeasonMode; label: string; symbol: string }[]).map(option => {
             const isActive = seasonMode === option.mode;
             return (
@@ -313,7 +313,7 @@ export default function AdminSettingsPage() {
       </section>
 
       {/* System info */}
-      <div className="admin-card p-6 rounded-2xl border border-white/10 bg-[#0a0f24]">
+      <div className="admin-card rounded-2xl border border-white/10 bg-zinc-900/50 p-6 backdrop-blur-xl">
         <h2 className="text-sm font-bold text-white mb-4">{tr('Tizim holati', 'Состояние системы', 'System status')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
@@ -338,7 +338,7 @@ export default function AdminSettingsPage() {
       </div>
 
       {/* Groq & OpenRouter AI Settings */}
-      <form onSubmit={saveAiPrefs} className="admin-card space-y-5 rounded-2xl border border-violet-400/20 bg-[#0a0f24] p-5 sm:p-6 text-xs">
+      <form onSubmit={saveAiPrefs} className="admin-card space-y-5 rounded-2xl border border-white/10 bg-zinc-900/50 p-5 text-xs backdrop-blur-xl sm:p-6">
         <div>
           <h2 className="text-base font-bold text-white">{tr('AI Dars Generator sozlamalari', 'Настройки AI генератора уроков', 'AI Lesson Generator Settings')}</h2>
           <p className="mt-1 text-slate-400">
@@ -363,7 +363,7 @@ export default function AdminSettingsPage() {
             <select
               value={groqModel}
               onChange={e => setGroqModel(e.target.value)}
-              className="w-full rounded-lg border border-white/10 bg-[#060913] px-2.5 py-2 font-mono text-[11px] text-white"
+              className="w-full rounded-lg border border-white/10 bg-zinc-950 px-2.5 py-2 font-mono text-[11px] text-white"
             >
               {FREE_GROQ_MODELS.map(m => <option key={m} value={m}>{m}</option>)}
             </select>
@@ -388,7 +388,7 @@ export default function AdminSettingsPage() {
             <select
               value={openrouterModel}
               onChange={e => setOpenrouterModel(e.target.value)}
-              className="w-full rounded-lg border border-white/10 bg-[#060913] px-2.5 py-2 font-mono text-[11px] text-white"
+              className="w-full rounded-lg border border-white/10 bg-zinc-950 px-2.5 py-2 font-mono text-[11px] text-white"
             >
               {FREE_OPENROUTER_MODELS.map(m => <option key={m} value={m}>{m}</option>)}
             </select>
@@ -406,14 +406,14 @@ export default function AdminSettingsPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <label className="space-y-1 text-slate-300">
             <span className="font-semibold">{tr('Asosiy provayder', 'Основной провайдер', 'Primary provider')}</span>
-            <select value={primaryProvider} onChange={e => setPrimaryProvider(e.target.value as AiProvider)} className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white">
+            <select value={primaryProvider} onChange={e => setPrimaryProvider(e.target.value as AiProvider)} className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-white">
               <option value="groq">Groq</option>
               <option value="openrouter">OpenRouter (:free)</option>
             </select>
           </label>
           <label className="space-y-1 text-slate-300">
             <span className="font-semibold">{tr('Max output tokens', 'Макс. токенов', 'Max output length')}</span>
-            <input type="number" min={512} max={8192} value={maxTokens} onChange={e => setMaxTokens(Math.min(8192, Math.max(512, Number(e.target.value) || 4096)))} className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white" />
+            <input type="number" min={512} max={8192} value={maxTokens} onChange={e => setMaxTokens(Math.min(8192, Math.max(512, Number(e.target.value) || 4096)))} className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-white" />
           </label>
           <label className="space-y-1 text-slate-300">
             <span className="font-semibold">Temperature ({temperature})</span>
@@ -440,7 +440,7 @@ export default function AdminSettingsPage() {
       </form>
 
       {/* Website Settings */}
-      <form onSubmit={saveSiteSettings} className="admin-card space-y-4 rounded-2xl border border-white/10 bg-[#0a0f24] p-5 sm:p-6 text-xs">
+      <form onSubmit={saveSiteSettings} className="admin-card space-y-4 rounded-2xl border border-white/10 bg-zinc-900/50 p-5 text-xs backdrop-blur-xl sm:p-6">
         <div>
           <h2 className="text-base font-bold text-white">{tr('Sayt sozlamalari', 'Настройки сайта', 'Website settings')}</h2>
           <p className="mt-1 text-slate-400">
@@ -451,11 +451,11 @@ export default function AdminSettingsPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="space-y-1 text-slate-300">
             <span className="font-semibold">{tr('Platforma nomi', 'Название платформы', 'Site name')}</span>
-            <input value={siteName} onChange={e => setSiteName(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white" />
+            <input value={siteName} onChange={e => setSiteName(e.target.value)} className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-white" />
           </label>
           <label className="space-y-1 text-slate-300">
             <span className="font-semibold">{tr('Asosiy til', 'Язык по умолчанию', 'Default language')}</span>
-            <select value={defaultLanguage} onChange={e => setDefaultLanguage(e.target.value as 'uz' | 'ru' | 'en')} className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white">
+            <select value={defaultLanguage} onChange={e => setDefaultLanguage(e.target.value as 'uz' | 'ru' | 'en')} className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-white">
               <option value="uz">Özbekça (UZ)</option>
               <option value="ru">Русский (RU)</option>
               <option value="en">English (EN)</option>
@@ -463,11 +463,11 @@ export default function AdminSettingsPage() {
           </label>
           <label className="space-y-1 text-slate-300">
             <span className="font-semibold">{tr('Shior (Tagline)', 'Слоган', 'Tagline')}</span>
-            <input value={siteTagline} onChange={e => setSiteTagline(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white" />
+            <input value={siteTagline} onChange={e => setSiteTagline(e.target.value)} className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-white" />
           </label>
           <label className="space-y-1 text-slate-300">
             <span className="font-semibold">{tr('Yordam email', 'Email поддержки', 'Support email')}</span>
-            <input type="email" value={supportEmail} onChange={e => setSupportEmail(e.target.value)} placeholder="support@codehub.uz" className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white" />
+            <input type="email" value={supportEmail} onChange={e => setSupportEmail(e.target.value)} placeholder="support@codehub.uz" className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-white" />
           </label>
         </div>
 
@@ -489,7 +489,7 @@ export default function AdminSettingsPage() {
         {announcementEnabled && (
           <label className="block space-y-1 text-slate-300">
             <span className="font-semibold">{tr('E‘lon matni', 'Текст объявления', 'Announcement text')}</span>
-            <textarea rows={2} value={announcementText} onChange={e => setAnnouncementText(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-white" />
+            <textarea rows={2} value={announcementText} onChange={e => setAnnouncementText(e.target.value)} className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-white" />
           </label>
         )}
 

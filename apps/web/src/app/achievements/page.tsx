@@ -44,7 +44,7 @@ export default function AchievementsPage() {
         }
       })
       .catch(() => {
-        if (!cancelled) setError(tr('Test natijalarini yuklab bölmadi. Internet va Supabase RLS sozlamalarini tekşiring.', 'Не удалось загрузить результаты тестов. Проверьте подключение и настройки RLS в Supabase.', 'Could not load quiz results. Check your internet connection and Supabase RLS settings.'));
+        if (!cancelled) setError(tr('Test natijalarini yuklab bo‘lmadi. Internet va Supabase RLS sozlamalarini tekshiring.', 'Не удалось загрузить результаты тестов. Проверьте подключение и настройки RLS в Supabase.', 'Could not load quiz results. Check your internet connection and Supabase RLS settings.'));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -60,69 +60,83 @@ export default function AchievementsPage() {
   const correctAnswers = resultList.reduce((sum, result) => sum + result.score, 0);
   const xp = completedCount * 20 + correctAnswers * 10;
   const achievements: Achievement[] = [
-    { id: 'first-lesson', title: tr('Birinçi qadam', 'Первый шаг', 'First step'), description: tr('Birinçi darsni yakunlang.', 'Завершите первый урок.', 'Complete your first lesson.'), unlocked: completedCount >= 1 },
-    { id: 'first-quiz', title: tr('Bilim sinovi', 'Проверка знаний', 'Knowledge check'), description: tr('Birinçi mini-testni topşiring.', 'Пройдите первый мини-тест.', 'Complete your first quiz.'), unlocked: resultList.length >= 1 },
-    { id: 'five-lessons', title: tr('Izçil öquvçi', 'Настойчивый ученик', 'Consistent learner'), description: tr('5 ta darsni yakunlang.', 'Завершите 5 уроков.', 'Complete 5 lessons.'), unlocked: completedCount >= 5 },
+    { id: 'first-lesson', title: tr('Birinchi qadam', 'Первый шаг', 'First step'), description: tr('Birinchi darsni yakunlang.', 'Завершите первый урок.', 'Complete your first lesson.'), unlocked: completedCount >= 1 },
+    { id: 'first-quiz', title: tr('Bilim sinovi', 'Проверка знаний', 'Knowledge check'), description: tr('Birinchi mini-testni topshiring.', 'Пройдите первый мини-тест.', 'Complete your first quiz.'), unlocked: resultList.length >= 1 },
+    { id: 'five-lessons', title: tr('Izchil o‘quvchi', 'Настойчивый ученик', 'Consistent learner'), description: tr('5 ta darsni yakunlang.', 'Завершите 5 уроков.', 'Complete 5 lessons.'), unlocked: completedCount >= 5 },
     { id: 'perfect-quiz', title: tr('A’lo natija', 'Идеальный результат', 'Perfect score'), description: tr('Mini-testlardan birini 100% natija bilan yakunlang.', 'Наберите 100% в одном из мини-тестов.', 'Score 100% on one of the quizzes.'), unlocked: resultList.some(result => result.percentage === 100) },
-    { id: 'three-quizzes', title: tr('Bilimdon', 'Эрудит', 'Quiz master'), description: tr('3 ta turli dars mini-testini topşiring.', 'Пройдите мини-тесты по 3 разным урокам.', 'Complete quizzes for 3 different lessons.'), unlocked: resultList.length >= 3 },
-    { id: 'active-week', title: tr('Faol öquvçi', 'Активный ученик', 'Active learner'), description: tr('Kamida 7 kun öquv faoliyati qayd etilsin.', 'Занимайтесь не менее 7 дней.', 'Record learning activity on at least 7 days.'), unlocked: activeDays.length >= 7 },
+    { id: 'three-quizzes', title: tr('Bilimdon', 'Эрудит', 'Quiz master'), description: tr('3 ta turli dars mini-testini topshiring.', 'Пройдите мини-тесты по 3 разным урокам.', 'Complete quizzes for 3 different lessons.'), unlocked: resultList.length >= 3 },
+    { id: 'active-week', title: tr('Faol o‘quvchi', 'Активный ученик', 'Active learner'), description: tr('Kamida 7 kun o‘quv faoliyati qayd etilsin.', 'Занимайтесь не менее 7 дней.', 'Record learning activity on at least 7 days.'), unlocked: activeDays.length >= 7 },
   ];
   const unlockedCount = achievements.filter(achievement => achievement.unlocked).length;
+  const level = Math.floor(xp / 500) + 1;
+  const levelProgress = xp % 500;
+  const rarityBorders = [
+    'border-sky-300/30 shadow-[0_0_24px_rgba(56,189,248,0.07)] hover:border-sky-200/60',
+    'border-indigo-300/30 shadow-[0_0_24px_rgba(99,102,241,0.08)] hover:border-indigo-200/60',
+    'border-violet-300/30 shadow-[0_0_24px_rgba(167,139,250,0.08)] hover:border-violet-200/60',
+    'border-amber-300/35 shadow-[0_0_24px_rgba(251,191,36,0.08)] hover:border-amber-200/60',
+  ];
 
   return (
-    <main className="mx-auto max-w-5xl px-5 py-12 sm:px-8">
-      <header className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#172448] via-[#0d1428] to-[#17102a] p-6 sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-neon-cyan">{tr('Öquv motivatsiyasi', 'Мотивация к обучению', 'Learning motivation')}</p>
-        <h1 className="mt-2 font-[Space_Grotesk] text-3xl font-semibold text-white sm:text-4xl">{tr('Yutuqlar va tajriba ballari', 'Достижения и очки опыта', 'Achievements and experience points')}</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">{tr('Har bir yakunlangan dars va mini-test natijasi tajriba ballariga qöşiladi. Yutuqlar sizning öquv jarayoningiz asosida oçiladi.', 'За каждый завершённый урок и мини-тест начисляются очки опыта. Достижения открываются по мере обучения.', 'Every completed lesson and quiz adds experience points. Achievements unlock as you make progress.')}</p>
-        {user ? (
-          <div className="mt-6 flex flex-wrap gap-3">
-            <div className="rounded-2xl border border-white/10 bg-black/20 px-5 py-4">
-              <p className="text-xs text-slate-400">Jami XP</p>
-              <p className="mt-1 font-[Space_Grotesk] text-3xl font-bold text-white">{loading ? '—' : xp} <span className="text-sm font-medium text-neon-cyan">XP</span></p>
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-300">{tr('O‘quv motivatsiyasi', 'Мотивация к обучению', 'Learning motivation')}</p>
+          <h1 className="mt-1 font-[Space_Grotesk] text-2xl font-semibold tracking-tight text-white sm:text-3xl">{tr('Yutuqlar va tajriba ballari', 'Достижения и очки опыта', 'Achievements and experience points')}</h1>
+        </div>
+        {user && <div className="flex flex-wrap gap-2 text-[11px]">
+          <span className="rounded-full border border-white/10 bg-zinc-900/60 px-3 py-1.5 text-zinc-300">{loading ? '—' : `${xp} XP`}</span>
+          <span className="rounded-full border border-white/10 bg-zinc-900/60 px-3 py-1.5 text-zinc-300">{loading ? '—' : correctAnswers} {tr('to‘g‘ri javob', 'правильных ответов', 'correct answers')}</span>
+          <span className="rounded-full border border-white/10 bg-zinc-900/60 px-3 py-1.5 text-zinc-300">{unlockedCount}/{achievements.length} {tr('ochiq', 'открыто', 'unlocked')}</span>
+        </div>}
+      </header>
+      {user ? (
+        <section className="mb-6 grid gap-4 rounded-xl border border-white/10 bg-zinc-900/50 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-white">{tr('Daraja', 'Уровень', 'Level')} {level} <span className="ml-1 font-normal text-zinc-500">· {tr('Keyingi daraja', 'Следующий уровень', 'Next level')}</span></p>
+              <p className="font-mono text-[11px] text-zinc-400">{loading ? '—' : `${levelProgress} / 500 XP`}</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-black/20 px-5 py-4">
-              <p className="text-xs text-slate-400">{tr('Oçiq yutuqlar', 'Открытые достижения', 'Unlocked achievements')}</p>
-              <p className="mt-1 font-[Space_Grotesk] text-3xl font-bold text-white">{unlockedCount}<span className="text-lg text-slate-500">/{achievements.length}</span></p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-black/20 px-5 py-4">
-              <p className="text-xs text-slate-400">{tr('Töğri javoblar', 'Правильные ответы', 'Correct answers')}</p>
-              <p className="mt-1 font-[Space_Grotesk] text-3xl font-bold text-white">{loading ? '—' : correctAnswers}</p>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+              <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-blue-400 shadow-[0_0_14px_rgba(99,102,241,0.35)] transition-all duration-700" style={{ width: `${loading ? 0 : levelProgress / 5}%` }} />
             </div>
           </div>
-        ) : (
-          <Link href="/auth/login" className="mt-6 inline-flex rounded-xl bg-gradient-to-r from-neon-blue to-neon-purple px-5 py-3 text-sm font-semibold text-white">{tr('Natijalarni saqlaş uçun tizimga kiring', 'Войдите, чтобы сохранять результаты', 'Sign in to save your results')}</Link>
-        )}
-      </header>
+          <p className="text-[11px] text-zinc-500">{tr('Dars: +20 XP · Testdagi har to‘g‘ri javob: +10 XP', 'Урок: +20 XP · Каждый правильный ответ: +10 XP', 'Lesson: +20 XP · Each correct quiz answer: +10 XP')}</p>
+        </section>
+      ) : (
+        <section className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-zinc-900/50 p-4">
+          <p className="text-sm text-zinc-400">{tr('Har bir yakunlangan dars va mini-test natijasi tajriba ballariga qo‘shiladi.', 'За каждый завершённый урок и мини-тест начисляются очки опыта.', 'Every completed lesson and quiz adds experience points.')}</p>
+          <Link href="/auth/login" className="inline-flex rounded-lg border border-indigo-400/25 bg-indigo-400/[0.08] px-4 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-400/[0.14]">{tr('Natijalarni saqlash uchun tizimga kiring', 'Войдите, чтобы сохранять результаты', 'Sign in to save your results')}</Link>
+        </section>
+      )}
 
-      <section className="mt-8">
+      <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-[Space_Grotesk] text-2xl font-semibold text-white">{tr('Yutuqlar', 'Достижения', 'Achievements')}</h2>
-            <p className="mt-1 text-sm text-slate-400">{tr('Darslarni öqing, mini-testlarni bajaring va yangi belgilarni oçing.', 'Изучайте уроки, проходите мини-тесты и открывайте новые награды.', 'Study lessons, take quizzes, and unlock new achievements.')}</p>
+            <h2 className="font-[Space_Grotesk] text-lg font-semibold text-white">{tr('Yutuqlar', 'Достижения', 'Achievements')}</h2>
+            <p className="mt-1 text-xs text-zinc-500">{tr('Darslarni o‘qing, mini-testlarni bajaring va yangi belgilarni oching.', 'Изучайте уроки, проходите мини-тесты и открывайте новые награды.', 'Study lessons, take quizzes, and unlock new achievements.')}</p>
           </div>
-          {user && <span className="text-xs text-slate-500">Dars: +20 XP · Testdagi har to‘g‘ri javob: +10 XP</span>}
         </div>
         {error && <p role="alert" className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-200">{error}</p>}
-        {user && loading ? <p className="mt-6 text-sm text-slate-400">{tr('Natijalar yuklanmoqda…', 'Загрузка результатов…', 'Loading results…')}</p> : (
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {achievements.map(achievement => (
-              <article key={achievement.id} className={`rounded-2xl border p-5 ${achievement.unlocked ? 'border-amber-300/25 bg-amber-300/[0.06]' : 'border-white/10 bg-white/[0.025] opacity-70'}`}>
+        {user && loading ? <p className="mt-6 text-sm text-zinc-400">{tr('Natijalar yuklanmoqda…', 'Загрузка результатов…', 'Loading results…')}</p> : (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {achievements.map((achievement, index) => (
+              <article key={achievement.id} className={`min-h-40 rounded-xl border p-4 transition-all ${achievement.unlocked ? `bg-zinc-900/50 ${rarityBorders[index % rarityBorders.length]}` : 'border-white/[0.08] bg-zinc-900/30 hover:border-white/15'} ${index === 0 ? 'lg:col-span-2' : ''}`}>
                 <div className="flex items-center justify-between gap-3">
-                  <span className={`flex h-11 w-11 items-center justify-center rounded-xl text-xl ${achievement.unlocked ? 'bg-amber-300/15' : 'bg-white/5 grayscale'}`}>{achievement.unlocked ? '🏆' : '🔒'}</span>
-                  <span className={`text-[10px] font-semibold uppercase tracking-wider ${achievement.unlocked ? 'text-amber-200' : 'text-slate-500'}`}>{achievement.unlocked ? tr('Oçildi', 'Открыто', 'Unlocked') : tr('Yopiq', 'Закрыто', 'Locked')}</span>
+                  <span className={`flex h-10 w-10 items-center justify-center rounded-lg text-lg ${achievement.unlocked ? 'bg-amber-300/10 text-amber-200' : 'border border-white/[0.07] bg-black/20 grayscale'}`}>{achievement.unlocked ? '🏆' : '🔒'}</span>
+                  <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${achievement.unlocked ? 'border-amber-300/20 bg-amber-300/[0.06] text-amber-200' : 'border-white/[0.07] text-zinc-500'}`}>{achievement.unlocked ? tr('Ochildi', 'Открыто', 'Unlocked') : tr('Yopiq', 'Закрыто', 'Locked')}</span>
                 </div>
-                <h3 className="mt-4 font-semibold text-white">{achievement.title}</h3>
-                <p className="mt-1 text-sm leading-5 text-slate-400">{achievement.description}</p>
+                <h3 className="mt-3 text-sm font-semibold text-white">{achievement.title}</h3>
+                <p className="mt-1 text-xs leading-5 text-zinc-400">{achievement.description}</p>
               </article>
             ))}
           </div>
         )}
       </section>
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/courses" className="rounded-xl bg-gradient-to-r from-neon-blue to-neon-purple px-5 py-3 text-sm font-semibold text-white">{tr('Kurslarga ötiş', 'Перейти к курсам', 'Go to courses')} →</Link>
-        <Link href="/projects" className="rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold text-slate-300 hover:border-white/30">{tr('Loyihalarni köriş', 'Смотреть проекты', 'View projects')}</Link>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Link href="/courses" className="rounded-lg border border-indigo-400/25 bg-indigo-400/[0.08] px-4 py-2.5 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-400/[0.14]">{tr('Kurslarga o‘tish', 'Перейти к курсам', 'Go to courses')} →</Link>
+        <Link href="/projects" className="rounded-lg border border-white/10 bg-zinc-900/40 px-4 py-2.5 text-xs font-semibold text-zinc-300 transition hover:border-indigo-500/40">{tr('Loyihalarni ko‘rish', 'Смотреть проекты', 'View projects')}</Link>
       </div>
     </main>
   );

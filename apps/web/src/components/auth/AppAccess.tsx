@@ -20,8 +20,8 @@ function isPublicRoute(pathname: string) {
 
 function AccessLoading() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#050711]" aria-label="Loading">
-      <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/10 border-t-cyan-400" />
+    <main className="flex min-h-screen items-center justify-center bg-[#09090B]" aria-label="Loading">
+      <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/10 border-t-indigo-400" />
     </main>
   );
 }
@@ -33,7 +33,8 @@ export function AppAccess({ children }: { children: ReactNode }) {
   const initialized = useAuthStore(state => state.initialized);
   const publicRoute = isPublicRoute(pathname);
   const authRoute = pathname === '/auth' || pathname.startsWith('/auth/');
-  const showFooter = pathname === '/';
+  const adminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+  const lessonRoute = pathname.startsWith('/learn/');
 
   useEffect(() => {
     if (!initialized || currentUser || publicRoute) return;
@@ -42,15 +43,15 @@ export function AppAccess({ children }: { children: ReactNode }) {
   }, [currentUser, initialized, pathname, publicRoute, router]);
 
   if (authRoute) {
-    return <main className="min-h-screen">{children}</main>;
+    return <div className="min-h-screen">{children}</div>;
   }
 
   if (publicRoute) {
     return (
       <>
         <Navigation />
-        <main>{children}</main>
-        {showFooter && <Footer />}
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">{children}</div>
+        <Footer />
       </>
     );
   }
@@ -59,11 +60,24 @@ export function AppAccess({ children }: { children: ReactNode }) {
     return <AccessLoading />;
   }
 
+  if (adminRoute) {
+    return <>{children}</>;
+  }
+
+  if (lessonRoute) {
+    return (
+      <>
+        <Navigation />
+        {children}
+      </>
+    );
+  }
+
   return (
     <>
       <Navigation />
-      <main>{children}</main>
-      {showFooter && <Footer />}
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">{children}</div>
+      <Footer />
     </>
   );
 }

@@ -78,24 +78,25 @@ export default function DailyChallengePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [savedMessage, setSavedMessage] = useState('');
+  const [focusMode, setFocusMode] = useState(false);
   const challengeText = useMemo(() => {
     if (challenge.id === 'hello-heading') return {
       title: tr('Salom sarlavhasi', 'Заголовок приветствия', 'Greeting heading'),
-      description: tr('HTML sarlavhasini özgartirib, sahifada kerakli matn paydo qiling.', 'Измените HTML-заголовок, чтобы на странице появился нужный текст.', 'Edit the HTML heading so the required text appears on the page.'),
-      instructions: tr('h1 içidagi matnni aynan “Salom, CodeHub!” qilib yozing va #intro identifikatorli paragraf qöşing.', 'Укажите в h1 точный текст “Salom, CodeHub!” и добавьте абзац с идентификатором #intro.', 'Set the h1 text to exactly “Salom, CodeHub!” and add a paragraph with the #intro identifier.'),
-      labels: [tr('h1 içida “Salom, CodeHub!” matni bor', 'В h1 есть текст “Salom, CodeHub!”', 'h1 contains “Salom, CodeHub!”'), tr('#intro paragrafi yaratildi', 'Создан абзац #intro', '#intro paragraph created')],
+      description: tr('HTML sarlavhasini o‘zgartirib, sahifada kerakli matn paydo qiling.', 'Измените HTML-заголовок, чтобы на странице появился нужный текст.', 'Edit the HTML heading so the required text appears on the page.'),
+      instructions: tr('h1 ichidagi matnni aynan “Salom, CodeHub!” qilib yozing va #intro identifikatorli paragraf qo‘shing.', 'Укажите в h1 точный текст “Salom, CodeHub!” и добавьте абзац с идентификатором #intro.', 'Set the h1 text to exactly “Salom, CodeHub!” and add a paragraph with the #intro identifier.'),
+      labels: [tr('h1 ichida “Salom, CodeHub!” matni bor', 'В h1 есть текст “Salom, CodeHub!”', 'h1 contains “Salom, CodeHub!”'), tr('#intro paragrafi yaratildi', 'Создан абзац #intro', '#intro paragraph created')],
     };
     if (challenge.id === 'skill-list') return {
-      title: tr('Könikmalar röyxati', 'Список навыков', 'Skills list'),
-      description: tr('Tartibli röyxatga HTML va CSS könikmalarini kiriting.', 'Добавьте навыки HTML и CSS в упорядоченный список.', 'Add HTML and CSS skills to an ordered list.'),
-      instructions: tr('ul elementiga skills identifikatorini bering. Içida HTML va CSS sözlari yozilgan röyxat bandlari bölsin.', 'Добавьте элементу ul идентификатор skills. Внутри должны быть пункты списка со словами HTML и CSS.', 'Give the ul element the id skills. Add list items containing the words HTML and CSS.'),
-      labels: [tr('#skills röyxati mavjud', 'Есть список #skills', '#skills list exists'), tr('Röyxatda HTML bor', 'В списке есть HTML', 'List contains HTML'), tr('Röyxatda CSS bor', 'В списке есть CSS', 'List contains CSS')],
+      title: tr('Ko‘nikmalar ro‘yxati', 'Список навыков', 'Skills list'),
+      description: tr('Tartibli ro‘yxatga HTML va CSS ko‘nikmalarini kiriting.', 'Добавьте навыки HTML и CSS в упорядоченный список.', 'Add HTML and CSS skills to an ordered list.'),
+      instructions: tr('ul elementiga skills identifikatorini bering. Ichida HTML va CSS so‘zlari yozilgan ro‘yxat bandlari bo‘lsin.', 'Добавьте элементу ul идентификатор skills. Внутри должны быть пункты списка со словами HTML и CSS.', 'Give the ul element the id skills. Add list items containing the words HTML and CSS.'),
+      labels: [tr('#skills ro‘yxati mavjud', 'Есть список #skills', '#skills list exists'), tr('Ro‘yxatda HTML bor', 'В списке есть HTML', 'List contains HTML'), tr('Ro‘yxatda CSS bor', 'В списке есть CSS', 'List contains CSS')],
     };
     return {
       title: tr('Profil kartasi', 'Карточка профиля', 'Profile card'),
-      description: tr('Ism va qisqa taniştiruvdan iborat profil kartasi yarating.', 'Создайте карточку профиля с именем и кратким описанием.', 'Create a profile card with a name and short introduction.'),
-      instructions: tr('profile identifikatorli section yarating. Içiga h2 sarlavha va “Dasturçi” sözi bor paragraf qöşing.', 'Создайте section с идентификатором profile. Добавьте заголовок h2 и абзац со словом “Dasturchi”.', 'Create a section with the id profile. Add an h2 heading and a paragraph containing the word “Dasturchi”.'),
-      labels: [tr('#profile bölimi mavjud', 'Есть раздел #profile', '#profile section exists'), tr('Bölimda h2 sarlavha bor', 'В разделе есть заголовок h2', 'Section contains an h2 heading'), tr('Paragrafda “Dasturçi” sözi bor', 'В абзаце есть слово “Dasturchi”', 'Paragraph contains “Dasturchi”')],
+      description: tr('Ism va qisqa tanishtiruvdan iborat profil kartasi yarating.', 'Создайте карточку профиля с именем и кратким описанием.', 'Create a profile card with a name and short introduction.'),
+      instructions: tr('profile identifikatorli section yarating. Ichiga h2 sarlavha va “Dasturchi” so‘zi bor paragraf qo‘shing.', 'Создайте section с идентификатором profile. Добавьте заголовок h2 и абзац со словом “Dasturchi”.', 'Create a section with the id profile. Add an h2 heading and a paragraph containing the word “Dasturchi”.'),
+      labels: [tr('#profile bo‘limi mavjud', 'Есть раздел #profile', '#profile section exists'), tr('Bo‘limda h2 sarlavha bor', 'В разделе есть заголовок h2', 'Section contains an h2 heading'), tr('Paragrafda “Dasturchi” so‘zi bor', 'В абзаце есть слово “Dasturchi”', 'Paragraph contains “Dasturchi”')],
     };
   }, [challenge.id, tr]);
 
@@ -109,7 +110,7 @@ export default function DailyChallengePage() {
     setLoading(true);
     load(date, user.id)
       .then(saved => { if (!cancelled) setResult(saved?.challengeId === challenge.id ? saved : null); })
-      .catch(() => { if (!cancelled) setError(tr('Kunlik maşq natijasini yuklab bölmadi. Internet va Supabase sozlamalarini tekşiring.', 'Не удалось загрузить результат задания. Проверьте подключение и настройки Supabase.', 'Could not load the daily challenge result. Check your internet connection and Supabase settings.')); })
+      .catch(() => { if (!cancelled) setError(tr('Kunlik mashq natijasini yuklab bo‘lmadi. Internet va Supabase sozlamalarini tekshiring.', 'Не удалось загрузить результат задания. Проверьте подключение и настройки Supabase.', 'Could not load the daily challenge result. Check your internet connection and Supabase settings.')); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [challenge.id, date, load, tr, user]);
@@ -124,7 +125,7 @@ export default function DailyChallengePage() {
       await save(nextResult, user.id);
       setSavedMessage(tr('Bugungi natija hisobingizga saqlandi.', 'Результат за сегодня сохранён в аккаунте.', 'Today’s result has been saved to your account.'));
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : tr('Kunlik natijani saqlab bölmadi.', 'Не удалось сохранить результат.', 'Could not save your result.'));
+      setError(saveError instanceof Error ? saveError.message : tr('Kunlik natijani saqlab bo‘lmadi.', 'Не удалось сохранить результат.', 'Could not save your result.'));
     }
   }, [challenge.id, date, save, user]);
 
@@ -132,21 +133,67 @@ export default function DailyChallengePage() {
     instructions: challengeText.instructions,
     checks: challenge.checks.map((check, index) => ({ ...check, label: challengeText.labels[index] || check.label })),
   }), [challenge.checks, challengeText]);
-  return <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-    <header className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#142044] via-[#0d1428] to-[#11102a] p-6 sm:p-8">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-neon-cyan">{tr('Har kuni ozgina amaliyot', 'Немного практики каждый день', 'A little practice every day')}</p>
-      <h1 className="mt-2 font-[Space_Grotesk] text-3xl font-semibold text-white sm:text-4xl">{tr('Kunlik kod maşqi', 'Ежедневное задание по коду', 'Daily coding challenge')}</h1>
-      <p className="mt-3 text-sm text-slate-400">{date} · {tr('Bugungi maşq barça öquvçilar uçun bir xil.', 'Сегодняшнее задание одинаково для всех.', 'Today’s challenge is the same for everyone.')}</p>
-      <div className="mt-5 rounded-2xl border border-white/10 bg-black/15 p-4">
-        <h2 className="font-semibold text-white">{challengeText.title}</h2>
-        <p className="mt-1 text-sm text-slate-300">{challengeText.description}</p>
+  useEffect(() => {
+    document.documentElement.classList.toggle('challenge-focus', focusMode);
+    return () => document.documentElement.classList.remove('challenge-focus');
+  }, [focusMode]);
+
+  return <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6">
+    <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-300">{tr('Har kuni ozgina amaliyot', 'Немного практики каждый день', 'A little practice every day')}</p>
+        <h1 className="mt-1 font-[Space_Grotesk] text-2xl font-semibold tracking-tight text-white sm:text-3xl">{tr('Kunlik kod mashqi', 'Ежедневное задание по коду', 'Daily coding challenge')}</h1>
+        <p className="mt-1 text-xs text-zinc-500">{date} · {tr('Bugungi mashq barcha o‘quvchilar uchun bir xil.', 'Сегодняшнее задание одинаково для всех.', 'Today’s challenge is the same for everyone.')}</p>
       </div>
+      <button
+        type="button"
+        aria-pressed={focusMode}
+        onClick={() => setFocusMode(value => !value)}
+        className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-900/70 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-indigo-400/40 hover:text-white"
+      >
+        <span aria-hidden="true">⛶</span>
+        {focusMode ? tr('Diqqat rejimidan chiqish', 'Выйти из режима фокусировки', 'Exit focus mode') : tr('Diqqat rejimi', 'Режим фокусировки', 'Focus mode')}
+      </button>
     </header>
-    {!user && <p className="mt-5 rounded-xl border border-amber-400/20 bg-amber-400/10 p-4 text-sm text-amber-100">{tr('Maşqni sinab körişingiz mumkin. Natijani saqlaş uçun', 'Задание можно попробовать без входа. Чтобы сохранить результат,', 'You can try the challenge without signing in. To save your result,')} <Link href="/auth/login?next=/challenge" className="underline">{tr('tizimga kiring', 'войдите', 'sign in')}</Link>.</p>}
-    {loading && <p className="mt-4 text-sm text-slate-400">{tr('Natija yuklanmoqda...', 'Загрузка результата...', 'Loading result...')}</p>}
-    {result && <p role="status" className="mt-4 text-sm text-neon-cyan">{tr('Natija:', 'Результат:', 'Result:')} {result.passedCount}/{result.total} {tr('tekşiruv', 'проверок', 'checks')} · {result.completed ? tr('maşq bajarildi', 'задание выполнено', 'challenge completed') : tr('yana urinib köring', 'попробуйте ещё раз', 'try again')}</p>}
-    {savedMessage && <p role="status" className="mt-2 text-sm text-emerald-300">{savedMessage}</p>}
-    {error && <p role="alert" className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-200">{error}</p>}
-    <LessonPlayground editorLanguage="html" starterCode={challenge.starterCode} exercise={exercise} onExerciseResult={handleResult} />
+    {!user && <p className="mb-4 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-4 text-sm text-amber-100">{tr('Mashqni sinab ko‘rishingiz mumkin. Natijani saqlash uchun', 'Задание можно попробовать без входа. Чтобы сохранить результат,', 'You can try the challenge without signing in. To save your result,')} <Link href="/auth/login?next=/challenge" className="underline">{tr('tizimga kiring', 'войдите', 'sign in')}</Link>.</p>}
+    {loading && <p className="mb-3 text-sm text-zinc-400">{tr('Natija yuklanmoqda...', 'Загрузка результата...', 'Loading result...')}</p>}
+    {result && <p role="status" className="mb-3 inline-flex rounded-full border border-indigo-400/20 bg-indigo-400/[0.06] px-3 py-1.5 text-xs text-indigo-200">{tr('Natija:', 'Результат:', 'Result:')} {result.passedCount}/{result.total} {tr('tekshiruv', 'проверок', 'checks')} · {result.completed ? tr('mashq bajarildi', 'задание выполнено', 'challenge completed') : tr('yana urinib ko‘ring', 'попробуйте ещё раз', 'try again')}</p>}
+    {savedMessage && <p role="status" className="mb-3 text-sm text-emerald-300">{savedMessage}</p>}
+    {error && <p role="alert" className="mb-3 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-3 text-sm text-amber-200">{error}</p>}
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(250px,0.72fr)_minmax(0,1.8fr)]">
+      <aside className="space-y-3 lg:sticky lg:top-20">
+        <section className="rounded-xl border border-white/10 bg-zinc-900/60 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-indigo-300">{tr('Kunlik vazifa', 'Задание дня', 'Daily exercise')}</p>
+            <span className="rounded-full border border-indigo-400/20 bg-indigo-400/[0.08] px-2 py-1 text-[10px] text-indigo-200">{tr('Amaliyot', 'Практика', 'Practice')}</span>
+          </div>
+          <h2 className="mt-3 text-base font-semibold text-white">{challengeText.title}</h2>
+          <p className="mt-2 text-xs leading-5 text-zinc-400">{challengeText.description}</p>
+          <div className="mt-4 border-t border-white/[0.07] pt-4">
+            <h3 className="text-[11px] font-semibold text-zinc-200">{tr('Topshiriq', 'Задание', 'Task')}</h3>
+            <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-zinc-400">{challengeText.instructions}</p>
+          </div>
+        </section>
+        <section className="rounded-xl border border-white/10 bg-zinc-900/60 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-xs font-semibold text-white">{tr('Test holatlari', 'Тесты', 'Test cases')}</h3>
+            <span className="text-[10px] tabular-nums text-zinc-500">{result ? `${result.passedCount}/${result.total}` : `0/${challengeText.labels.length}`}</span>
+          </div>
+          <ol className="mt-3 space-y-3">
+            {challengeText.labels.map((label, index) => (
+              <li key={challenge.checks[index].id} className="flex items-start gap-2.5 text-xs leading-5">
+                <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[9px] ${result?.completed ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' : 'border-white/10 text-zinc-500'}`}>
+                  {result?.completed ? '✓' : index + 1}
+                </span>
+                <span className="text-zinc-400">{label}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </aside>
+      <div className="min-w-0">
+        <LessonPlayground editorLanguage="html" starterCode={challenge.starterCode} exercise={exercise} onExerciseResult={handleResult} />
+      </div>
+    </div>
   </main>;
 }

@@ -496,17 +496,17 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
   };
 
   return (
-    <section className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-[#1e1e1e] shadow-2xl">
+    <section className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-[#09090b] shadow-[0_24px_80px_rgba(0,0,0,0.35)]">
       {/* VS Code Title / Tab Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#252526] px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-zinc-900/80 px-4 py-2.5 backdrop-blur-md">
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-1.5" aria-hidden="true">
             <span className="h-3 w-3 rounded-full bg-[#ff5f56]" />
             <span className="h-3 w-3 rounded-full bg-[#ffbd2e]" />
             <span className="h-3 w-3 rounded-full bg-[#27c93f]" />
           </div>
-          <div className="flex items-center gap-1.5 rounded-t-md bg-[#1e1e1e] border border-white/10 border-b-0 px-3 py-1 font-mono text-xs text-slate-200">
-            <span className="text-neon-cyan">●</span>
+          <div className="flex items-center gap-1.5 rounded-t-md border border-white/10 border-b-0 bg-[#09090b] px-3 py-1 font-mono text-xs text-slate-200">
+            <span className="text-indigo-300">●</span>
             <span>{FILE_NAMES[selectedLanguage]}</span>
           </div>
           <span className="hidden sm:inline text-[11px] text-slate-400">{text.title}</span>
@@ -526,7 +526,7 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
               setCompletion(null);
               setCheckBanner(null);
             }}
-            className="rounded-lg border border-white/10 bg-[#1e1e1e] px-2.5 py-1 text-xs text-slate-200 focus:border-neon-cyan focus:outline-none"
+            className="rounded-lg border border-white/10 bg-[#09090b] px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-400 focus:outline-none"
           >
             <option value="html">{text.html}</option>
             <option value="css">{text.css}</option>
@@ -546,12 +546,12 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
       <div className="grid lg:grid-cols-2">
         {/* Left: Code Editor */}
         <div className="flex flex-col border-b border-white/10 lg:border-b-0 lg:border-r">
-          <div className="relative flex min-h-[280px] max-h-[420px] flex-1 bg-[#1e1e1e] overflow-hidden">
+          <div className="relative flex min-h-[280px] max-h-[420px] flex-1 overflow-hidden bg-[#09090b]">
             {/* Synchronized Line Numbers Gutter */}
             <div
               ref={gutterRef}
               aria-hidden="true"
-              className="select-none overflow-hidden border-r border-white/5 bg-[#1e1e1e] px-3 py-4 text-right font-mono text-xs leading-6 text-[#858585]"
+              className="select-none overflow-hidden border-r border-white/[0.06] bg-[#09090b] px-3 py-4 text-right font-mono text-xs leading-6 text-zinc-600"
             >
               {Array.from({ length: lineCount }, (_, idx) => (
                 <div key={idx}>{idx + 1}</div>
@@ -574,14 +574,14 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
               onClick={e => {
                 updateCursorMeta(e.currentTarget.value, e.currentTarget.selectionStart);
               }}
-              className="min-h-[280px] w-full flex-1 resize-none overflow-auto bg-transparent p-4 font-mono text-[13px] leading-6 text-[#d4d4d4] outline-none caret-neon-cyan"
+              className="min-h-[280px] w-full flex-1 resize-none overflow-auto bg-transparent p-4 font-mono text-[13px] leading-6 text-zinc-200 outline-none caret-indigo-400"
               aria-label={text.editor}
             />
           </div>
 
           {/* Non-blocking Docked Suggestions Bar (NEVER covers code!) */}
           {matches.length > 0 && (
-            <div className="border-t border-white/10 bg-[#252526] px-3 py-2" role="listbox" aria-label={text.suggestions}>
+            <div className="border-t border-white/[0.08] bg-zinc-900/80 px-3 py-2" role="listbox" aria-label={text.suggestions}>
               <div className="flex flex-wrap items-center gap-1.5">
                 {matches.map((item, idx) => (
                   <button
@@ -593,11 +593,11 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
                     onClick={() => acceptCompletion(item)}
                     className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[11px] transition ${
                       idx === activeSuggestionIdx
-                        ? 'border-neon-cyan/50 bg-[#094771] text-white'
-                        : 'border-white/10 bg-[#1e1e1e] text-slate-300 hover:border-white/25'
+                        ? 'border-indigo-400/40 bg-indigo-400/[0.12] text-white'
+                        : 'border-white/10 bg-[#09090b] text-slate-300 hover:border-white/25'
                     }`}
                   >
-                    <span className="text-neon-cyan">{item.label}</span>
+                    <span className="text-indigo-300">{item.label}</span>
                     <span className="hidden sm:inline text-[10px] text-slate-400 font-sans">{item.detail}</span>
                   </button>
                 ))}
@@ -607,24 +607,24 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
           )}
 
           {/* VS Code Status Bar */}
-          <div className="flex items-center justify-between border-t border-white/10 bg-[#007acc] px-3 py-1 font-mono text-[10px] text-white">
+          <div className="flex items-center justify-between border-t border-white/[0.08] bg-indigo-500/15 px-3 py-1 font-mono text-[10px] text-indigo-100">
             <span>{selectedLanguage.toUpperCase()} · UTF-8</span>
             <span>Ln {cursorPos.line}, Col {cursorPos.col} · {lineCount} lines</span>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-wrap gap-2 border-t border-white/10 bg-[#252526] p-3">
+          <div className="flex flex-wrap gap-2 border-t border-white/[0.08] bg-zinc-900/80 p-3">
             <button
               type="button"
               onClick={handleRun}
-              className="rounded-xl bg-gradient-to-r from-neon-blue to-neon-purple px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+              className="rounded-xl border border-indigo-300/30 bg-indigo-500/20 px-4 py-2 text-xs font-semibold text-indigo-100 shadow-[0_0_18px_rgba(99,102,241,0.2)] transition-all hover:border-indigo-200/50 hover:bg-indigo-500/30 hover:shadow-[0_0_24px_rgba(99,102,241,0.3)]"
             >
               ▶ {text.run}
             </button>
             <button
               type="button"
               onClick={handleCheckExercise}
-              className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-zinc-300 transition hover:border-indigo-400/30 hover:bg-indigo-400/[0.08]"
             >
               ✓ {text.check}
             </button>
@@ -632,7 +632,7 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
         </div>
 
         {/* Right: Live Preview + Console */}
-        <div className="flex flex-col bg-[#14171f] p-4 gap-3">
+        <div className="flex flex-col gap-3 border-t border-white/[0.08] bg-zinc-900/40 p-4 lg:border-l lg:border-t-0">
           <h3 className="text-xs font-medium text-slate-400">{text.preview}</h3>
           {preview ? (
             <iframe
@@ -644,13 +644,13 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
               className="h-64 w-full rounded-xl border border-white/10 bg-white"
             />
           ) : (
-            <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#0b0e16] p-5 text-center text-xs text-slate-500">
+            <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#09090b] p-5 text-center text-xs text-slate-500">
               {text.empty}
             </div>
           )}
 
           {(consoleLogs.length > 0 || runtimeError) && (
-            <div className="rounded-xl border border-white/10 bg-[#0b0e16] p-3 font-mono text-xs space-y-1 max-h-32 overflow-y-auto">
+            <div className="max-h-32 space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-[#09090b] p-3 font-mono text-xs">
               <p className="text-[10px] uppercase tracking-wider text-slate-500">{text.consoleTitle}</p>
               {consoleLogs.map((line, i) => (
                 <div key={i} className="text-emerald-300">&gt; {line}</div>

@@ -138,7 +138,7 @@ export function NotificationCenter() {
       </button>
 
       {open && (
-        <div id={panelId} className="notification-panel-enter fixed inset-x-2 top-[76px] z-[60] mx-auto flex max-h-[calc(100dvh-6rem)] w-auto max-w-lg flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#090e1f] shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(34,211,238,0.08)] sm:inset-x-4 lg:absolute lg:inset-x-auto lg:right-0 lg:top-full lg:mt-2 lg:max-h-[min(65vh,36rem)] lg:w-[min(90vw,24rem)] lg:bg-[#090e1f]/[0.98]">
+        <div id={panelId} className="notification-panel-enter fixed inset-x-2 top-[76px] z-[60] mx-auto flex max-h-[calc(100dvh-6rem)] w-auto max-w-lg flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#09090B]/90 shadow-2xl backdrop-blur-xl sm:inset-x-4 lg:absolute lg:inset-x-auto lg:right-0 lg:top-full lg:mt-2 lg:max-h-[min(65vh,36rem)] lg:w-[min(90vw,24rem)]">
             <div className="flex shrink-0 flex-col gap-2 border-b border-white/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-sm font-bold text-white">{tr('Bildirishnomalar', 'Уведомления', 'Notifications')}</h2>
@@ -185,7 +185,7 @@ export function NotificationCenter() {
             })}
           </div>
 
-          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/10 bg-[#090e1f] px-3 py-2.5 sm:px-4">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/10 bg-transparent px-3 py-2.5 sm:px-4">
             {hasMore ? (
               <button
                 type="button"

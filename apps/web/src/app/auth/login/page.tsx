@@ -8,7 +8,7 @@ export default function LoginPage() {
   const { t } = useI18n();
 
   return (
-    <div className="relative flex min-h-[calc(100vh-68px)] items-center justify-center overflow-hidden bg-[#09090B] px-4 py-12">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#09090B] px-4 py-12">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(79,70,229,0.18),transparent_58%)]"
