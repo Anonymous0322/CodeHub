@@ -18,6 +18,12 @@ interface ProviderStatus {
   endpoint: string;
 }
 
+interface AlphabetPreview {
+  records: number;
+  fields: number;
+  samples: { table: string; field: string; before: string; after: string }[];
+}
+
 const PREFS_KEY = 'codehub-admin-ai-prefs';
 
 export default function AdminSettingsPage() {
@@ -53,6 +59,16 @@ export default function AdminSettingsPage() {
   const [seasonMode, setSeasonMode] = useState<SeasonMode>('winter');
   const [seasonSaving, setSeasonSaving] = useState(false);
   const [seasonMessage, setSeasonMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [alphabetBusy, setAlphabetBusy] = useState(false);
+  const [alphabetAction, setAlphabetAction] = useState<'preview' | 'apply' | null>(null);
+  const [alphabetPreview, setAlphabetPreview] = useState<AlphabetPreview | null>(null);
+  const [alphabetMessage, setAlphabetMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  useEffect(() => {
+    if (!alphabetMessage || alphabetMessage.type !== 'success') return;
+    const timeoutId = window.setTimeout(() => setAlphabetMessage(null), 5000);
+    return () => window.clearTimeout(timeoutId);
+  }, [alphabetMessage]);
 
   useEffect(() => {
     if (!seasonMessage) return;
@@ -252,6 +268,68 @@ export default function AdminSettingsPage() {
     }
   };
 
+  const runAlphabetConversion = async (mode: 'preview' | 'apply') => {
+    if (mode === 'apply' && !window.confirm(
+      `Bazadagi ${alphabetPreview?.records ?? 0} ta yozuv yangilanadi. Davom etasizmi?`,
+    )) {
+      return;
+    }
+
+    setAlphabetBusy(true);
+    setAlphabetAction(mode);
+    setAlphabetMessage(null);
+    if (mode === 'preview') setAlphabetPreview(null);
+    try {
+      const { data } = await getSupabase().auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error('Iltimos, qayta tizimga kiring.');
+      const response = await fetch('/api/admin/convert-alphabet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ mode }),
+        cache: 'no-store',
+      });
+      const result = await response.json() as {
+        error?: string;
+        records?: number;
+        fields?: number;
+        samples?: AlphabetPreview['samples'];
+        updatedRows?: number;
+        updatedFields?: number;
+      };
+      if (!response.ok) {
+        throw new Error(
+          result.error
+            ? `${result.error}${typeof result.updatedRows === 'number' ? ` Yangilangan yozuvlar: ${result.updatedRows}.` : ''}`
+            : 'Alifbo konvertatsiyasini bajarib bo‘lmadi.',
+        );
+      }
+
+      if (mode === 'preview') {
+        setAlphabetPreview({
+          records: result.records ?? 0,
+          fields: result.fields ?? 0,
+          samples: result.samples ?? [],
+        });
+        setAlphabetMessage({ text: 'Tekshirish yakunlandi.', type: 'success' });
+      } else {
+        setAlphabetPreview(null);
+        setAlphabetMessage({
+          text: `Muvaffaqiyatli yangilandi: ${result.updatedRows ?? 0} ta yozuv, ${result.updatedFields ?? 0} ta maydon.`,
+          type: 'success',
+        });
+      }
+    } catch (error) {
+      setAlphabetMessage({
+        text: error instanceof Error ? error.message : 'Alifbo konvertatsiyasini bajarib bo‘lmadi.',
+        type: 'error',
+      });
+    } finally {
+      setAlphabetBusy(false);
+      setAlphabetAction(null);
+    }
+  };
+
   const groqStatus = statuses.find(s => s.provider === 'groq');
   const openrouterStatus = statuses.find(s => s.provider === 'openrouter');
 
@@ -308,6 +386,64 @@ export default function AdminSettingsPage() {
               : 'border-rose-400/20 bg-rose-400/10 text-rose-200'
           }`}>
             {seasonMessage.text}
+          </p>
+        )}
+      </section>
+
+      <section className="admin-card space-y-4 rounded-2xl border border-white/10 bg-zinc-900/50 p-5 backdrop-blur-xl sm:p-6">
+        <div>
+          <h2 className="text-base font-bold text-white">Yangi O&apos;zbek Alifbosi (Ş, Ç, Ö, Ğ)</h2>
+          <p className="mt-1 text-xs text-slate-400">
+            Eski yozuvlarni faqat o‘zbekcha kontentda almashtiradi. Kod bloklari, inline kod, HTML teglar, URL manzillar, sluglar va RU/EN tarjimalar saqlanib qoladi.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={alphabetBusy}
+            onClick={() => void runAlphabetConversion('preview')}
+            className="rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-2.5 text-xs font-bold text-cyan-100 transition hover:bg-cyan-500/20 disabled:cursor-wait disabled:opacity-50"
+          >
+            {alphabetAction === 'preview' ? 'Tekshirilmoqda...' : 'Tekshirish (Preview)'}
+          </button>
+          <button
+            type="button"
+            disabled={alphabetBusy || !alphabetPreview || alphabetPreview.records === 0}
+            onClick={() => void runAlphabetConversion('apply')}
+            className="rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {alphabetAction === 'apply' ? 'Yangilanmoqda...' : 'Bazasidagi eski harflarni yangilash'}
+          </button>
+        </div>
+        {alphabetPreview && (
+          <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-4 text-xs">
+            <p className="font-semibold text-white">
+              {alphabetPreview.records} ta yozuv va {alphabetPreview.fields} ta maydon yangilanadi.
+            </p>
+            {alphabetPreview.samples.length > 0 && (
+              <ul className="space-y-3">
+                {alphabetPreview.samples.map((sample, index) => (
+                  <li key={`${sample.table}-${sample.field}-${index}`} className="space-y-1">
+                    <p className="font-mono text-[10px] text-slate-400">{sample.table} · {sample.field}</p>
+                    <p className="break-words text-rose-200"><span className="font-semibold">Eski:</span> {sample.before}</p>
+                    <p className="break-words text-emerald-200"><span className="font-semibold">Yangi:</span> {sample.after}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {alphabetMessage && (
+          <p
+            role="status"
+            aria-live="polite"
+            className={`fixed right-4 top-4 z-[100] max-w-xl rounded-xl border px-4 py-2 text-xs shadow-xl ${
+              alphabetMessage.type === 'success'
+                ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-200'
+                : 'border-rose-400/20 bg-rose-400/10 text-rose-200'
+            }`}
+          >
+            {alphabetMessage.text}
           </p>
         )}
       </section>
