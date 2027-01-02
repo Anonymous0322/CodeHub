@@ -34,7 +34,7 @@ export interface LessonTranslation {
     instructions?: string;
     checks?: Record<string, { label?: string; expected?: string }>;
   };
-  quiz?: Record<string, { question?: string; options?: string[]; explanation?: string }>;
+  quiz?: Record<string, { question?: string; prompt?: string; options?: string[]; explanation?: string }>;
 }
 
 export interface LevelItem {
@@ -166,6 +166,7 @@ function readCourseData(row: Record<string, unknown>): CourseItem {
         title: `${level.title} — Test`,
         description: '',
         quiz,
+        translations: level.translations,
         exercise: null,
       };
       nextOrderIndex += 1;

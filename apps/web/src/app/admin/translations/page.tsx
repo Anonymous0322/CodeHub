@@ -20,6 +20,7 @@ export default function AdminTranslationsPage() {
   const [draftTitle, setDraftTitle] = useState('');
   const [draftDescription, setDraftDescription] = useState('');
   const [draftTheory, setDraftTheory] = useState('');
+  const [draftQuiz, setDraftQuiz] = useState<NonNullable<LessonTranslation['quiz']>>({});
   const [translating, setTranslating] = useState(false);
   const [autoTranslating, setAutoTranslating] = useState(false);
   const [translationStatus, setTranslationStatus] = useState('');
@@ -59,12 +60,14 @@ export default function AdminTranslationsPage() {
       setDraftTitle(course.translations?.[locale]?.title || '');
       setDraftDescription(course.translations?.[locale]?.description || '');
       setDraftTheory('');
+      setDraftQuiz({});
       return;
     }
     const level = course.levels.find(l => l.id === itemId);
     setDraftTitle(level?.translations?.[locale]?.title || '');
     setDraftDescription(level?.translations?.[locale]?.description || '');
     setDraftTheory(level?.translations?.[locale]?.theory || '');
+    setDraftQuiz(level?.translations?.[locale]?.quiz || {});
   };
 
   const handleSelectCourse = (courseId: string) => {
@@ -115,12 +118,23 @@ export default function AdminTranslationsPage() {
       const token = sessionData.session?.access_token;
       if (!token) throw new Error(tr('Qayta tizimga kiring.', 'Войдите снова.', 'Please sign in again.'));
 
-      const fields: Record<string, string> = {
+      const sourceTranslation = selectedLevel?.translations?.[sourceLang];
+      const fields: Record<string, unknown> = {
         title: sourceValues.title,
         description: sourceValues.description,
       };
       if (selectedItemId !== 'course' && sourceValues.theory) {
         fields.theory = sourceValues.theory;
+      }
+      if (selectedLevel?.kind === 'test' && selectedLevel.quiz?.length) {
+        fields.quiz = Object.fromEntries(selectedLevel.quiz.map(question => {
+          const translatedQuestion = sourceTranslation?.quiz?.[question.id];
+          return [question.id, {
+            question: translatedQuestion?.question || translatedQuestion?.prompt || question.question,
+            options: question.options.map((option, index) => translatedQuestion?.options?.[index] || option),
+            explanation: translatedQuestion?.explanation || question.explanation || '',
+          }];
+        }));
       }
 
       const response = await fetch('/api/admin/ai/translate', {
@@ -136,7 +150,7 @@ export default function AdminTranslationsPage() {
         }),
       });
       const result = await response.json() as {
-        translated?: { title?: string; description?: string; theory?: string };
+        translated?: LessonTranslation;
         error?: string;
       };
       if (!response.ok || !result.translated) {
@@ -145,6 +159,7 @@ export default function AdminTranslationsPage() {
       if (result.translated.title) setDraftTitle(result.translated.title);
       if (result.translated.description) setDraftDescription(result.translated.description);
       if (result.translated.theory) setDraftTheory(result.translated.theory);
+      if (result.translated.quiz) setDraftQuiz(result.translated.quiz);
       setNotice({
         text: tr('AI tarjima tayyor! Saqlashdan oldin tekshirib chiqing.', 'Перевод готов! Проверьте перед сохранением.', 'AI translation generated! Review and edit before saving.'),
         type: 'success',
@@ -196,7 +211,7 @@ export default function AdminTranslationsPage() {
         fields.quiz = Object.fromEntries(selectedLevel.quiz.map(question => {
           const translatedQuestion = sourceTranslation?.quiz?.[question.id];
           return [question.id, {
-            question: translatedQuestion?.question || question.question,
+            question: translatedQuestion?.question || translatedQuestion?.prompt || question.question,
             options: question.options.map((option, index) => translatedQuestion?.options?.[index] || option),
             explanation: translatedQuestion?.explanation || question.explanation || '',
           }];
@@ -293,6 +308,12 @@ export default function AdminTranslationsPage() {
             title: draftTitle.trim(),
             description: draftDescription.trim(),
             ...(selectedLevel.kind !== 'test' ? { theory: draftTheory } : {}),
+            ...(selectedLevel.kind === 'test' ? {
+              quiz: {
+                ...selectedLevel.translations?.[targetLang]?.quiz,
+                ...draftQuiz,
+              },
+            } : {}),
           },
         };
         const res = await updateLevel(selectedCourse.id, selectedLevel.id, { translations: nextTranslations });
@@ -476,6 +497,53 @@ export default function AdminTranslationsPage() {
               />
             </label>
           )}
+          {selectedItemId !== 'course' && selectedLevel?.kind === 'test' && selectedLevel.quiz?.map((question, questionIndex) => (
+            <fieldset key={question.id} className="space-y-3 rounded-xl border border-white/10 p-4">
+              <legend className="px-2 text-slate-400">{tr('Savol', 'Вопрос', 'Question')} {questionIndex + 1}</legend>
+              <label className="block space-y-1">
+                <span className="text-slate-400">{tr('Savol matni', 'Текст вопроса', 'Question text')}</span>
+                <textarea
+                  rows={2}
+                  value={draftQuiz[question.id]?.question || ''}
+                  onChange={event => setDraftQuiz(current => ({
+                    ...current,
+                    [question.id]: { ...current[question.id], question: event.target.value },
+                  }))}
+                  className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 text-white focus:border-neon-cyan focus:outline-none"
+                />
+              </label>
+              {question.options.map((_, optionIndex) => (
+                <label key={optionIndex} className="block space-y-1">
+                  <span className="text-slate-400">{tr('Javob varianti', 'Вариант ответа', 'Answer option')} {optionIndex + 1}</span>
+                  <textarea
+                    rows={2}
+                    value={draftQuiz[question.id]?.options?.[optionIndex] || ''}
+                    onChange={event => setDraftQuiz(current => {
+                      const options = [...(current[question.id]?.options || question.options.map(() => ''))];
+                      options[optionIndex] = event.target.value;
+                      return {
+                        ...current,
+                        [question.id]: { ...current[question.id], options },
+                      };
+                    })}
+                    className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 text-white focus:border-neon-cyan focus:outline-none"
+                  />
+                </label>
+              ))}
+              <label className="block space-y-1">
+                <span className="text-slate-400">{tr('Izoh', 'Пояснение', 'Explanation')}</span>
+                <textarea
+                  rows={3}
+                  value={draftQuiz[question.id]?.explanation || ''}
+                  onChange={event => setDraftQuiz(current => ({
+                    ...current,
+                    [question.id]: { ...current[question.id], explanation: event.target.value },
+                  }))}
+                  className="w-full rounded-xl border border-white/10 bg-[#060914] p-3 text-white focus:border-neon-cyan focus:outline-none"
+                />
+              </label>
+            </fieldset>
+          ))}
 
           <div className="flex justify-end pt-2 border-t border-white/10">
             <button

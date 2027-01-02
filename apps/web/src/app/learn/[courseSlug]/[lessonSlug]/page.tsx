@@ -64,7 +64,7 @@ export default function LessonDetailPage({ params }: { params: { courseSlug: str
     const translatedQuestion = translation?.quiz?.[question.id];
     return {
       ...question,
-      question: localizedText(translatedQuestion?.question, question.question),
+      question: localizedText(translatedQuestion?.question || translatedQuestion?.prompt, question.question),
       options: question.options.map((option, index) => localizedText(translatedQuestion?.options?.[index], option)),
       explanation: localizedText(translatedQuestion?.explanation, question.explanation),
     };
