@@ -23,10 +23,14 @@ interface ProviderStatus {
 }
 
 const PREFS_KEY = 'codehub-admin-ai-prefs';
+const FALLBACK_PROGRAMMING_LANGUAGES = ['HTML', 'CSS', 'JavaScript', 'Python'];
 
 export default function AdminAiGeneratorPage() {
   const { tr, formatText } = useI18n();
   const { courses, addLevels } = useCourseStore();
+  const programmingLanguages = courses.length > 0
+    ? [...new Set(courses.map(course => course.title.trim()).filter(Boolean))]
+    : FALLBACK_PROGRAMMING_LANGUAGES;
 
   // Provider statuses (fetched from server, never exposes keys)
   const [providerStatuses, setProviderStatuses] = useState<ProviderStatus[]>([]);
@@ -57,6 +61,15 @@ export default function AdminAiGeneratorPage() {
   const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   const selectedCourse = courses.find(c => c.id === targetCourseId) || courses[0] || null;
+
+  useEffect(() => {
+    const availableLanguages = courses.length > 0
+      ? [...new Set(courses.map(course => course.title.trim()).filter(Boolean))]
+      : FALLBACK_PROGRAMMING_LANGUAGES;
+    if (availableLanguages.length > 0 && !availableLanguages.includes(programmingLanguage)) {
+      setProgrammingLanguage(availableLanguages[0]);
+    }
+  }, [courses, programmingLanguage]);
 
   useEffect(() => {
     if (selectedCourse) {
@@ -411,13 +424,17 @@ export default function AdminAiGeneratorPage() {
             <span className="font-semibold">{tr('Dasturlash tili', 'Язык программирования', 'Programming language')}</span>
             <select
               value={programmingLanguage}
-              onChange={e => setProgrammingLanguage(e.target.value)}
+              onChange={e => {
+                const language = e.target.value;
+                setProgrammingLanguage(language);
+                const matchingCourse = courses.find(course => course.title.trim().toLowerCase() === language.toLowerCase());
+                if (matchingCourse) setTargetCourseId(matchingCourse.id);
+              }}
               className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2.5 text-white"
             >
-              <option value="HTML">HTML</option>
-              <option value="CSS">CSS</option>
-              <option value="JavaScript">JavaScript</option>
-              <option value="Python">Python</option>
+              {programmingLanguages.map(language => (
+                <option key={language} value={language}>{language}</option>
+              ))}
             </select>
           </label>
 
@@ -462,7 +479,12 @@ export default function AdminAiGeneratorPage() {
             <span className="font-semibold">{tr('Kurs', 'Курс', 'Course')}</span>
             <select
               value={selectedCourse?.id || ''}
-              onChange={e => setTargetCourseId(e.target.value)}
+              onChange={e => {
+                const courseId = e.target.value;
+                setTargetCourseId(courseId);
+                const matchingCourse = courses.find(course => course.id === courseId);
+                if (matchingCourse) setProgrammingLanguage(matchingCourse.title.trim());
+              }}
               className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2.5 text-white"
             >
               {courses.map(c => (
