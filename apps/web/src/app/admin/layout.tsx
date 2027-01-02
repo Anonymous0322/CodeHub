@@ -55,6 +55,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const courseSyncError = useCourseStore(state => state.syncError);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [season, setSeason] = useState<SeasonMode>('winter');
@@ -303,9 +304,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         {/* Brand header */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-4 dark:border-white/10">
           <Link href="/" className={clsx('flex items-center gap-2.5 min-w-0', collapsed && 'md:justify-center md:w-full')}>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-indigo-400/30 bg-gradient-to-br from-indigo-500 to-blue-500 font-mono text-xs font-bold text-white shadow-[0_8px_24px_rgba(99,102,241,0.28)]">
-              &lt;/&gt;
-            </div>
+            <img src="/favicon-96x96.png" alt="" className="h-9 w-9 shrink-0 rounded-xl object-contain" />
             <div className={clsx('min-w-0', collapsed && 'md:hidden')}>
               <span className="font-[Space_Grotesk] text-base font-bold tracking-tight text-slate-900 dark:text-zinc-100 block leading-none">
                 CodeHub
@@ -577,7 +576,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   isCreator ? 'bg-gradient-to-br from-indigo-500 to-blue-500' : 'bg-gradient-to-br from-blue-500 to-cyan-500',
                 )}
               >
-                {currentUser.name.slice(0, 2)}
+                {currentUser.avatar && failedAvatarUrl !== currentUser.avatar ? (
+                  <img
+                    src={currentUser.avatar}
+                    alt=""
+                    className="h-full w-full rounded-full object-cover"
+                    onError={() => setFailedAvatarUrl(currentUser.avatar ?? null)}
+                  />
+                ) : currentUser.name.slice(0, 2)}
               </div>
               <div className="hidden leading-tight lg:block">
                 <p className="max-w-[120px] truncate text-xs font-semibold text-slate-900 dark:text-zinc-100">{currentUser.name}</p>
