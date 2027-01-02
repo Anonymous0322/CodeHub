@@ -6,7 +6,7 @@ import { useI18n } from '@/components/ui/providers';
 import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
 import { getSupabase } from '@/lib/supabase';
-import { AnimatedNumber } from '@/components/AnimatedNumber';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import {
   IconAnalytics,
   IconCourses,

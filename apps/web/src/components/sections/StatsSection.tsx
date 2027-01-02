@@ -1,4 +1,4 @@
-import { AnimatedNumber } from '@/components/AnimatedNumber';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 
 interface StatCardProps {
   label: string;
