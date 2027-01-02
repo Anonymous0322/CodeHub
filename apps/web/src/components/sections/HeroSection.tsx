@@ -103,9 +103,7 @@ export function HeroSection({
               aria-hidden="true"
               className="absolute -inset-8 -z-10 rounded-[3rem] bg-indigo-500/[0.08] blur-3xl"
             />
-            <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-2 shadow-[0_24px_80px_rgba(0,0,0,0.55)] backdrop-blur-xl transition-colors hover:border-indigo-400/20">
-              <HeroLearningShowcase />
-            </div>
+            <HeroLearningShowcase />
           </motion.div>
         </div>
 

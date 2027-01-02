@@ -1,241 +1,328 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { Atom, GitBranch } from 'lucide-react';
-import gsap from 'gsap';
+import Link from 'next/link';
+import { useEffect, useMemo, useRef } from 'react';
+import { useCourseStore } from '@/store/courseStore';
 
-interface TechBadge {
-  id: string;
-  label: string;
-  orbit: 'a' | 'b' | 'c';
-  phase: number;
-  icon?: 'atom' | 'branch';
+interface Point3D {
+  x: number;
+  y: number;
+  z: number;
 }
 
-const TECH_BADGES: TechBadge[] = [
-  { id: 'html', label: '< />', orbit: 'a', phase: 0 },
-  { id: 'javascript', label: '{ JS }', orbit: 'a', phase: (Math.PI * 2) / 3 },
-  { id: 'typescript', label: 'TS', orbit: 'a', phase: (Math.PI * 4) / 3 },
-  { id: 'python', label: 'PY', orbit: 'b', phase: 0.6 },
-  { id: 'react', label: 'React', orbit: 'b', phase: 0.6 + Math.PI, icon: 'atom' },
-  { id: 'git', label: 'git', orbit: 'c', phase: 1.2, icon: 'branch' },
-  { id: 'functions', label: 'fn()', orbit: 'c', phase: 1.2 + Math.PI, icon: undefined },
-];
+interface OrbitalCourse {
+  id: string;
+  slug: string;
+  title: string;
+  point: Point3D;
+  color: string;
+}
+
+const COURSE_COLORS = ['#818cf8', '#60a5fa', '#22d3ee', '#a5b4fc', '#38bdf8'];
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+const AXIAL_TILT = (23.5 * Math.PI) / 180;
+
+function createOrbitalCourses(courses: { id: string; slug: string; title: string }[]): OrbitalCourse[] {
+  return courses.map((course, index) => {
+    const y = 1 - (2 * (index + 0.5)) / courses.length;
+    const horizontalRadius = Math.sqrt(1 - y * y);
+    const angle = index * GOLDEN_ANGLE;
+
+    return {
+      ...course,
+      point: {
+        x: Math.cos(angle) * horizontalRadius,
+        y,
+        z: Math.sin(angle) * horizontalRadius,
+      },
+      color: COURSE_COLORS[index % COURSE_COLORS.length],
+    };
+  });
+}
+
+function rotatePoint(point: Point3D, rotation: number, ringTilt = 0, ringTwist = 0): Point3D {
+  const twistCos = Math.cos(ringTwist);
+  const twistSin = Math.sin(ringTwist);
+  const twistedX = point.x * twistCos - point.y * twistSin;
+  const twistedY = point.x * twistSin + point.y * twistCos;
+  const tiltCos = Math.cos(ringTilt);
+  const tiltSin = Math.sin(ringTilt);
+  const tiltedY = twistedY * tiltCos - point.z * tiltSin;
+  const tiltedZ = twistedY * tiltSin + point.z * tiltCos;
+  const axialY = tiltedY * Math.cos(AXIAL_TILT) - tiltedZ * Math.sin(AXIAL_TILT);
+  const axialZ = tiltedY * Math.sin(AXIAL_TILT) + tiltedZ * Math.cos(AXIAL_TILT);
+
+  return {
+    x: twistedX * Math.cos(rotation) + axialZ * Math.sin(rotation),
+    y: axialY,
+    z: -twistedX * Math.sin(rotation) + axialZ * Math.cos(rotation),
+  };
+}
 
 export function HeroLearningShowcase() {
+  const courses = useCourseStore(state => state.courses);
+  const initialized = useCourseStore(state => state.initialized);
+  const syncError = useCourseStore(state => state.syncError);
+  const initialize = useCourseStore(state => state.initialize);
+  const activeCourses = useMemo(
+    () => createOrbitalCourses(courses.filter(course => course.isActive)),
+    [courses],
+  );
   const stageRef = useRef<HTMLDivElement>(null);
-  const tiltRef = useRef<HTMLDivElement>(null);
-  const badgeRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const courseRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const hoveredRef = useRef(false);
+  const orbitalCoursesRef = useRef(activeCourses);
+
+  useEffect(() => {
+    if (!initialized) void initialize();
+  }, [initialize, initialized]);
+
+  useEffect(() => {
+    orbitalCoursesRef.current = activeCourses;
+  }, [activeCourses]);
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (!stage || !canvas || !context) return;
 
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let width = 0;
+    let height = 0;
+    let rotation = 0;
+    let previousTime = performance.now();
     let frameId = 0;
-    let elapsed = 0;
-    let lastTime = performance.now();
 
-    const updateBadges = (time: number) => {
-      const width = stage.clientWidth || 440;
-      const centerY = stage.clientHeight * 0.5;
-      const orbits = {
-        a: { rx: Math.min(230, width * 0.37), ry: Math.min(82, width * 0.13), tilt: -0.28 },
-        b: { rx: Math.min(194, width * 0.32), ry: Math.min(112, width * 0.18), tilt: 0.46 },
-        c: { rx: Math.min(156, width * 0.26), ry: Math.min(138, width * 0.22), tilt: -0.72 },
+    const resize = () => {
+      const bounds = stage.getBoundingClientRect();
+      const pixelRatio = window.devicePixelRatio || 1;
+      width = bounds.width;
+      height = bounds.height;
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    };
+
+    const observer = new ResizeObserver(resize);
+    observer.observe(stage);
+    resize();
+
+    const drawPath = (
+      points: Point3D[],
+      radius: number,
+      centerX: number,
+      centerY: number,
+      rotationAngle: number,
+      ringTilt = 0,
+      ringTwist = 0,
+      orbital = false,
+    ) => {
+      const front: Point3D[] = [];
+      const back: Point3D[] = [];
+      const project = (point: Point3D) => {
+        const rotated = rotatePoint(point, rotationAngle, ringTilt, ringTwist);
+        const depthScale = 1 / (1 - (rotated.z / radius) * 0.12);
+        return {
+          x: centerX + rotated.x * depthScale,
+          y: centerY + rotated.y * depthScale,
+          z: rotated.z / radius,
+        };
       };
+      const projected = points.map(project);
+      const orbitalGradient = orbital
+        ? context.createLinearGradient(centerX - radius, centerY, centerX + radius, centerY)
+        : null;
+      orbitalGradient?.addColorStop(0, 'rgba(99,102,241,0.12)');
+      orbitalGradient?.addColorStop(0.45, 'rgba(59,130,246,0.34)');
+      orbitalGradient?.addColorStop(1, 'rgba(6,182,212,0.18)');
 
-      for (const badge of TECH_BADGES) {
-        const element = badgeRefs.current[badge.id];
-        if (!element) continue;
-
-        const orbit = orbits[badge.orbit];
-        const direction = badge.orbit === 'b' ? -0.76 : badge.orbit === 'c' ? 0.58 : 1;
-        const angle = time * direction + badge.phase;
-        const baseX = Math.cos(angle) * orbit.rx;
-        const baseY = Math.sin(angle) * orbit.ry;
-        const x = baseX * Math.cos(orbit.tilt) - baseY * Math.sin(orbit.tilt);
-        const y = baseX * Math.sin(orbit.tilt) + baseY * Math.cos(orbit.tilt);
-        const depth = Math.sin(angle);
-
-        element.style.transform = `translate(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${(centerY + y - stage.clientHeight / 2).toFixed(1)}px)) scale(${(0.88 + (depth + 1) * 0.06).toFixed(3)})`;
-        element.style.opacity = (0.68 + (depth + 1) * 0.16).toFixed(3);
-        element.style.zIndex = depth > 0 ? '30' : '10';
+      for (let index = 0; index < projected.length - 1; index += 1) {
+        const start = projected[index];
+        const end = projected[index + 1];
+        (start.z + end.z >= 0 ? front : back).push(start, end);
       }
+
+      for (const [segments, color, alpha, lineWidth] of [
+        [back, '99a6ff', 0.11, 0.65],
+        [front, '7188ff', 0.2, 0.8],
+      ] as const) {
+        context.beginPath();
+        for (let index = 0; index < segments.length; index += 2) {
+          context.moveTo(segments[index].x, segments[index].y);
+          context.lineTo(segments[index + 1].x, segments[index + 1].y);
+        }
+        context.strokeStyle = orbital && orbitalGradient
+          ? orbitalGradient
+          : `rgba(${color === '99a6ff' ? '153,166,255' : '113,136,255'},${alpha})`;
+        context.globalAlpha = orbital ? (alpha < 0.15 ? 0.42 : 0.85) : 1;
+        context.lineWidth = lineWidth;
+        context.stroke();
+      }
+      context.globalAlpha = 1;
     };
 
-    updateBadges(elapsed);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const draw = (now: number) => {
+      const delta = Math.min(0.05, (now - previousTime) / 1000);
+      previousTime = now;
+      if (!reducedMotion) rotation += delta * (hoveredRef.current ? 0.12 : 0.34);
 
-    const context = gsap.context(() => {
-      gsap.to('.orbital-ring-spin-a', {
-        rotation: 360,
-        duration: 34,
-        repeat: -1,
-        ease: 'none',
-      });
-      gsap.to('.orbital-ring-spin-b', {
-        rotation: -360,
-        duration: 46,
-        repeat: -1,
-        ease: 'none',
-      });
-      gsap.to('.orbital-ring-spin-c', {
-        rotation: 360,
-        duration: 58,
-        repeat: -1,
-        ease: 'none',
-      });
-      gsap.to('.sphere-mesh', {
-        rotationY: 360,
-        duration: 52,
-        repeat: -1,
-        ease: 'none',
-        transformOrigin: 'center center',
-      });
-      gsap.to('.sphere-core-glow', {
-        scale: 1.13,
-        opacity: 0.8,
-        duration: 3.6,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
-    }, stage);
+      context.clearRect(0, 0, width, height);
+      const centerX = width / 2;
+      const centerY = height / 2;
+      const radius = Math.min(width * 0.26, height * 0.29, 128);
+      const orbitRadius = Math.min(radius * 1.62, width * 0.24, height * 0.37);
 
-    const animate = (now: number) => {
-      elapsed += Math.min(0.05, (now - lastTime) / 1000) * (hoveredRef.current ? 0.3 : 0.42);
-      lastTime = now;
-      updateBadges(elapsed);
-      frameId = requestAnimationFrame(animate);
+      const ambientGlow = context.createRadialGradient(centerX, centerY, radius * 0.2, centerX, centerY, radius * 2);
+      ambientGlow.addColorStop(0, 'rgba(99,102,241,0.12)');
+      ambientGlow.addColorStop(0.48, 'rgba(59,130,246,0.055)');
+      ambientGlow.addColorStop(1, 'rgba(9,9,11,0)');
+      context.fillStyle = ambientGlow;
+      context.fillRect(0, 0, width, height);
+
+      const globeFill = context.createRadialGradient(
+        centerX - radius * 0.32,
+        centerY - radius * 0.38,
+        radius * 0.08,
+        centerX,
+        centerY,
+        radius,
+      );
+      globeFill.addColorStop(0, 'rgba(59,130,246,0.18)');
+      globeFill.addColorStop(0.52, 'rgba(30,41,90,0.25)');
+      globeFill.addColorStop(0.88, 'rgba(9,9,20,0.84)');
+      globeFill.addColorStop(1, 'rgba(9,9,11,0.96)');
+      context.beginPath();
+      context.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      context.fillStyle = globeFill;
+      context.fill();
+
+      [
+        { radius: orbitRadius, tilt: 0.93, twist: -0.48 },
+        { radius: orbitRadius * 1.11, tilt: 0.7, twist: 0.65 },
+        { radius: orbitRadius * 1.2, tilt: 1.08, twist: -1.1 },
+      ].forEach(ring => {
+        const points = Array.from({ length: 121 }, (_, index) => {
+          const angle = (index / 120) * Math.PI * 2;
+          return { x: Math.cos(angle) * ring.radius, y: Math.sin(angle) * ring.radius, z: 0 };
+        });
+        drawPath(points, radius, centerX, centerY, rotation, ring.tilt, ring.twist, true);
+      });
+
+      for (let latitude = -75; latitude <= 75; latitude += 15) {
+        const lat = (latitude * Math.PI) / 180;
+        const points = Array.from({ length: 49 }, (_, index) => {
+          const longitude = (index / 48) * Math.PI * 2;
+          return {
+            x: radius * Math.cos(lat) * Math.cos(longitude),
+            y: radius * Math.sin(lat),
+            z: radius * Math.cos(lat) * Math.sin(longitude),
+          };
+        });
+        drawPath(points, radius, centerX, centerY, rotation);
+      }
+
+      for (let longitude = 0; longitude < 180; longitude += 15) {
+        const lon = (longitude * Math.PI) / 180;
+        const points = Array.from({ length: 33 }, (_, index) => {
+          const latitude = -Math.PI / 2 + (index / 32) * Math.PI;
+          return {
+            x: radius * Math.cos(latitude) * Math.cos(lon),
+            y: radius * Math.sin(latitude),
+            z: radius * Math.cos(latitude) * Math.sin(lon),
+          };
+        });
+        drawPath(points, radius, centerX, centerY, rotation);
+      }
+
+      for (let latitude = -60; latitude <= 60; latitude += 20) {
+        const lat = (latitude * Math.PI) / 180;
+        for (let longitude = 0; longitude < 360; longitude += 15) {
+          const lon = (longitude * Math.PI) / 180;
+          const point = rotatePoint({
+            x: Math.cos(lat) * Math.cos(lon),
+            y: Math.sin(lat),
+            z: Math.cos(lat) * Math.sin(lon),
+          }, rotation);
+          const depthScale = 1 / (1 - point.z * 0.12);
+          const x = centerX + point.x * radius * depthScale;
+          const y = centerY + point.y * radius * depthScale;
+          const frontFacing = point.z > 0;
+          const dotRadius = frontFacing ? 1.35 + point.z * 0.65 : 0.7;
+          context.beginPath();
+          context.arc(x, y, dotRadius, 0, Math.PI * 2);
+          context.fillStyle = frontFacing
+            ? `rgba(129,140,248,${0.35 + point.z * 0.42})`
+            : 'rgba(96,165,250,0.14)';
+          context.fill();
+        }
+      }
+
+      orbitalCoursesRef.current.forEach((course, index) => {
+        const point = rotatePoint({
+          x: course.point.x * orbitRadius,
+          y: course.point.y * orbitRadius,
+          z: course.point.z * orbitRadius,
+        }, rotation);
+        const depthScale = 1 / (1 - (point.z / radius) * 0.12);
+        const element = courseRefs.current[course.id];
+        if (!element) return;
+
+        const depth = point.z / orbitRadius;
+        const scale = 0.82 + ((depth + 1) / 2) * 0.2;
+        element.style.transform = `translate3d(calc(-50% + ${(centerX + point.x * depthScale - centerX).toFixed(1)}px), calc(-50% + ${(centerY + point.y * depthScale - centerY).toFixed(1)}px), 0) scale(${scale.toFixed(3)})`;
+        element.style.opacity = (0.48 + ((depth + 1) / 2) * 0.52).toFixed(3);
+        element.style.zIndex = String(Math.round(10 + (depth + 1) * 10 + index / 100));
+      });
+
+      frameId = requestAnimationFrame(draw);
     };
 
-    frameId = requestAnimationFrame(animate);
-
+    frameId = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frameId);
-      context.revert();
+      observer.disconnect();
     };
   }, []);
 
-  const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    const container = tiltRef.current;
-    if (!container || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const bounds = container.getBoundingClientRect();
-    const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-    const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-    gsap.to(container, {
-      rotateY: x * 10,
-      rotateX: -y * 8,
-      duration: 0.5,
-      ease: 'power2.out',
-      transformPerspective: 1000,
-    });
-  };
-
-  const handleMouseLeave = () => {
-    hoveredRef.current = false;
-    if (!tiltRef.current) return;
-    gsap.to(tiltRef.current, {
-      rotateY: 0,
-      rotateX: 0,
-      duration: 0.7,
-      ease: 'power2.out',
-    });
-  };
-
   return (
-    <div
-      ref={stageRef}
-      aria-hidden="true"
-      onMouseEnter={() => { hoveredRef.current = true; }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className="group relative mx-auto flex h-[340px] w-full items-center justify-center sm:h-[420px]"
-      style={{ perspective: 1100 }}
-    >
+    <div className="flex w-full flex-col items-center">
       <div
-        ref={tiltRef}
-        className="relative h-full w-full"
-        style={{ transformStyle: 'preserve-3d' }}
+        ref={stageRef}
+        role="group"
+        aria-label="Explore courses"
+        onMouseEnter={() => { hoveredRef.current = true; }}
+        onMouseLeave={() => { hoveredRef.current = false; }}
+        onFocus={() => { hoveredRef.current = true; }}
+        onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) hoveredRef.current = false;
+        }}
+        className="relative mx-auto h-[340px] w-full items-center justify-center sm:h-[420px]"
       >
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(99,102,241,0.11),transparent_52%)]" />
-
-        <div className="absolute left-1/2 top-1/2 h-[min(56vw,250px)] w-[min(56vw,250px)] max-h-[250px] max-w-[250px] -translate-x-1/2 -translate-y-1/2">
-          <div className="sphere-core-glow absolute inset-[20%] rounded-full bg-[radial-gradient(circle,rgba(251,191,120,0.16),rgba(99,102,241,0.12)_48%,transparent_74%)] blur-xl" />
-          <div className="sphere-mesh absolute inset-0 rounded-full border border-indigo-200/[0.16] bg-[radial-gradient(circle_at_34%_28%,rgba(148,163,184,0.08),rgba(9,9,11,0.1)_48%,rgba(9,9,11,0.48))] shadow-[inset_-18px_-12px_42px_rgba(59,130,246,0.08),inset_12px_8px_32px_rgba(255,255,255,0.025),0_0_55px_rgba(59,130,246,0.08)] [transform-style:preserve-3d]">
-            {[0, 28, 55, 78].map((width) => (
-              <span
-                key={width}
-                className="absolute inset-y-0 left-1/2 rounded-[50%] border border-blue-200/[0.12]"
-                style={{ width: `${width || 100}%`, transform: 'translateX(-50%) rotateY(18deg)' }}
-              />
-            ))}
-            {[28, 52, 72].map((top) => (
-              <span
-                key={top}
-                className="absolute left-[8%] h-[18%] w-[84%] rounded-[50%] border border-indigo-200/[0.11]"
-                style={{ top: `${top}%` }}
-              />
-            ))}
-            <span className="absolute left-[18%] top-[18%] h-1.5 w-1.5 rounded-full bg-indigo-300/70 shadow-[0_0_10px_rgba(99,102,241,0.8)]" />
-            <span className="absolute right-[22%] top-[34%] h-1 w-1 rounded-full bg-blue-300/70 shadow-[0_0_9px_rgba(59,130,246,0.8)]" />
-            <span className="absolute bottom-[24%] left-[34%] h-1 w-1 rounded-full bg-indigo-200/60 shadow-[0_0_8px_rgba(99,102,241,0.75)]" />
-            <span className="absolute bottom-[35%] right-[17%] h-1.5 w-1.5 rounded-full bg-blue-300/60 shadow-[0_0_9px_rgba(59,130,246,0.7)]" />
-          </div>
-        </div>
-
-        <div
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[min(74vw,460px)] w-[min(74vw,460px)] max-h-[460px] max-w-[460px]"
-          style={{ transform: 'translate(-50%, -50%) rotateX(66deg) rotateZ(-24deg)', transformStyle: 'preserve-3d' }}
-        >
-          <div className="orbital-ring-spin-a absolute inset-0 rounded-full border border-indigo-200/[0.11]" />
-        </div>
-        <div
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[min(64vw,388px)] w-[min(64vw,388px)] max-h-[388px] max-w-[388px]"
-          style={{ transform: 'translate(-50%, -50%) rotateX(58deg) rotateZ(38deg)', transformStyle: 'preserve-3d' }}
-        >
-          <div className="orbital-ring-spin-b absolute inset-0 rounded-full border border-blue-200/[0.1]" />
-        </div>
-        <div
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[min(52vw,312px)] w-[min(52vw,312px)] max-h-[312px] max-w-[312px]"
-          style={{ transform: 'translate(-50%, -50%) rotateY(54deg) rotateZ(-42deg)', transformStyle: 'preserve-3d' }}
-        >
-          <div className="orbital-ring-spin-c absolute inset-0 rounded-full border border-white/[0.07]" />
-        </div>
-
-        {TECH_BADGES.map((badge) => (
-          <div
-            key={badge.id}
-            ref={(element) => { badgeRefs.current[badge.id] = element; }}
-            className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-zinc-900/70 px-3 py-1 text-[11px] font-mono text-[#FAFAFA] shadow-[0_8px_28px_rgba(0,0,0,0.38)] backdrop-blur-md transition-[border-color,box-shadow,background-color] duration-300 group-hover:border-indigo-300/25 group-hover:bg-zinc-900/85 group-hover:shadow-[0_0_22px_rgba(99,102,241,0.16)]"
+        <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
+        {activeCourses.map(course => (
+          <Link
+            key={course.id}
+            ref={element => { courseRefs.current[course.id] = element; }}
+            href={`/courses/${course.slug}`}
+            className="absolute left-1/2 top-1/2 flex max-w-[min(44vw,14rem)] items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-zinc-900/75 px-3.5 py-1.5 text-xs font-medium text-white shadow-lg backdrop-blur-md transition-colors hover:border-indigo-400/60 focus-visible:border-indigo-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60"
+            style={{ opacity: 0, zIndex: 10 }}
           >
-            {badge.icon === 'atom' && <Atom className="h-3 w-3 text-blue-300" strokeWidth={1.7} />}
-            {badge.icon === 'branch' && <GitBranch className="h-3 w-3 text-indigo-300" strokeWidth={1.7} />}
-            {badge.label}
-          </div>
-        ))}
-
-        <div className="pointer-events-none absolute inset-0">
-          {[
-            ['left-[14%] top-[24%]', 700],
-            ['left-[82%] top-[22%]', 300],
-            ['left-[11%] top-[70%]', 1000],
-            ['left-[87%] top-[66%]', 500],
-            ['left-[29%] top-[12%]', 200],
-            ['left-[72%] top-[84%]', 700],
-            ['left-[49%] top-[9%]', 1000],
-            ['left-[56%] top-[91%]', 300],
-          ].map(([position, delay]) => (
             <span
-              key={position}
-              className={`absolute ${position} h-1 w-1 animate-pulse rounded-full bg-blue-200/35`}
-              style={{ animationDelay: `${delay}ms` }}
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-full shadow-[0_0_10px_currentColor]"
+              style={{ backgroundColor: course.color, color: course.color }}
             />
-          ))}
-        </div>
+            <span className="truncate">{course.title}</span>
+          </Link>
+        ))}
       </div>
+      {syncError && (
+        <p role="status" className="mt-2 max-w-full text-center text-xs text-rose-300">
+          {syncError}
+        </p>
+      )}
     </div>
   );
 }
