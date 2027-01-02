@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { useCourseStore, type CourseItem } from '@/store/courseStore';
+import { courseMatchesCategory, useCourseStore, type CourseItem } from '@/store/courseStore';
 import { useLearningProgressStore } from '@/store/learningProgressStore';
 
 interface RoadmapPoint {
@@ -144,7 +144,7 @@ export function HeroLearningShowcase() {
 
   const points = useMemo<RoadmapPoint[]>(() => {
     const activeCourses = courses
-      .filter((course) => course.isActive && course.categoryId === selectedCategoryId)
+      .filter((course) => course.isActive && selectedCategoryId && courseMatchesCategory(course, selectedCategoryId))
       .sort((first, second) => first.orderIndex - second.orderIndex);
     const height = Math.max(420, 420 + Math.max(0, activeCourses.length - 4) * 80);
 

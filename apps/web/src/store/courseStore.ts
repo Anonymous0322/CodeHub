@@ -65,6 +65,7 @@ export interface CourseItem {
   iconUrl?: string | null;
   coverImageUrl?: string | null;
   categoryId: string;
+  categoryIds: string[];
   categorySlug?: string | null;
   translations?: Partial<Record<'en' | 'ru' | 'uz', { title?: string; description?: string }>>;
   title: string;
@@ -117,6 +118,11 @@ let courseChannel: ReturnType<ReturnType<typeof getSupabase>['channel']> | null 
 let initialization: Promise<void> | null = null;
 
 function readCourseData(row: Record<string, unknown>): CourseItem {
+  const categoryId = String(row.category_id || '');
+  const categoryIds = Array.isArray(row.category_ids)
+    ? row.category_ids.filter((id): id is string => typeof id === 'string' && Boolean(id))
+    : [];
+  const normalizedCategoryIds = categoryIds.length > 0 ? categoryIds : categoryId ? [categoryId] : [];
   const rawLevels = Array.isArray(row.levels) ? row.levels as LevelItem[] : [];
   const usedIds = new Set(rawLevels.map(level => level.id));
   const usedSlugs = new Set(rawLevels.map(level => level.slug).filter((slug): slug is string => Boolean(slug)));
@@ -171,7 +177,8 @@ function readCourseData(row: Record<string, unknown>): CourseItem {
     languageCode: String(row.language_code),
     iconUrl: typeof row.icon_url === 'string' ? row.icon_url : null,
     coverImageUrl: typeof row.cover_image_url === 'string' ? row.cover_image_url : null,
-    categoryId: String(row.category_id || ''),
+    categoryId: normalizedCategoryIds[0] || categoryId,
+    categoryIds: normalizedCategoryIds,
     categorySlug: typeof row.category_slug === 'string' ? row.category_slug : null,
     title: String(row.title),
     description: String(row.description || ''),
@@ -184,6 +191,13 @@ function readCourseData(row: Record<string, unknown>): CourseItem {
     translations: row.translations as CourseItem['translations'],
     deleted: Boolean(row.deleted),
   };
+}
+
+export function courseMatchesCategory(
+  course: Pick<CourseItem, 'categoryId'> & { categoryIds?: string[] | null },
+  categoryId: string,
+) {
+  return Boolean(course.categoryIds?.includes(categoryId) || course.categoryId === categoryId);
 }
 
 function readCategoryData(row: Record<string, unknown>): CategoryItem {
@@ -207,12 +221,14 @@ function supabaseError(error: unknown) {
 let supportsExtendedCourseColumns: boolean | null = null;
 
 function courseRow(course: CourseItem, includeExtended = false) {
+  const categoryIds = course.categoryIds?.length ? course.categoryIds : course.categoryId ? [course.categoryId] : [];
   const base: Record<string, unknown> = {
     id: course.id,
     slug: course.slug,
     language_code: course.languageCode,
     icon_url: course.iconUrl || null,
-    category_id: course.categoryId,
+    category_id: categoryIds[0] || course.categoryId,
+    category_ids: categoryIds,
     title: course.title,
     description: course.description,
     difficulty: course.difficulty,
@@ -349,7 +365,7 @@ export const useCourseStore = create<CourseState>((set, get) => ({
       const { count, error: countError } = await supabase
         .from(COLLECTION)
         .select('id', { count: 'exact', head: true })
-        .eq('category_id', id);
+        .or(`category_id.eq.${id},category_ids.cs.{${id}}`);
       if (countError) throw countError;
       if (count) return { success: false, message: 'Yo‘nalishga biriktirilgan kurslar bor. Avval ularni boshqa yo‘nalishga o‘tkazing.' };
       const { error } = await supabase.from(CATEGORY_COLLECTION).delete().eq('id', id);
@@ -429,7 +445,18 @@ export const useCourseStore = create<CourseState>((set, get) => ({
 
   addCourse: async courseData => {
     const id = `course-${courseData.slug}`;
-    const newCourse: CourseItem = { ...courseData, id, createdAt: new Date().toISOString(), levels: courseData.levels || [], deleted: false };
+    const categoryIds = courseData.categoryIds?.length
+      ? courseData.categoryIds
+      : courseData.categoryId ? [courseData.categoryId] : [];
+    const newCourse: CourseItem = {
+      ...courseData,
+      id,
+      categoryIds,
+      categoryId: categoryIds[0] || courseData.categoryId,
+      createdAt: new Date().toISOString(),
+      levels: courseData.levels || [],
+      deleted: false,
+    };
     try {
       const { error } = await getSupabase().from(COLLECTION).insert(courseRow(newCourse, supportsExtendedCourseColumns === true));
       if (error) throw error;
@@ -442,7 +469,21 @@ export const useCourseStore = create<CourseState>((set, get) => ({
   updateCourse: async (id, updates) => {
     const current = get().courses.find(course => course.id === id);
     if (!current) return { success: false, message: 'Kurs topilmadi.' };
-    const updated = { ...current, ...updates, id, deleted: false };
+    const categoryIds = updates.categoryIds !== undefined
+      ? updates.categoryIds.length
+        ? updates.categoryIds
+        : [updates.categoryId || current.categoryId].filter(Boolean)
+      : updates.categoryId !== undefined && updates.categoryId !== current.categoryId
+        ? updates.categoryId ? [updates.categoryId] : []
+        : current.categoryIds?.length ? current.categoryIds : current.categoryId ? [current.categoryId] : [];
+    const updated = {
+      ...current,
+      ...updates,
+      categoryIds,
+      categoryId: categoryIds[0] || updates.categoryId || current.categoryId,
+      id,
+      deleted: false,
+    };
     try {
       const { error } = await getSupabase().from(COLLECTION).upsert(courseRow(updated, supportsExtendedCourseColumns === true));
       if (error) throw error;

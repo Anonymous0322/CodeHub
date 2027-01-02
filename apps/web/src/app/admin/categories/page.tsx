@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/ui/providers';
-import { CategoryItem, useCourseStore } from '@/store/courseStore';
+import { CategoryItem, courseMatchesCategory, useCourseStore } from '@/store/courseStore';
 import { IconCategories, IconPlus } from '@/lib/admin/icons';
 
 export default function AdminCategoriesPage() {
@@ -75,7 +75,7 @@ export default function AdminCategoriesPage() {
   };
 
   const handleDelete = async (cat: CategoryItem) => {
-    const assignedCount = courses.filter(course => course.categoryId === cat.id).length;
+    const assignedCount = courses.filter(course => courseMatchesCategory(course, cat.id)).length;
     if (assignedCount > 0) {
       setNotice({
         text: tr(
@@ -129,7 +129,7 @@ export default function AdminCategoriesPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map(cat => {
-            const count = courses.filter(course => course.categoryId === cat.id).length;
+            const count = courses.filter(course => courseMatchesCategory(course, cat.id)).length;
             return (
               <div key={cat.id} className="admin-card rounded-2xl border border-white/10 bg-[#0a0f24]/80 p-5 space-y-3">
                 <div className="flex items-start justify-between gap-2">

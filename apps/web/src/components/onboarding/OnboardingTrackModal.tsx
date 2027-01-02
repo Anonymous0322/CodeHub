@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useAuthStore } from '@/store/authStore';
-import { useCourseStore } from '@/store/courseStore';
+import { courseMatchesCategory, useCourseStore } from '@/store/courseStore';
 
 export function OnboardingTrackModal() {
   const currentUser = useAuthStore((state) => state.currentUser);
@@ -34,7 +34,7 @@ export function OnboardingTrackModal() {
   const selectedCategory = activeCategories.find((category) => category.id === choice) || null;
   const previewCourses = useMemo(
     () => courses
-      .filter((course) => course.isActive && course.categoryId === choice)
+      .filter((course) => course.isActive && choice && courseMatchesCategory(course, choice))
       .sort((a, b) => a.orderIndex - b.orderIndex),
     [choice, courses],
   );
@@ -146,7 +146,7 @@ export function OnboardingTrackModal() {
             {step === 1 ? (
               <div className="mt-6 grid max-h-[50vh] gap-3 overflow-y-auto sm:grid-cols-2">
                 {activeCategories.map((category) => {
-                  const count = courses.filter((course) => course.isActive && course.categoryId === category.id).length;
+                  const count = courses.filter((course) => course.isActive && courseMatchesCategory(course, category.id)).length;
                   return (
                     <button
                       key={category.id}

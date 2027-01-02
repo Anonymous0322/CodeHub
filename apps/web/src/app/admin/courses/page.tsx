@@ -19,7 +19,7 @@ export default function AdminCoursesPage() {
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [languageCode, setLanguageCode] = useState('');
-  const [categoryId, setCategoryId] = useState('');
+  const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [iconUrl, setIconUrl] = useState('');
   const [description, setDescription] = useState('');
   const [difficulty, setDifficulty] = useState<'beginner' | 'intermediate' | 'advanced'>('beginner');
@@ -35,7 +35,7 @@ export default function AdminCoursesPage() {
     setTitle('');
     setSlug('');
     setLanguageCode('');
-    setCategoryId('');
+    setCategoryIds([]);
     setIconUrl('');
     setCoverImageUrl('');
     setDescription('');
@@ -50,7 +50,7 @@ export default function AdminCoursesPage() {
     setTitle(course.title);
     setSlug(course.slug);
     setLanguageCode(course.languageCode);
-    setCategoryId(course.categoryId || '');
+    setCategoryIds(course.categoryIds?.length ? course.categoryIds : course.categoryId ? [course.categoryId] : []);
     setIconUrl(course.iconUrl || '');
     setCoverImageUrl(course.coverImageUrl || '');
     setDescription(course.description);
@@ -63,7 +63,7 @@ export default function AdminCoursesPage() {
     e.preventDefault();
     let saveSucceeded = false;
     const normalizedSlug = slug.toLowerCase().trim().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
-    if (!title.trim() || !normalizedSlug || !categoryId || !categories.some(category => category.id === categoryId)) {
+    if (!title.trim() || !normalizedSlug || categoryIds.length === 0 || categoryIds.some(id => !categories.some(category => category.id === id))) {
       setNotice({ text: tr('Iltimos, barça majburiy maydonlarni töldiring.', 'Заполните все обязательные поля.', 'Please fill in all required fields.'), type: 'error' });
       return;
     }
@@ -78,7 +78,8 @@ export default function AdminCoursesPage() {
         title,
         slug: normalizedSlug,
         languageCode: (languageCode || normalizedSlug).toLowerCase().trim(),
-        categoryId,
+        categoryIds,
+        categoryId: categoryIds[0],
         iconUrl: iconUrl.trim() || null,
         coverImageUrl: coverImageUrl.trim() || null,
         translations,
@@ -93,7 +94,8 @@ export default function AdminCoursesPage() {
         title,
         slug: normalizedSlug,
         languageCode: (languageCode || normalizedSlug).toLowerCase().trim(),
-        categoryId,
+        categoryIds,
+        categoryId: categoryIds[0],
         iconUrl: iconUrl.trim() || null,
         coverImageUrl: coverImageUrl.trim() || null,
         translations,
@@ -276,7 +278,10 @@ export default function AdminCoursesPage() {
                   {course.levels?.length || 0} {tr('dars', 'уроков', 'lessons')}
                 </span>
                 <span className="text-[10px] text-neon-cyan">
-                  {categories.find(category => category.id === course.categoryId)?.name || tr('Yo‘nalish belgilanmagan', 'Направление не выбрано', 'No track assigned')}
+                  {course.categoryIds
+                    .map(id => categories.find(category => category.id === id)?.name)
+                    .filter((name): name is string => Boolean(name))
+                    .join(', ') || categories.find(category => category.id === course.categoryId)?.name || tr('Yo‘nalish belgilanmagan', 'Направление не выбрано', 'No track assigned')}
                 </span>
               </div>
 
@@ -393,18 +398,36 @@ export default function AdminCoursesPage() {
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1 font-medium">{tr('Yo‘nalish', 'Направление', 'Learning track')} *</label>
-                <select
-                  required
-                  value={categoryId}
-                  onChange={event => setCategoryId(event.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#060914] border border-white/10 text-white focus:outline-none focus:border-neon-cyan"
-                >
-                  <option value="">{tr('Yo‘nalishni tanlang', 'Выберите направление', 'Select a learning track')}</option>
-                  {[...categories].sort((a, b) => a.orderIndex - b.orderIndex).map(category => (
-                    <option key={category.id} value={category.id}>{category.icon} {category.name}</option>
-                  ))}
-                </select>
+                <fieldset>
+                  <legend className="mb-2 block font-medium text-slate-300">{tr('Yo‘nalishlar', 'Направления', 'Learning tracks')} *</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {[...categories].sort((a, b) => a.orderIndex - b.orderIndex).map(category => {
+                      const selected = categoryIds.includes(category.id);
+                      return (
+                        <button
+                          key={category.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setCategoryIds(current => selected
+                            ? current.filter(id => id !== category.id)
+                            : [...current, category.id])}
+                          className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition-colors ${
+                            selected
+                              ? 'border-indigo-400 bg-indigo-500/20 text-indigo-200'
+                              : 'border-white/10 bg-[#060914] text-slate-300 hover:border-indigo-400/60'
+                          }`}
+                        >
+                          <span aria-hidden="true">{category.icon}</span>
+                          <span>{category.name}</span>
+                          {selected && <span aria-hidden="true" className="font-bold text-indigo-200">✓</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {categoryIds.length === 0 && (
+                    <p className="mt-1 text-[10px] text-slate-400">{tr('Kamida bitta yo‘nalishni tanlang.', 'Выберите хотя бы одно направление.', 'Select at least one learning track.')}</p>
+                  )}
+                </fieldset>
                 {categories.length === 0 && <p className="mt-1 text-[10px] text-amber-300">{tr('Avval Yo‘nalishlar sahifasida yo‘nalish yarating.', 'Сначала создайте направление на странице «Направления».', 'Create a learning track on the Learning Tracks page first.')}</p>}
               </div>
 

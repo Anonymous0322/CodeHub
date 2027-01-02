@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { CourseCard } from '@/components/courses/CourseCard';
 import { useI18n } from '@/components/ui/providers';
 import { useAuthStore } from '@/store/authStore';
-import { useCourseStore } from '@/store/courseStore';
+import { courseMatchesCategory, useCourseStore } from '@/store/courseStore';
 
 export default function CoursesPage() {
   const { t, tr, formatText } = useI18n();
@@ -27,7 +27,7 @@ export default function CoursesPage() {
 
   const activeCategory = categories.find(category => category.id === activeCategoryId) || null;
   const trackCourses = useMemo(
-    () => activeCategory ? courses.filter(course => course.categoryId === activeCategory.id) : [],
+    () => activeCategory ? courses.filter(course => courseMatchesCategory(course, activeCategory.id)) : [],
     [activeCategory, courses],
   );
   const totalLessons = useMemo(
@@ -145,7 +145,7 @@ export default function CoursesPage() {
         ) : categories.length > 0 ? (
           <section aria-label={tr('O‘rganish yo‘nalishlari', 'Направления обучения', 'Learning tracks')} className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {categories.map(category => {
-              const categoryCourses = courses.filter(course => course.categoryId === category.id);
+              const categoryCourses = courses.filter(course => courseMatchesCategory(course, category.id));
               const languageCount = new Set(categoryCourses.map(course => course.languageCode)).size;
               return (
                 <button
