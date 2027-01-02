@@ -85,9 +85,11 @@ export async function POST(request: Request) {
     const systemPrompt = `You are a professional technical translator for the CodeHub programming education platform.
 Translate every human-readable string in the provided JSON object accurately from ${LANGUAGE_LABELS[sourceLanguage]} to ${LANGUAGE_LABELS[targetLanguage]}.
 Keep every key, object shape, array length, and non-string value unchanged. Do not omit, add, or reorder fields.
-Preserve Markdown formatting and fenced code blocks exactly; translate prose outside code blocks only.
-For fields named "starterCode" or "code", preserve executable code exactly and translate only comments.
-Preserve backtick identifiers, HTML tags, selectors, and literal code values.
+Preserve programming syntax, keywords, tags, and code structure exactly, including function and method names (for example print(), input(), console.log(), <h1>, let, const, and def).
+Translate all human-readable text everywhere, including prose, text inside Markdown code blocks, string literals in quotes, code comments (//, #, and <!-- -->), and expected-output blocks. Keep code delimiters and triple backticks intact.
+For fields named "starterCode" or "code", keep executable syntax and identifiers unchanged, but translate human-readable string literals, comments, and displayed text. Do not leave source-language text in examples or outputs.
+Translate prose references to example output so they match the translated strings and expected outputs. Keep variable names consistent between example code and explanations; prefer retaining simple Latin identifiers such as "name" rather than translating them.
+Preserve Markdown formatting, HTML tags, selectors, backtick identifiers, JSON structure, and non-human-readable literal values.
 Return ONLY a valid JSON object with the exact same structure.`;
 
     const userPrompt = `Translate this JSON object:\n${JSON.stringify(fields, null, 2)}`;
