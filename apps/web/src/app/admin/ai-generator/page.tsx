@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useI18n } from '@/components/ui/providers';
-import { useCourseStore, LevelItem } from '@/store/courseStore';
+import { useCourseStore, LevelItem, LessonTranslation } from '@/store/courseStore';
 import { getSupabase } from '@/lib/supabase';
 import { LessonContent } from '@/components/lesson/LessonContent';
 import {
@@ -48,6 +48,7 @@ export default function AdminAiGeneratorPage() {
   // Workflow state
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState('');
   const [usedInfo, setUsedInfo] = useState<{ provider: string; model: string } | null>(null);
   const [lesson, setLesson] = useState<GeneratedLesson | null>(null);
   const [approved, setApproved] = useState(false);
@@ -190,61 +191,9 @@ export default function AdminAiGeneratorPage() {
     }
 
     setSaving(true);
+    setNotice(null);
     try {
       const theoryMarkdown = formatLessonMarkdown(lesson, programmingLanguage, contentLanguage);
-      const translations: NonNullable<LevelItem['translations']> = {
-        [contentLanguage]: {
-          title: lesson.title.trim(),
-          description: lesson.shortDescription.trim(),
-          theory: theoryMarkdown,
-        },
-      };
-
-      // Optionally auto-translate to the other 2 supported languages so switching site language translates the full lesson.
-      if (autoTranslateAll) {
-        const { data: sessionData } = await getSupabase().auth.getSession();
-        const token = sessionData.session?.access_token;
-        const targetLocales = (['uz', 'ru', 'en'] as const).filter(loc => loc !== contentLanguage);
-        if (token) {
-          for (const targetLoc of targetLocales) {
-            try {
-              const tRes = await fetch('/api/admin/ai/translate', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                  sourceLanguage: contentLanguage,
-                  targetLanguage: targetLoc,
-                  provider,
-                  allowFallback,
-                  fields: {
-                    title: lesson.title.trim(),
-                    description: lesson.shortDescription.trim(),
-                    theory: theoryMarkdown,
-                  },
-                }),
-              });
-              if (tRes.ok) {
-                const tJson = await tRes.json() as {
-                  translated?: { title?: string; description?: string; theory?: string };
-                };
-                if (tJson.translated?.title) {
-                  translations[targetLoc] = {
-                    title: tJson.translated.title,
-                    description: tJson.translated.description || lesson.shortDescription.trim(),
-                    theory: tJson.translated.theory || theoryMarkdown,
-                  };
-                }
-              }
-            } catch {
-              // Keep saving original lesson even if one optional translation fails.
-            }
-          }
-        }
-      }
-
       const editorLang = (() => {
         const lower = programmingLanguage.toLowerCase();
         if (lower === 'css') return 'css' as const;
@@ -254,32 +203,118 @@ export default function AdminAiGeneratorPage() {
       })();
 
       const baseOrder = Math.max(0, (lessonOrder || selectedCourse.levels.length + 1) - 1);
+      const lessonTitle = lesson.title.trim();
+      const lessonDescription = lesson.shortDescription.trim();
+      const exercise = lesson.practicalExercises.length > 0
+        ? {
+            instructions: lesson.practicalExercises
+              .map((ex, i) => `${i + 1}. ${ex.title}: ${ex.instructions}${ex.hint ? ` (${ex.hint})` : ''}`)
+              .join('\n'),
+            checks: (lesson.exerciseChecks || []).map((check, i) => ({
+              id: check.id || `chk-${i + 1}`,
+              label: check.label,
+              selector: check.selector,
+              type: check.type,
+              ...(check.property ? { property: check.property } : {}),
+              ...(check.expected ? { expected: check.expected.replace(/;+$/, '').trim() } : {}),
+            })),
+          }
+        : null;
+      const quiz = lesson.quiz.map((q, idx) => ({
+        id: `ai-q-${idx + 1}-${crypto.randomUUID().slice(0, 6)}`,
+        question: q.question.trim(),
+        options: q.options.map(o => o.trim()),
+        correctIndex: q.correctIndex,
+        explanation: q.explanation.trim(),
+      }));
+      const baseLessonTranslation: LessonTranslation = {
+        title: lessonTitle,
+        description: lessonDescription,
+        theory: theoryMarkdown,
+        starterCode: lesson.starterCode,
+        ...(exercise ? {
+          exercise: {
+            instructions: exercise.instructions,
+            checks: Object.fromEntries(exercise.checks.map(check => [
+              check.id,
+              {
+                label: check.label,
+                ...(check.type === 'text' && check.expected ? { expected: check.expected } : {}),
+              },
+            ])),
+          },
+        } : {}),
+      };
+      const testTitle = `${lessonTitle} — Test`;
+      const baseTestTranslation: LessonTranslation = {
+        title: testTitle,
+        description: lessonDescription,
+        quiz: Object.fromEntries(quiz.map(question => [
+          question.id,
+          {
+            question: question.question,
+            options: question.options,
+            explanation: question.explanation,
+          },
+        ])),
+      };
+      const translations: NonNullable<LevelItem['translations']> = {
+        [contentLanguage]: baseLessonTranslation,
+      };
+      const testTranslations: NonNullable<LevelItem['translations']> = {
+        [contentLanguage]: baseTestTranslation,
+      };
+
+      if (autoTranslateAll) {
+        const { data: sessionData } = await getSupabase().auth.getSession();
+        const token = sessionData.session?.access_token;
+        if (!token) throw new Error(tr('Qayta tizimga kiring.', 'Войдите снова.', 'Please sign in again.'));
+
+        const targetLocales = (['uz', 'ru', 'en'] as const).filter(loc => loc !== contentLanguage);
+        const localeLabels = { uz: 'UZ', ru: 'RU', en: 'EN' } as const;
+        for (const targetLoc of targetLocales) {
+          setSaveStatus(`${localeLabels[contentLanguage]} -> ${localeLabels[targetLoc]} tarjima qilinmoqda...`);
+          const tRes = await fetch('/api/admin/ai/translate', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              sourceLanguage: contentLanguage,
+              targetLanguage: targetLoc,
+              provider,
+              allowFallback,
+              fields: {
+                lesson: baseLessonTranslation,
+                test: baseTestTranslation,
+              },
+            }),
+          });
+          const tJson = await tRes.json() as {
+            translated?: { lesson?: LessonTranslation; test?: LessonTranslation };
+            error?: string;
+          };
+          if (!tRes.ok || !tJson.translated?.lesson || !tJson.translated.test) {
+            throw new Error(tJson.error || `${localeLabels[targetLoc]} translation failed.`);
+          }
+          translations[targetLoc] = tJson.translated.lesson;
+          testTranslations[targetLoc] = tJson.translated.test;
+        }
+      }
+
       const lessonItem: Omit<LevelItem, 'id'> = {
         kind: 'lesson',
         levelIndex: baseOrder,
         orderIndex: baseOrder,
-        title: lesson.title.trim(),
-        description: lesson.shortDescription.trim(),
+        title: lessonTitle,
+        description: lessonDescription,
         theory: theoryMarkdown,
         editorLanguage: editorLang,
         starterCode: lesson.starterCode,
         difficulty,
         isDraft: !publish,
-        exercise: lesson.practicalExercises.length > 0
-          ? {
-              instructions: lesson.practicalExercises
-                .map((ex, i) => `${i + 1}. ${ex.title}: ${ex.instructions}${ex.hint ? ` (${ex.hint})` : ''}`)
-                .join('\n'),
-              checks: (lesson.exerciseChecks || []).map((check, i) => ({
-                id: check.id || `chk-${i + 1}`,
-                label: check.label,
-                selector: check.selector,
-                type: check.type,
-                ...(check.property ? { property: check.property } : {}),
-                ...(check.expected ? { expected: check.expected.replace(/;+$/, '').trim() } : {}),
-              })),
-            }
-          : null,
+        exercise,
         translations,
       };
 
@@ -287,20 +322,16 @@ export default function AdminAiGeneratorPage() {
         kind: 'test',
         levelIndex: baseOrder + 1,
         orderIndex: baseOrder + 1,
-        title: `${lesson.title.trim()} — Test`,
-        description: lesson.shortDescription.trim(),
+        title: testTitle,
+        description: lessonDescription,
         difficulty,
         isDraft: !publish,
         exercise: null,
-        quiz: lesson.quiz.map((q, idx) => ({
-          id: `ai-q-${idx + 1}-${crypto.randomUUID().slice(0, 6)}`,
-          question: q.question.trim(),
-          options: q.options.map(o => o.trim()),
-          correctIndex: q.correctIndex,
-          explanation: q.explanation.trim(),
-        })),
+        quiz,
+        translations: testTranslations,
       };
 
+      setSaveStatus(tr('Supabase’ga saqlanmoqda...', 'Сохранение в Supabase...', 'Saving to Supabase...'));
       const res = await addLevels(selectedCourse.id, [lessonItem, testItem]);
       setNotice({
         text: res.success
@@ -316,8 +347,14 @@ export default function AdminAiGeneratorPage() {
         setLesson(null);
         setApproved(false);
       }
+    } catch (err) {
+      setNotice({
+        text: err instanceof Error ? err.message : tr('Darsni saqlab bo‘lmadi.', 'Не удалось сохранить урок.', 'Could not save the lesson.'),
+        type: 'error',
+      });
     } finally {
       setSaving(false);
+      setSaveStatus('');
     }
   };
 
@@ -838,6 +875,7 @@ export default function AdminAiGeneratorPage() {
 
           {/* Approval Actions */}
           <div className="flex flex-col gap-3 border-t border-white/10 pt-4">
+            {saving && saveStatus && <p role="status" className="text-xs font-medium text-neon-cyan">{saveStatus}</p>}
             <div className="flex flex-wrap gap-4">
               <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
                 <input type="checkbox" checked={approved} onChange={e => setApproved(e.target.checked)} />

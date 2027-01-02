@@ -12,6 +12,40 @@ const LANGUAGE_LABELS: Record<'uz' | 'ru' | 'en', string> = {
   en: 'English',
 };
 
+function matchesTranslationShape(source: unknown, translated: unknown): boolean {
+  if (typeof source === 'string') {
+    return typeof translated === 'string' && (!source.trim() || Boolean(translated.trim()));
+  }
+  if (Array.isArray(source)) {
+    return Array.isArray(translated)
+      && source.length === translated.length
+      && source.every((value, index) => matchesTranslationShape(value, translated[index]));
+  }
+  if (source && typeof source === 'object') {
+    if (!translated || typeof translated !== 'object' || Array.isArray(translated)) return false;
+    const sourceKeys = Object.keys(source);
+    const translatedKeys = Object.keys(translated);
+    return sourceKeys.length === translatedKeys.length
+      && sourceKeys.every(key => Object.prototype.hasOwnProperty.call(translated, key)
+        && matchesTranslationShape(
+          (source as Record<string, unknown>)[key],
+          (translated as Record<string, unknown>)[key],
+        ));
+  }
+  return Object.is(source, translated);
+}
+
+function normalizeTranslation(value: unknown): unknown {
+  if (typeof value === 'string') return normalizeEscapedText(value);
+  if (Array.isArray(value)) return value.map(normalizeTranslation);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, nested]) => [key, normalizeTranslation(nested)]),
+    );
+  }
+  return value;
+}
+
 export async function POST(request: Request) {
   try {
     const auth = await requireAdministrator(request);
@@ -49,16 +83,19 @@ export async function POST(request: Request) {
     }
 
     const systemPrompt = `You are a professional technical translator for the CodeHub programming education platform.
-Translate the values of the provided JSON object accurately from ${LANGUAGE_LABELS[sourceLanguage]} to ${LANGUAGE_LABELS[targetLanguage]}.
-Preserve all JSON keys, Markdown formatting, code blocks, backtick identifiers, and HTML tags exactly as-is. Do not translate code itself.
-Return ONLY a valid JSON object.`;
+Translate every human-readable string in the provided JSON object accurately from ${LANGUAGE_LABELS[sourceLanguage]} to ${LANGUAGE_LABELS[targetLanguage]}.
+Keep every key, object shape, array length, and non-string value unchanged. Do not omit, add, or reorder fields.
+Preserve Markdown formatting and fenced code blocks exactly; translate prose outside code blocks only.
+For fields named "starterCode" or "code", preserve executable code exactly and translate only comments.
+Preserve backtick identifiers, HTML tags, selectors, and literal code values.
+Return ONLY a valid JSON object with the exact same structure.`;
 
     const userPrompt = `Translate this JSON object:\n${JSON.stringify(fields, null, 2)}`;
 
     const result = await generateAdminAiJson(systemPrompt, userPrompt, {
       provider,
       allowFallback,
-      maxTokens: 4096,
+      maxTokens: 8192,
       temperature: 0.2,
     });
     if (!result.ok) {
@@ -70,10 +107,14 @@ Return ONLY a valid JSON object.`;
       return NextResponse.json({ error: jsonResult.error }, { status: 502 });
     }
 
-    const rawTranslated = jsonResult.value as Record<string, unknown>;
-    const normalizedTranslated = Object.fromEntries(
-      Object.entries(rawTranslated).map(([k, v]) => [k, typeof v === 'string' ? normalizeEscapedText(v) : v]),
-    );
+    if (!matchesTranslationShape(fields, jsonResult.value)) {
+      return NextResponse.json(
+        { error: 'AI translation response is incomplete or changed the requested fields. Please retry.' },
+        { status: 502 },
+      );
+    }
+
+    const normalizedTranslated = normalizeTranslation(jsonResult.value);
 
     return NextResponse.json({
       provider: result.data.provider,

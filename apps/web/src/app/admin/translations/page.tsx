@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useI18n } from '@/components/ui/providers';
-import { useCourseStore } from '@/store/courseStore';
+import { useCourseStore, LessonTranslation } from '@/store/courseStore';
 import { getSupabase } from '@/lib/supabase';
 import { IconSparkles, IconTranslations } from '@/lib/admin/icons';
 
@@ -21,6 +21,8 @@ export default function AdminTranslationsPage() {
   const [draftDescription, setDraftDescription] = useState('');
   const [draftTheory, setDraftTheory] = useState('');
   const [translating, setTranslating] = useState(false);
+  const [autoTranslating, setAutoTranslating] = useState(false);
+  const [translationStatus, setTranslationStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
@@ -151,6 +153,119 @@ export default function AdminTranslationsPage() {
       setNotice({ text: err instanceof Error ? err.message : 'Translation failed.', type: 'error' });
     } finally {
       setTranslating(false);
+    }
+  };
+
+  const handleTranslateSavedLesson = async () => {
+    if (!selectedCourse || !selectedLevel || selectedItemId === 'course') return;
+    setAutoTranslating(true);
+    setTranslationStatus('');
+    setNotice(null);
+    const savedLocales: Locale[] = [];
+    try {
+      const { data: sessionData } = await getSupabase().auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) throw new Error(tr('Qayta tizimga kiring.', 'Войдите снова.', 'Please sign in again.'));
+
+      const sourceTranslation = selectedLevel.translations?.[sourceLang];
+      const fields: Record<string, unknown> = {
+        title: sourceTranslation?.title || selectedLevel.title,
+        description: sourceTranslation?.description || selectedLevel.description,
+      };
+      if (selectedLevel.theory || sourceTranslation?.theory) {
+        fields.theory = sourceTranslation?.theory || selectedLevel.theory;
+      }
+      if (selectedLevel.starterCode !== undefined) {
+        fields.starterCode = sourceTranslation?.starterCode || selectedLevel.starterCode;
+      }
+      if (selectedLevel.exercise) {
+        fields.exercise = {
+          instructions: sourceTranslation?.exercise?.instructions || selectedLevel.exercise.instructions,
+          checks: Object.fromEntries(selectedLevel.exercise.checks.map(check => [
+            check.id,
+            {
+              label: sourceTranslation?.exercise?.checks?.[check.id]?.label || check.label,
+              ...(check.type === 'text' && (sourceTranslation?.exercise?.checks?.[check.id]?.expected || check.expected)
+                ? { expected: sourceTranslation?.exercise?.checks?.[check.id]?.expected || check.expected }
+                : {}),
+            },
+          ])),
+        };
+      }
+      if (selectedLevel.quiz?.length) {
+        fields.quiz = Object.fromEntries(selectedLevel.quiz.map(question => {
+          const translatedQuestion = sourceTranslation?.quiz?.[question.id];
+          return [question.id, {
+            question: translatedQuestion?.question || question.question,
+            options: question.options.map((option, index) => translatedQuestion?.options?.[index] || option),
+            explanation: translatedQuestion?.explanation || question.explanation || '',
+          }];
+        }));
+      }
+
+      let nextTranslations = { ...(selectedLevel.translations || {}) };
+      const targets = (['uz', 'ru', 'en'] as const).filter(locale => locale !== sourceLang);
+      for (const locale of targets) {
+        setTranslationStatus(`${sourceLang.toUpperCase()} -> ${locale.toUpperCase()} tarjima qilinmoqda...`);
+        const response = await fetch('/api/admin/ai/translate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            sourceLanguage: sourceLang,
+            targetLanguage: locale,
+            provider: 'groq',
+            allowFallback: true,
+            fields,
+          }),
+        });
+        const result = await response.json() as { translated?: LessonTranslation; error?: string };
+        if (!response.ok || !result.translated) {
+          throw new Error(result.error || `${locale.toUpperCase()} translation failed.`);
+        }
+
+        const existing = nextTranslations[locale] || {};
+        nextTranslations = {
+          ...nextTranslations,
+          [locale]: {
+            ...existing,
+            ...result.translated,
+            ...(result.translated.exercise ? {
+              exercise: { ...existing.exercise, ...result.translated.exercise },
+            } : {}),
+            ...(result.translated.quiz ? {
+              quiz: { ...existing.quiz, ...result.translated.quiz },
+            } : {}),
+          },
+        };
+        const saved = await updateLevel(selectedCourse.id, selectedLevel.id, { translations: nextTranslations });
+        if (!saved.success) throw new Error(saved.message);
+        savedLocales.push(locale);
+      }
+
+      setNotice({
+        text: tr(
+          `Tarjima saqlandi: ${savedLocales.map(locale => locale.toUpperCase()).join(', ')}.`,
+          `Переводы сохранены: ${savedLocales.map(locale => locale.toUpperCase()).join(', ')}.`,
+          `Translations saved: ${savedLocales.map(locale => locale.toUpperCase()).join(', ')}.`,
+        ),
+        type: 'success',
+      });
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : 'Translation failed.';
+      const partial = savedLocales.length
+        ? tr(
+            `Saqlangan tillar: ${savedLocales.map(locale => locale.toUpperCase()).join(', ')}. Qolgan tarjimada xato: `,
+            `Уже сохранены языки: ${savedLocales.map(locale => locale.toUpperCase()).join(', ')}. Ошибка следующего перевода: `,
+            `Already saved: ${savedLocales.map(locale => locale.toUpperCase()).join(', ')}. Remaining translation failed: `,
+          )
+        : '';
+      setNotice({ text: `${partial}${detail}`, type: 'error' });
+    } finally {
+      setAutoTranslating(false);
+      setTranslationStatus('');
     }
   };
 
@@ -311,15 +426,26 @@ export default function AdminTranslationsPage() {
         <div className="admin-card rounded-2xl border border-neon-cyan/25 bg-[#0a0f24]/80 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-white uppercase">{tr('Tarjima', 'Перевод', 'Translation')} ({targetLang.toUpperCase()})</h2>
-            <button
-              type="button"
-              disabled={translating}
-              onClick={() => void handleAiTranslate()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-400/30 bg-violet-500/15 px-3 py-1.5 text-xs font-semibold text-violet-200 hover:bg-violet-500/25 disabled:opacity-50"
-            >
-              <IconSparkles width={13} height={13} />
-              <span>{translating ? tr('Tarjima qilinmoqda...', 'Перевод...', 'Translating...') : tr('AI bilan tarjima qilish', 'Перевести с AI', 'Translate with AI')}</span>
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={translating || autoTranslating || selectedItemId === 'course'}
+                onClick={() => void handleTranslateSavedLesson()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-50"
+              >
+                <IconSparkles width={13} height={13} />
+                <span>{autoTranslating ? (translationStatus || tr('Tarjima qilinmoqda...', 'Перевод...', 'Translating...')) : tr('Tanlangan darsni qolgan tillarga tarjima qilish', 'Перевести урок на остальные языки', 'Translate lesson to other languages')}</span>
+              </button>
+              <button
+                type="button"
+                disabled={translating || autoTranslating}
+                onClick={() => void handleAiTranslate()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-violet-400/30 bg-violet-500/15 px-3 py-1.5 text-xs font-semibold text-violet-200 hover:bg-violet-500/25 disabled:opacity-50"
+              >
+                <IconSparkles width={13} height={13} />
+                <span>{translating ? tr('Tarjima qilinmoqda...', 'Перевод...', 'Translating...') : tr('AI bilan tarjima qilish', 'Перевести с AI', 'Translate with AI')}</span>
+              </button>
+            </div>
           </div>
 
           <label className="block space-y-1">

@@ -47,11 +47,32 @@ export default function LessonDetailPage({ params }: { params: { courseSlug: str
     title: formatText(course.translations?.[language]?.title || course.title),
     description: formatText(course.translations?.[language]?.description || course.description),
   };
+  const translation = level.translations?.[language];
+  const localizedExercise = level.exercise
+    ? {
+        ...level.exercise,
+        instructions: translation?.exercise?.instructions || level.exercise.instructions,
+        checks: level.exercise.checks.map(check => ({
+          ...check,
+          label: translation?.exercise?.checks?.[check.id]?.label || check.label,
+          expected: translation?.exercise?.checks?.[check.id]?.expected || check.expected,
+        })),
+      }
+    : level.exercise;
+  const localizedQuiz = level.quiz?.map(question => {
+    const translatedQuestion = translation?.quiz?.[question.id];
+    return {
+      ...question,
+      question: translatedQuestion?.question || question.question,
+      options: question.options.map((option, index) => translatedQuestion?.options?.[index] || option),
+      explanation: translatedQuestion?.explanation || question.explanation,
+    };
+  });
   const lesson = {
     ...level,
     kind: level.kind || 'lesson',
-    title: formatText(level.translations?.[language]?.title || level.title),
-    description: formatText(level.translations?.[language]?.description || level.description),
+    title: formatText(translation?.title || level.title),
+    description: formatText(translation?.description || level.description),
     slug: level.slug || toSlug(level.title),
     levelId: level.id,
     orderIndex: level.orderIndex,
@@ -59,10 +80,10 @@ export default function LessonDetailPage({ params }: { params: { courseSlug: str
     estimatedTime: '10 min',
     isLocked: false,
     editorLanguage: level.editorLanguage || (['html', 'css', 'javascript'] as const).find(value => value === course.languageCode.toLowerCase()) || 'html',
-    starterCode: level.starterCode,
-    exercise: level.exercise,
-    quiz: level.quiz,
-    theory: level.translations?.[language]?.theory || level.theory || level.description,
+    starterCode: translation?.starterCode || level.starterCode,
+    exercise: localizedExercise,
+    quiz: localizedQuiz,
+    theory: translation?.theory || level.theory || level.description,
   };
 
   return <LessonPage lesson={lesson as any} course={localizedCourse as any} previousLessonHref={previousLessonHref} nextLessonHref={nextLessonHref} isFinalLesson={isFinalLesson} isCompleted={isCompleted} />;

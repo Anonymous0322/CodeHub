@@ -29,6 +29,7 @@ export interface LessonTranslation {
   title?: string;
   description?: string;
   theory?: string;
+  starterCode?: string;
   exercise?: {
     instructions?: string;
     checks?: Record<string, { label?: string; expected?: string }>;
