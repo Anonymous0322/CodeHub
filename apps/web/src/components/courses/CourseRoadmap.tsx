@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Course } from '@/types';
 import { useAuthStore } from '@/store/authStore';
@@ -13,6 +13,7 @@ const toSlug = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+
 
 export function CourseRoadmap({ course }: CourseRoadmapProps) {
   const { language, tr, formatText } = useI18n();
+  const [failedIconUrl, setFailedIconUrl] = useState<string | null>(null);
   const userId = useAuthStore(state => state.currentUser?.id || null);
   const completedLessonIds = useLearningProgressStore(state => state.completedLessonIds);
   const initializeProgress = useLearningProgressStore(state => state.initialize);
@@ -29,7 +30,18 @@ export function CourseRoadmap({ course }: CourseRoadmapProps) {
   return <main className="animate-fade-in">
     <header className="mb-8 rounded-2xl border border-white/10 bg-white/[0.035] p-6 sm:p-8">
       <div className="flex items-center gap-4">
-        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-neon-blue/10 text-xl font-bold uppercase text-neon-cyan">{course.languageCode.slice(0, 2)}</div>
+        <div className="w-14 h-14 rounded-2xl bg-white dark:bg-zinc-900/90 border border-slate-200 dark:border-white/10 shadow-sm flex items-center justify-center p-2.5 overflow-hidden text-xl font-bold uppercase text-neon-cyan">
+          {course.iconUrl && course.iconUrl !== failedIconUrl ? (
+            <img
+              src={course.iconUrl}
+              alt={`${courseTitle} logo`}
+              className="w-full h-full object-contain"
+              onError={() => setFailedIconUrl(course.iconUrl || null)}
+            />
+          ) : (
+            <span aria-hidden="true">{course.languageCode.slice(0, 2)}</span>
+          )}
+        </div>
         <div><h1 className="text-3xl font-bold text-white">{courseTitle}</h1><p className="mt-1 text-sm text-slate-400">{courseDescription}</p></div>
       </div>
       <div className="mt-7 flex items-center justify-between text-sm text-slate-400"><span>{completedCount} / {levels.length} {tr('bo‘lim yakunlandi', 'материалов завершено', 'items completed')}</span><span>{percent}%</span></div>
