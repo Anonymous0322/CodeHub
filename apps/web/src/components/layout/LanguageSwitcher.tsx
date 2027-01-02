@@ -92,17 +92,17 @@ export function LanguageSwitcher() {
         aria-haspopup="listbox"
         aria-expanded={open}
         className={clsx(
-          'group flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold outline-none transition-all duration-300 focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090b] motion-reduce:transition-none',
+          'group flex cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none transition-all duration-300 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white motion-reduce:transition-none dark:border-white/10 dark:bg-zinc-900/70 dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:ring-offset-[#09090b]',
           open
-            ? 'border-indigo-500/30 bg-gradient-to-r from-indigo-500/20 to-blue-500/20 text-white'
-            : 'border-white/10 bg-white/[0.045] text-zinc-300 hover:-translate-y-0.5 hover:border-indigo-400/40 hover:bg-white/5 hover:text-white motion-reduce:transform-none'
+            ? 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300'
+            : 'hover:-translate-y-0.5 hover:border-indigo-400/40 motion-reduce:transform-none'
         )}
       >
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.08] ring-1 ring-white/10 transition-colors group-hover:bg-white/[0.12]">
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 ring-1 ring-slate-200 transition-colors group-hover:bg-slate-200 dark:bg-white/[0.08] dark:ring-white/10 dark:group-hover:bg-white/[0.12]">
           <Flag code={current.code} />
         </span>
         <span className="font-mono tracking-wide">{current.short}</span>
-        <svg className={clsx('h-3 w-3 text-zinc-400 transition-transform duration-300', open && 'rotate-180 text-indigo-300')} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+        <svg className={clsx('h-3 w-3 text-slate-500 transition-transform duration-300 dark:text-zinc-400', open && 'rotate-180 text-indigo-600 dark:text-indigo-300')} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7"/>
         </svg>
       </button>
@@ -115,10 +115,10 @@ export function LanguageSwitcher() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: 'easeOut' }}
-            className="absolute right-0 top-full z-50 mt-2 w-[232px] overflow-hidden rounded-2xl border border-white/10 bg-[#09090B]/90 p-1.5 shadow-2xl backdrop-blur-xl"
+            className="absolute right-0 top-full z-50 mt-2 w-[232px] overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-xl backdrop-blur-xl dark:border-white/10 dark:bg-[#09090B]/95"
           >
-            <div className="mb-1 flex items-center gap-2 border-b border-white/10 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
-              <svg className="h-3 w-3 text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <div className="mb-1 flex items-center gap-2 border-b border-slate-200 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:border-white/10 dark:text-zinc-400">
+              <svg className="h-3 w-3 text-indigo-600 dark:text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
               </svg>
               {tr('Tilni tanlang', 'Выберите язык', 'Select language')}
@@ -138,23 +138,23 @@ export function LanguageSwitcher() {
                   className={clsx(
                     'group/option flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-indigo-300 motion-reduce:transition-none',
                     active
-                      ? 'border-indigo-500/30 bg-gradient-to-r from-indigo-500/20 to-blue-500/20'
-                      : 'border-transparent hover:bg-white/5'
+                      ? 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300'
+                      : 'border-transparent text-slate-900 hover:bg-slate-100 dark:text-zinc-100 dark:hover:bg-white/5'
                   )}
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className={clsx('flex h-9 w-9 items-center justify-center rounded-xl border transition-colors', active ? 'border-indigo-400/20 bg-indigo-400/10' : 'border-white/5 bg-white/[0.04] group-hover/option:border-white/10 group-hover/option:bg-white/[0.07]')}>
+                    <span className={clsx('flex h-9 w-9 items-center justify-center rounded-xl border transition-colors', active ? 'border-indigo-200 bg-indigo-100 dark:border-indigo-400/20 dark:bg-indigo-400/10' : 'border-slate-200 bg-slate-50 group-hover/option:border-slate-300 group-hover/option:bg-slate-100 dark:border-white/5 dark:bg-white/[0.04] dark:group-hover/option:border-white/10 dark:group-hover/option:bg-white/[0.07]')}>
                       <Flag code={code} size="md" />
                     </span>
                     <div>
-                      <div className="text-xs font-semibold leading-none text-white">{label}</div>
-                      <div className="mt-1 text-[10px] leading-none text-zinc-400">{sub}</div>
+                      <div className="text-xs font-semibold leading-none">{label}</div>
+                      <div className="mt-1 text-[10px] leading-none text-slate-500 dark:text-zinc-400">{sub}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-[10px] text-zinc-400">{short}</span>
+                    <span className="font-mono text-[10px] text-slate-500 dark:text-zinc-400">{short}</span>
                     {active
-                      ? <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-400/20"><svg className="h-3 w-3 text-indigo-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/></svg></span>
+                      ? <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-400/20"><svg className="h-3 w-3 text-indigo-600 dark:text-indigo-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/></svg></span>
                       : <span className="h-5 w-5"/>
                     }
                   </div>
