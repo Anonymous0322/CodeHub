@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
 import { QuizResult, useLearningProgressStore } from '@/store/learningProgressStore';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 interface Achievement {
   id: string;

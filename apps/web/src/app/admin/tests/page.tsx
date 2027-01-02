@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { useCourseStore, LevelItem, QuizQuestion } from '@/store/courseStore';
 import { downloadJsonFile } from '@/lib/admin/jsonSchema';
 import { IconPlus, IconSearch, IconTests } from '@/lib/admin/icons';

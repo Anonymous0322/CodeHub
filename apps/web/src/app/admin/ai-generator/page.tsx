@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { useCourseStore, LevelItem } from '@/store/courseStore';
 import { getSupabase } from '@/lib/supabase';
 import { LessonContent } from '@/components/lesson/LessonContent';

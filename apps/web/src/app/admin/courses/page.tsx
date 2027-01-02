@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { useCourseStore, CourseItem } from '@/store/courseStore';
 import { getSupabase } from '@/lib/supabase';
 import { buildCourseExport, downloadJsonFile } from '@/lib/admin/jsonSchema';

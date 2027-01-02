@@ -1,0 +1,194 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+
+export type SeasonMode = 'winter' | 'spring' | 'summer' | 'autumn' | 'off';
+
+interface SeasonEffectProps {
+  season: SeasonMode;
+}
+
+interface Particle {
+  x: number;
+  y: number;
+  size: number;
+  speedX: number;
+  speedY: number;
+  phase: number;
+  rotation: number;
+  rotationSpeed: number;
+  opacity: number;
+}
+
+const PARTICLE_COUNTS: Record<Exclude<SeasonMode, 'off'>, number> = {
+  winter: 34,
+  spring: 30,
+  summer: 25,
+  autumn: 28,
+};
+
+function createParticle(width: number, height: number, season: Exclude<SeasonMode, 'off'>): Particle {
+  const falling = season !== 'summer';
+
+  return {
+    x: Math.random() * width,
+    y: Math.random() * height,
+    size: season === 'winter' ? 1.5 + Math.random() * 2.5 : 4 + Math.random() * 5,
+    speedX: season === 'winter' ? -12 + Math.random() * 24 : -8 + Math.random() * 16,
+    speedY: falling ? 10 + Math.random() * 22 : -3 + Math.random() * 6,
+    phase: Math.random() * Math.PI * 2,
+    rotation: Math.random() * Math.PI * 2,
+    rotationSpeed: -0.5 + Math.random(),
+    opacity: 0.35 + Math.random() * 0.5,
+  };
+}
+
+function drawParticle(
+  context: CanvasRenderingContext2D,
+  particle: Particle,
+  season: Exclude<SeasonMode, 'off'>,
+) {
+  context.save();
+  context.translate(particle.x, particle.y);
+  context.rotate(particle.rotation);
+  context.globalAlpha = particle.opacity;
+
+  if (season === 'winter') {
+    context.fillStyle = '#f8fbff';
+    context.beginPath();
+    context.arc(0, 0, particle.size, 0, Math.PI * 2);
+    context.fill();
+  } else if (season === 'spring') {
+    context.fillStyle = '#f9a8d4';
+    context.beginPath();
+    context.ellipse(0, 0, particle.size * 0.55, particle.size, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = 'rgba(255, 228, 242, 0.75)';
+    context.beginPath();
+    context.arc(0, particle.size * 0.25, particle.size * 0.18, 0, Math.PI * 2);
+    context.fill();
+  } else if (season === 'summer') {
+    const glow = context.createRadialGradient(0, 0, 0, 0, 0, particle.size * 3);
+    glow.addColorStop(0, 'rgba(255, 232, 150, 0.9)');
+    glow.addColorStop(1, 'rgba(255, 190, 70, 0)');
+    context.fillStyle = glow;
+    context.beginPath();
+    context.arc(0, 0, particle.size * 3, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = '#ffe8a3';
+    context.beginPath();
+    context.arc(0, 0, particle.size * 0.45, 0, Math.PI * 2);
+    context.fill();
+  } else {
+    context.fillStyle = particle.phase < Math.PI ? '#f97316' : '#f59e0b';
+    context.beginPath();
+    context.moveTo(0, -particle.size);
+    context.bezierCurveTo(particle.size * 0.25, -particle.size * 0.35, particle.size, -particle.size * 0.45, particle.size, 0);
+    context.bezierCurveTo(particle.size * 0.8, particle.size * 0.6, particle.size * 0.3, particle.size * 0.9, 0, particle.size);
+    context.bezierCurveTo(-particle.size * 0.3, particle.size * 0.9, -particle.size * 0.8, particle.size * 0.6, -particle.size, 0);
+    context.bezierCurveTo(-particle.size, -particle.size * 0.45, -particle.size * 0.25, -particle.size * 0.35, 0, -particle.size);
+    context.fill();
+    context.strokeStyle = 'rgba(120, 53, 15, 0.35)';
+    context.lineWidth = 0.7;
+    context.beginPath();
+    context.moveTo(0, -particle.size * 0.75);
+    context.lineTo(0, particle.size * 0.8);
+    context.stroke();
+  }
+
+  context.restore();
+}
+
+export function SeasonEffect({ season }: SeasonEffectProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (season === 'off') return;
+
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (!canvas || !context) return;
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let frameId = 0;
+    let lastTime = 0;
+    let elapsed = 0;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const particles = Array.from(
+      { length: PARTICLE_COUNTS[season] },
+      () => createParticle(width, height, season),
+    );
+
+    const resize = () => {
+      const nextWidth = window.innerWidth;
+      const nextHeight = window.innerHeight;
+      const scaleX = nextWidth / width;
+      const scaleY = nextHeight / height;
+      for (const particle of particles) {
+        particle.x *= scaleX;
+        particle.y *= scaleY;
+      }
+      width = nextWidth;
+      height = nextHeight;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      if (reducedMotion.matches) render(performance.now(), false);
+    };
+
+    const render = (timestamp: number, animate: boolean) => {
+      const delta = lastTime === 0 ? 0 : Math.min((timestamp - lastTime) / 1000, 0.05);
+      lastTime = timestamp;
+      elapsed += delta;
+      context.clearRect(0, 0, width, height);
+
+      for (const particle of particles) {
+        if (animate) {
+          particle.x += (particle.speedX + Math.sin(elapsed * 0.7 + particle.phase) * 8) * delta;
+          particle.y += (particle.speedY + Math.sin(elapsed * 0.45 + particle.phase) * 3) * delta;
+          particle.rotation += particle.rotationSpeed * delta;
+
+          if (particle.y > height + particle.size) {
+            particle.y = -particle.size;
+            particle.x = Math.random() * width;
+          } else if (particle.y < -particle.size) {
+            particle.y = height + particle.size;
+          }
+          if (particle.x < -particle.size * 4) particle.x = width + particle.size;
+          if (particle.x > width + particle.size * 4) particle.x = -particle.size;
+        }
+        drawParticle(context, particle, season);
+      }
+
+      if (animate) frameId = window.requestAnimationFrame(nextFrame);
+    };
+
+    const nextFrame = (timestamp: number) => render(timestamp, true);
+    const startAnimation = () => {
+      window.cancelAnimationFrame(frameId);
+      lastTime = 0;
+      if (reducedMotion.matches) {
+        render(performance.now(), false);
+      } else {
+        frameId = window.requestAnimationFrame(nextFrame);
+      }
+    };
+
+    resize();
+    startAnimation();
+    window.addEventListener('resize', resize);
+    reducedMotion.addEventListener('change', startAnimation);
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener('resize', resize);
+      reducedMotion.removeEventListener('change', startAnimation);
+    };
+  }, [season]);
+
+  if (season === 'off') return null;
+
+  return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0" />;
+}

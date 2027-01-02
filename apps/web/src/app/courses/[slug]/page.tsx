@@ -2,7 +2,7 @@
 
 import { useCourseStore } from '@/store/courseStore';
 import { CourseRoadmap } from '@/components/courses/CourseRoadmap';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 export default function CoursePage({ params }: { params: { slug: string } }) {
   const { tr } = useI18n();

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 export function ProjectsPreviewSection() {
   const { tr } = useI18n();

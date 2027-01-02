@@ -6,7 +6,7 @@ import { LessonPlayground } from '@/components/lesson/LessonPlayground';
 import { useAuthStore } from '@/store/authStore';
 import { DailyChallengeResult, useDailyChallengeStore } from '@/store/dailyChallengeStore';
 import { LessonExercise } from '@/store/courseStore';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 interface Challenge {
   id: string;

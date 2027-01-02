@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { useCourseStore } from '@/store/courseStore';
 import { getSupabase } from '@/lib/supabase';
 import { IconSparkles, IconTranslations } from '@/lib/admin/icons';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { LessonExercise } from '@/store/courseStore';
 
 type PlaygroundLanguage = 'html' | 'css' | 'javascript' | 'python';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { getSupabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 

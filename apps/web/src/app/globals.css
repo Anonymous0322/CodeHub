@@ -9,18 +9,18 @@
    Dark Mode (default) + Light Mode (.theme-light)
    ===================================================================== */
 :root {
-  --bg-primary: #0b1020;
-  --bg-secondary: #111827;
-  --bg-card: #141b2d;
-  --bg-elevated: rgba(20, 27, 45, 0.85);
-  --accent-primary: #7657ff;
-  --accent-primary-hover: #6444f0;
-  --accent-secondary: #22d3ee;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --border-color: #27334a;
-  --border-subtle: #27334a;
+  --bg-primary: #09090b;
+  --bg-secondary: #18181b;
+  --bg-card: rgba(24, 24, 27, 0.6);
+  --bg-elevated: rgba(24, 24, 27, 0.6);
+  --accent-primary: #6366f1;
+  --accent-primary-hover: #4f46e5;
+  --accent-secondary: #3b82f6;
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #a1a1aa;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.08);
   --success: #10b981;
   --warning: #f59e0b;
   --danger: #f43f5e;
@@ -72,7 +72,7 @@ a {
 }
 
 ::selection {
-  background: rgba(118, 87, 255, 0.35);
+  background: rgba(99, 102, 241, 0.35);
   color: #ffffff;
 }
 
@@ -98,6 +98,8 @@ a {
   border: 1px solid var(--border-color);
   border-radius: 16px;
   box-shadow: var(--shadow-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .ch-surface-hover {
@@ -119,7 +121,7 @@ a {
   color: #ffffff !important;
   font-weight: 600;
   transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
-  box-shadow: 0 6px 20px rgba(118, 87, 255, 0.28);
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.28);
 }
 
 .ch-btn-primary:hover {
@@ -156,7 +158,7 @@ a {
 .ch-input:focus {
   outline: none;
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(118, 87, 255, 0.16);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
 }
 
 .ch-badge {
@@ -191,6 +193,8 @@ a {
 .glass {
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .glass-hover:hover {
@@ -203,6 +207,8 @@ a {
   border-radius: 16px;
   box-shadow: var(--shadow-card);
   transition: border-color 180ms ease, transform 180ms ease;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .card-playful:hover {

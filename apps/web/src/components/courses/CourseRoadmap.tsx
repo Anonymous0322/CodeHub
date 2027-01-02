@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Course } from '@/types';
 import { useAuthStore } from '@/store/authStore';
 import { useLearningProgressStore } from '@/store/learningProgressStore';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 interface CourseRoadmapProps { course: Course; progress: unknown | null }
 

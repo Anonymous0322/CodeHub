@@ -1,4 +1,4 @@
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { normalizeEscapedText } from '@/lib/utils';
 
 const HEADING_TRANSLATIONS: Record<string, { uz: string; ru: string; en: string }> = {

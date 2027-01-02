@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { getPostAuthDestination } from '@/lib/postAuthDestination';
 import { useAuthStore } from '@/store/authStore';
 

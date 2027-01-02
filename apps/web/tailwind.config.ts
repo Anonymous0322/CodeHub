@@ -17,6 +17,8 @@ module.exports = {
         accent: {
           primary: 'var(--accent-primary)',
           secondary: 'var(--accent-secondary)',
+          indigo: 'var(--accent-primary)',
+          blue: 'var(--accent-secondary)',
         },
         border: {
           subtle: 'var(--border-color)',

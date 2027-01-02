@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import { useAuthStore } from '@/store/authStore';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { useLearningExtrasStore } from '@/store/learningExtrasStore';
 
 interface LessonToolsProps {

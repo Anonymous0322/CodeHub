@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { useAuthStore, UserRole } from '@/store/authStore';
 import { getSupabase } from '@/lib/supabase';
 import { toModernUzbek } from '@/lib/utils';

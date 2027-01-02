@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Course } from '@/types';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 interface CourseCardProps {
   course: Course;

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useCourseStore, LevelItem, QuizQuestion, ExerciseCheck } from '@/store/courseStore';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { LessonContent } from '@/components/lesson/LessonContent';
 import { useAuthStore } from '@/store/authStore';
 import { useNotificationStore } from '@/store/notificationStore';

@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 // Replace these profile URLs with your own social media links.
 const SOCIAL_LINKS = [
@@ -20,27 +20,27 @@ export function Footer() {
   }
 
   return (
-    <footer className="border-t border-border-subtle bg-bg-secondary">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="mb-8 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
+    <footer className="border-t border-white/10 bg-[#09090b]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="mb-10 grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-9 h-9 rounded-xl bg-accent-primary flex items-center justify-center text-white font-mono font-bold text-xs shadow-[0_6px_18px_rgba(118,87,255,0.3)]">
+            <div className="flex items-center gap-2.5 mb-5">
+              <div className="w-9 h-9 rounded-xl border border-white/10 bg-gradient-to-br from-indigo-500 to-blue-500 flex items-center justify-center text-white font-mono font-bold text-[11px] shadow-[0_8px_24px_rgba(99,102,241,0.28),inset_0_1px_0_rgba(255,255,255,0.18)]">
                 &lt;/&gt;
               </div>
-              <span className="text-lg font-bold text-text-primary">CodeHub</span>
+              <span className="text-lg font-bold tracking-tight text-white">CodeHub</span>
             </div>
-            <p className="text-sm text-text-secondary">
+            <p className="max-w-xs text-sm leading-6 text-[#A1A1AA]">
               {t('heroText')}
             </p>
           </div>
 
           <div>
-            <h4 className="font-semibold text-text-primary mb-4">{t('courses')}</h4>
-            <ul className="space-y-2">
+            <h4 className="mb-4 text-sm font-semibold text-zinc-100">{t('courses')}</h4>
+            <ul className="space-y-3">
               {['HTML', 'CSS', 'JavaScript', 'Python'].map((course) => (
                 <li key={course}>
-                  <Link href={`/courses/${course.toLowerCase()}`} className="text-sm text-text-secondary hover:text-neon-blue transition-colors">
+                  <Link href={`/courses/${course.toLowerCase()}`} className="text-sm text-[#A1A1AA] transition-colors duration-200 hover:text-indigo-300">
                     {course}
                   </Link>
                 </li>
@@ -49,18 +49,18 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold text-text-primary mb-4">{t('footerResources')}</h4>
-            <ul className="space-y-2">
-              <li><Link href="/about" className="text-sm text-text-secondary hover:text-neon-blue transition-colors">{t('about')}</Link></li>
-              <li><Link href="/faq" className="text-sm text-text-secondary hover:text-neon-blue transition-colors">FAQ</Link></li>
-              <li><Link href="/privacy" className="text-sm text-text-secondary hover:text-neon-blue transition-colors">{tr('Maxfiylik siyosati', 'Политика конфиденциальности', 'Privacy policy')}</Link></li>
-              <li><Link href="/terms" className="text-sm text-text-secondary hover:text-neon-blue transition-colors">{tr('Foydalanish shartlari', 'Условия использования', 'Terms of use')}</Link></li>
-              <li><a href="mailto:ruhiddinov03@gmail.com" className="text-sm text-text-secondary hover:text-neon-blue transition-colors">{tr('Yordamga murojaat', 'Поддержка', 'Contact support')}</a></li>
+            <h4 className="mb-4 text-sm font-semibold text-zinc-100">{t('footerResources')}</h4>
+            <ul className="space-y-3">
+              <li><Link href="/about" className="text-sm text-[#A1A1AA] transition-colors duration-200 hover:text-indigo-300">{t('about')}</Link></li>
+              <li><Link href="/faq" className="text-sm text-[#A1A1AA] transition-colors duration-200 hover:text-indigo-300">FAQ</Link></li>
+              <li><Link href="/privacy" className="text-sm text-[#A1A1AA] transition-colors duration-200 hover:text-indigo-300">{tr('Maxfiylik siyosati', 'Политика конфиденциальности', 'Privacy policy')}</Link></li>
+              <li><Link href="/terms" className="text-sm text-[#A1A1AA] transition-colors duration-200 hover:text-indigo-300">{tr('Foydalanish shartlari', 'Условия использования', 'Terms of use')}</Link></li>
+              <li><a href="mailto:ruhiddinov03@gmail.com" className="text-sm text-[#A1A1AA] transition-colors duration-200 hover:text-indigo-300">{tr('Yordamga murojaat', 'Поддержка', 'Contact support')}</a></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="mb-4 font-semibold text-text-primary">{tr('Bizni kuzating', 'Мы в соцсетях', 'Follow CodeHub')}</h4>
+            <h4 className="mb-4 text-sm font-semibold text-zinc-100">{tr('Bizni kuzating', 'Мы в соцсетях', 'Follow CodeHub')}</h4>
             <div className="flex flex-wrap gap-3">
               {SOCIAL_LINKS.map((social) => (
                 <a
@@ -70,7 +70,7 @@ export function Footer() {
                   rel="noopener noreferrer"
                   aria-label={`CodeHub on ${social.name}`}
                   title={social.name}
-                  className="group flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-text-secondary shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-1.5 hover:scale-110 hover:border-white/25 hover:text-white hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-blue"
+                  className="group flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-[#A1A1AA] transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-400/30 hover:bg-indigo-500/10 hover:text-indigo-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -108,8 +108,8 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="border-t border-border-subtle pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-sm text-text-muted">
+        <div className="border-t border-white/10 pt-7 flex flex-col md:flex-row justify-between items-center gap-4">
+          <p className="text-sm text-[#A1A1AA]">
             © {new Date().getFullYear()} CodeHub. {t('allRightsReserved')}
           </p>
         </div>

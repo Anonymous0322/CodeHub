@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PublicPortfolio, usePortfolioSharingStore } from '@/store/portfolioSharingStore';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 function previewDocument(code: string) {
   const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">`;

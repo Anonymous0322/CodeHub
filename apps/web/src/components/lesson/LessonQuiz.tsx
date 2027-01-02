@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { useAuthStore } from '@/store/authStore';
 import { QuizQuestion } from '@/store/courseStore';
 import { QuizResult, useLearningProgressStore } from '@/store/learningProgressStore';

@@ -1,6 +1,6 @@
 'use client';
 
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 export default function FaqPage() {
   const { t } = useI18n();

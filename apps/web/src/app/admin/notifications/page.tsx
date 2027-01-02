@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { useAuthStore } from '@/store/authStore';
 import { AppNotification, NotificationCategory, useNotificationStore } from '@/store/notificationStore';
 

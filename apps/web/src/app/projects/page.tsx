@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { useAuthStore } from '@/store/authStore';
 import { ProjectProgress, useProjectProgressStore } from '@/store/projectProgressStore';
 

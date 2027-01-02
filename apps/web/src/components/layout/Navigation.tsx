@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import clsx from 'clsx';
-import { useI18n, Language } from '@/components/providers';
+import { useI18n, Language } from '@/components/ui/providers';
 import { useAuthStore } from '@/store/authStore';
 import { NotificationCenter } from '@/components/layout/NotificationCenter';
 
@@ -93,10 +93,10 @@ function LangDropdown() {
         aria-haspopup="listbox"
         aria-expanded={open}
         className={clsx(
-          'group flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition-all duration-300 outline-none cursor-pointer border focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080c17] motion-reduce:transition-none',
+          'group flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition-all duration-300 outline-none cursor-pointer border focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090b] motion-reduce:transition-none',
           open
-            ? 'border-[#19d4ff]/60 bg-gradient-to-r from-[#3b82f6]/20 to-[#8b5cf6]/20 text-white shadow-[0_0_18px_rgba(25,212,255,0.2)]'
-            : 'border-white/10 bg-white/[0.045] text-slate-200 hover:-translate-y-0.5 hover:border-[#19d4ff]/40 hover:bg-white/[0.09] hover:text-white hover:shadow-[0_8px_24px_rgba(25,212,255,0.12)] motion-reduce:transform-none'
+            ? 'border-indigo-400/50 bg-gradient-to-r from-indigo-500/15 to-blue-500/15 text-white shadow-[0_0_18px_rgba(99,102,241,0.18)]'
+            : 'border-white/10 bg-white/[0.045] text-zinc-300 hover:-translate-y-0.5 hover:border-indigo-400/40 hover:bg-white/[0.09] hover:text-white hover:shadow-[0_8px_24px_rgba(99,102,241,0.12)] motion-reduce:transform-none'
         )}
       >
         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.08] ring-1 ring-white/10 transition-colors group-hover:bg-white/[0.12]">
@@ -250,16 +250,16 @@ export function Navigation() {
   };
 
   return (
-    <nav ref={navRef} className="sticky top-0 z-50 border-b border-border-subtle bg-bg-primary/90 backdrop-blur-xl">
+    <nav ref={navRef} className="sticky top-0 z-50 border-b border-white/10 bg-[#09090b]/80 backdrop-blur-md supports-[backdrop-filter]:bg-[#09090b]/75">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex h-[68px] items-center justify-between">
+        <div className="flex h-16 items-center justify-between">
 
           {/* Logo */}
-          <Link href="/" className="group flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-primary font-mono text-xs font-bold text-white shadow-[0_6px_18px_rgba(118,87,255,0.35)] transition-transform group-hover:scale-105">
+          <Link href="/" className="group flex items-center gap-2.5" aria-label="CodeHub">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-br from-indigo-500 to-blue-500 font-mono text-[11px] font-bold text-white shadow-[0_8px_24px_rgba(99,102,241,0.32),inset_0_1px_0_rgba(255,255,255,0.18)] transition-transform duration-200 group-hover:scale-105">
               &lt;/&gt;
             </div>
-            <span className="text-lg font-bold tracking-tight text-text-primary">CodeHub</span>
+            <span className="text-[17px] font-bold tracking-tight text-white">CodeHub</span>
           </Link>
 
           {/* Desktop nav links */}
@@ -270,10 +270,10 @@ export function Navigation() {
                 href={path}
                 aria-current={isActive(path) ? 'page' : undefined}
                 className={clsx(
-                  'rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary',
+                  'rounded-lg px-3 py-2 text-[13px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400',
                   isActive(path)
-                    ? 'bg-accent-primary/15 text-accent-primary'
-                    : 'text-text-secondary hover:bg-bg-secondary hover:text-text-primary'
+                    ? 'bg-indigo-500/10 text-indigo-300'
+                    : 'text-zinc-400 hover:bg-white/[0.05] hover:text-white'
                 )}
               >
                 {path === '/' ? t('home') : path === '/courses' ? t('courses') : path === '/roadmap' ? t('roadmap') : path === '/projects' ? tr('Loyihalar', 'Проекты', 'Projects') : path === '/challenge' ? tr('Kunlik maşq', 'Задание дня', 'Daily') : path === '/achievements' ? tr('Yutuqlar', 'Награды', 'Badges') : path === '/forum' ? tr('Forum', 'Форум', 'Forum') : t('about')}
@@ -307,8 +307,10 @@ export function Navigation() {
                 </div>}
               </div>
             ) : <>
-              <Link href="/auth/login" className="ch-btn-secondary px-3.5 py-2 text-xs">{t('login')}</Link>
-              <Link href="/auth/register" className="ch-btn-primary px-4 py-2 text-xs">{t('signup')}</Link>
+              <Link href="/auth/login" className="rounded-lg border border-white/10 px-3.5 py-2 text-xs font-semibold text-zinc-300 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.05] hover:text-white">{t('login')}</Link>
+              <Link href="/auth/register" className="rounded-lg border border-indigo-400/20 bg-gradient-to-r from-indigo-600 to-blue-500 px-4 py-2 text-xs font-semibold text-white shadow-[0_0_24px_rgba(99,102,241,0.38),0_8px_20px_rgba(37,99,235,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:from-indigo-500 hover:to-blue-400 hover:shadow-[0_0_32px_rgba(99,102,241,0.48),0_10px_24px_rgba(37,99,235,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090b]">
+                {tr('Boshlash', 'Начать', 'Get started')}
+              </Link>
             </>}
           </div>
 
@@ -336,7 +338,7 @@ export function Navigation() {
 
         {/* Mobile menu */}
         {mobileOpen && (
-          <div id="mobile-navigation-menu" className="max-h-[calc(100dvh-68px)] overflow-y-auto overscroll-contain border-t border-white/10 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] animate-fade-in lg:hidden">
+          <div id="mobile-navigation-menu" className="max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain border-t border-white/10 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] animate-fade-in lg:hidden">
             <div className="grid gap-1 mb-4">
               {[[ '/', t('home')], ['/courses', t('courses')], ['/roadmap', t('roadmap')], ['/projects', tr('Loyihalar', 'Проекты', 'Projects')], ['/challenge', tr('Kunlik maşq', 'Ежедневное задание', 'Daily challenge')], ['/achievements', tr('Yutuqlar', 'Достижения', 'Achievements')], ['/forum', tr('Forum', 'Форум', 'Forum')], ['/about', t('about')]].map(([href, label]) => (
                 <Link
@@ -363,7 +365,7 @@ export function Navigation() {
                 <button onClick={() => void handleLogout()} className="rounded-lg px-4 py-2 text-left text-sm text-red-300">{t('signOut')}</button>
               </div> : <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/10 pt-4">
                 <Link href="/auth/login" onClick={() => setMobileOpen(false)} className="flex items-center justify-center rounded-lg border border-white/10 py-2.5 text-xs font-semibold text-slate-300 hover:border-white/30 hover:text-white transition-colors">{t('login')}</Link>
-                <Link href="/auth/register" onClick={() => setMobileOpen(false)} className="flex items-center justify-center rounded-lg bg-gradient-to-r from-[#3b82f6] to-[#8b5cf6] py-2.5 text-xs font-bold text-white shadow-md">{t('signup')}</Link>
+                <Link href="/auth/register" onClick={() => setMobileOpen(false)} className="flex items-center justify-center rounded-lg border border-indigo-400/20 bg-gradient-to-r from-indigo-600 to-blue-500 py-2.5 text-xs font-semibold text-white shadow-[0_0_24px_rgba(99,102,241,0.38)]">{tr('Boshlash', 'Начать', 'Get started')}</Link>
               </div>}
             </div>
           </div>

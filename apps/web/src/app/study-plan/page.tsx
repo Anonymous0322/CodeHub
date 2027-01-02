@@ -6,7 +6,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
 import { useLearningProgressStore } from '@/store/learningProgressStore';
 import { StudyPlan, useStudyPlanStore } from '@/store/studyPlanStore';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 function weekStartKey(date: Date) {
   const monday = new Date(date);

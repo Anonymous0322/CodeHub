@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { AppAccess } from '@/components/auth/AppAccess';
-import { Providers } from '@/components/providers';
+import { SeasonProvider } from '@/components/effects/SeasonProvider';
+import { Providers } from '@/components/ui/providers';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -44,7 +45,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="bg-bg-primary text-text-primary antialiased">
         <Providers>
-          <AppAccess>{children}</AppAccess>
+          <SeasonProvider>
+            <AppAccess>{children}</AppAccess>
+          </SeasonProvider>
         </Providers>
       </body>
     </html>

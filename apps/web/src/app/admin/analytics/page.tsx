@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 interface AnalyticsSummaryRow {
   event_type: string;

@@ -2,18 +2,40 @@
 
 import Link from 'next/link';
 import { LoginForm } from '@/components/auth/LoginForm';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 export default function LoginPage() {
   const { t } = useI18n();
 
   return (
-    <div className="relative flex min-h-[calc(100vh-68px)] items-center justify-center overflow-hidden px-4 py-16">
-      <div className="premium-grid pointer-events-none absolute inset-0 opacity-40" />
+    <div className="relative flex min-h-[calc(100vh-68px)] items-center justify-center overflow-hidden bg-[#09090B] px-4 py-12">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(79,70,229,0.18),transparent_58%)]"
+      />
       <div className="relative z-10 w-full max-w-md">
-        <div className="mb-8 text-center"><Link href="/" className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-neon-cyan/40 bg-neon-blue/15 font-mono text-sm font-bold text-neon-cyan">&lt;/&gt;</Link><h1 className="font-[Space_Grotesk] text-3xl font-semibold text-white">{t('loginTitle')}</h1><p className="mt-2 text-sm text-slate-400">{t('loginSubtitle')}</p></div>
+        <div className="mb-8 text-center">
+          <Link
+            href="/"
+            className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-indigo-400/30 bg-indigo-500/10 font-mono text-sm font-bold text-indigo-300"
+          >
+            &lt;/&gt;
+          </Link>
+          <h1 className="font-[Space_Grotesk] text-3xl font-semibold text-white">
+            {t('loginTitle')}
+          </h1>
+          <p className="mt-2 text-sm text-slate-400">{t('loginSubtitle')}</p>
+        </div>
         <LoginForm />
-        <p className="mt-6 text-center text-sm text-slate-500">{t('loginNew')} <Link href="/auth/register" className="text-neon-cyan hover:text-white">{t('loginCreate')}</Link></p>
+        <p className="mt-6 text-center text-sm text-slate-500">
+          {t('loginNew')}{' '}
+          <Link
+            href="/auth/register"
+            className="text-indigo-300 transition-colors hover:text-blue-200"
+          >
+            {t('loginCreate')}
+          </Link>
+        </p>
       </div>
     </div>
   );

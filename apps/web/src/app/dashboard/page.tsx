@@ -6,7 +6,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
 import { useLearningProgressStore } from '@/store/learningProgressStore';
 import { useLearningExtrasStore } from '@/store/learningExtrasStore';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { ProgressBar, ProgressRing, StatTile } from '@/components/ui/SystemComponents';
 
 export default function DashboardPage() {

@@ -3,9 +3,11 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useCourseStore } from '@/store/courseStore';
 import { useAuthStore } from '@/store/authStore';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { getSupabase } from '@/lib/supabase';
 import { FREE_GROQ_MODELS, FREE_OPENROUTER_MODELS } from '@/lib/admin/generatedLessonSchema';
+import type { SeasonMode } from '@/components/effects/SeasonEffect';
+import { isSeasonMode, SEASON_MODE_EVENT, SEASON_MODE_STORAGE_KEY } from '@/components/effects/seasonSettings';
 
 type AiProvider = 'groq' | 'openrouter';
 
@@ -48,6 +50,15 @@ export default function AdminSettingsPage() {
   const [announcementText, setAnnouncementText] = useState('');
   const [siteSaving, setSiteSaving] = useState(false);
   const [siteMessage, setSiteMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [seasonMode, setSeasonMode] = useState<SeasonMode>('off');
+  const [seasonSaving, setSeasonSaving] = useState(false);
+  const [seasonMessage, setSeasonMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  useEffect(() => {
+    if (!seasonMessage) return;
+    const timeoutId = window.setTimeout(() => setSeasonMessage(null), 4000);
+    return () => window.clearTimeout(timeoutId);
+  }, [seasonMessage]);
 
   useEffect(() => {
     try {
@@ -104,10 +115,27 @@ export default function AdminSettingsPage() {
         setMaintenanceMode(Boolean(data.maintenance_mode));
         setAnnouncementEnabled(Boolean(data.announcement_enabled));
         setAnnouncementText(data.announcement_text || '');
+        if (isSeasonMode(data.season_mode)) {
+          setSeasonMode(data.season_mode);
+          try {
+            window.localStorage.setItem(SEASON_MODE_STORAGE_KEY, data.season_mode);
+          } catch {
+            // Supabase remains the source of truth if local storage is unavailable.
+          }
+        }
       } catch {
         // Optional migration table may not exist yet.
       }
     })();
+
+    try {
+      const savedSeason = window.localStorage.getItem(SEASON_MODE_STORAGE_KEY);
+      if (isSeasonMode(savedSeason)) {
+        setSeasonMode(savedSeason);
+      }
+    } catch {
+      // The database value is loaded independently above.
+    }
 
     return () => { active = false; };
   }, []);
@@ -179,6 +207,52 @@ export default function AdminSettingsPage() {
     }
   };
 
+  const saveSeasonMode = async (mode: SeasonMode) => {
+    setSeasonMode(mode);
+    setSeasonSaving(true);
+    setSeasonMessage(null);
+    window.dispatchEvent(new CustomEvent<SeasonMode>(SEASON_MODE_EVENT, { detail: mode }));
+
+    let localSaved = false;
+    let databaseSaved = false;
+    let databaseError: unknown;
+    try {
+      window.localStorage.setItem(SEASON_MODE_STORAGE_KEY, mode);
+      localSaved = true;
+    } catch {
+      // Continue with Supabase when browser storage is unavailable.
+    }
+
+    try {
+      const { error } = await getSupabase().from('site_settings').upsert({
+        id: 'default',
+        season_mode: mode,
+        updated_at: new Date().toISOString(),
+        updated_by: currentUser?.id ?? null,
+      }, { onConflict: 'id' });
+      if (error) throw error;
+      databaseSaved = true;
+    } catch (error) {
+      databaseError = error;
+    } finally {
+      setSeasonSaving(false);
+    }
+
+    if (databaseSaved) {
+      setSeasonMessage({ text: 'Fasl effekti sozlamasi saqlandi.', type: 'success' });
+    } else if (localSaved) {
+      setSeasonMessage({
+        text: 'Qurilmada saqlandi; bazaga ulanish imkoni bo‘lmadi.',
+        type: 'success',
+      });
+    } else {
+      setSeasonMessage({
+        text: databaseError instanceof Error ? databaseError.message : 'Fasl sozlamasini saqlab bo‘lmadi.',
+        type: 'error',
+      });
+    }
+  };
+
   const groqStatus = statuses.find(s => s.provider === 'groq');
   const openrouterStatus = statuses.find(s => s.provider === 'openrouter');
 
@@ -192,6 +266,52 @@ export default function AdminSettingsPage() {
           {tr('Platforma holati, Groq / OpenRouter AI provayderlari va umumiy sayt sozlamalari.', 'Состояние платформы, провайдеры Groq / OpenRouter и общие настройки сайта.', 'Platform status, Groq / OpenRouter AI configuration, and website settings.')}
         </p>
       </div>
+
+      <section className="admin-card space-y-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl sm:p-6">
+        <div>
+          <h2 className="text-base font-bold text-white">Sayt mavzusi va Fasl effektlari</h2>
+          <p className="mt-1 text-xs text-slate-400">
+            Sayt bo‘ylab ko‘rinadigan fasl animatsiyasini tanlang.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {([
+            { mode: 'winter', label: 'Qish', symbol: '❄' },
+            { mode: 'spring', label: 'Bahor', symbol: '✿' },
+            { mode: 'summer', label: 'Yoz', symbol: '☀' },
+            { mode: 'autumn', label: 'Kuz', symbol: '🍂' },
+            { mode: 'off', label: "O'chirilgan", symbol: '○' },
+          ] satisfies { mode: SeasonMode; label: string; symbol: string }[]).map(option => {
+            const isActive = seasonMode === option.mode;
+            return (
+              <button
+                key={option.mode}
+                type="button"
+                aria-pressed={isActive}
+                disabled={seasonSaving}
+                onClick={() => void saveSeasonMode(option.mode)}
+                className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl border px-3 py-3 text-sm font-semibold transition-all disabled:cursor-wait disabled:opacity-60 ${
+                  isActive
+                    ? 'border-indigo-400 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 text-white shadow-[0_0_18px_rgba(99,102,241,0.25)] ring-1 ring-blue-400/40'
+                    : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:bg-white/[0.06]'
+                }`}
+              >
+                <span aria-hidden="true" className="text-lg">{option.symbol}</span>
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+        {seasonMessage && (
+          <p role="status" className={`rounded-xl border px-4 py-2 text-xs ${
+            seasonMessage.type === 'success'
+              ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-200'
+              : 'border-rose-400/20 bg-rose-400/10 text-rose-200'
+          }`}>
+            {seasonMessage.text}
+          </p>
+        )}
+      </section>
 
       {/* System info */}
       <div className="admin-card p-6 rounded-2xl border border-white/10 bg-[#0a0f24]">

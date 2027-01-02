@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CourseCard } from '@/components/courses/CourseCard';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { useCourseStore } from '@/store/courseStore';
 
 export default function CoursesPage() {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { LessonFeedback, useLearningExtrasStore } from '@/store/learningExtrasStore';
 import { useCourseStore } from '@/store/courseStore';
 import { toModernUzbek } from '@/lib/utils';

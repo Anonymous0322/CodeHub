@@ -5,7 +5,7 @@ import { ChangeEvent, useMemo, useRef, useState } from 'react';
 import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
 import { useLearningProgressStore } from '@/store/learningProgressStore';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { toModernUzbek } from '@/lib/utils';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
 

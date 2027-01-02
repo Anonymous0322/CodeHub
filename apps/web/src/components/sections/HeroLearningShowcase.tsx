@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 interface TechNode {
   id: string;
@@ -215,112 +215,99 @@ export function HeroLearningShowcase() {
       onMouseEnter={() => { pausedRef.current = true; }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative mx-auto flex w-full max-w-[540px] flex-col items-center justify-center lg:ml-auto lg:mr-0"
+      className="relative mx-auto flex w-full max-w-[620px] flex-col items-center justify-center"
       style={{ perspective: 1100 }}
     >
       <div
         ref={tiltRef}
-        className="relative flex h-[320px] w-full items-center justify-center sm:h-[380px]"
+        className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#09090b]/95 shadow-[0_24px_70px_rgba(0,0,0,0.48)] backdrop-blur-xl"
         style={{ transformStyle: 'preserve-3d' }}
       >
-        <div
-          aria-hidden="true"
-          className="sphere-glow-pulse pointer-events-none absolute h-52 w-52 rounded-full blur-[65px] transition-colors duration-500 sm:h-64 sm:w-64"
-          style={{ backgroundColor: activeNode.glow }}
-        />
-
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute h-[300px] w-[300px] sm:h-[350px] sm:w-[350px]"
-          style={{ transform: 'rotate(-14deg) rotateX(65deg)', transformStyle: 'preserve-3d' }}
-        >
-          <div className="orbit-ring-spin-a h-full w-full rounded-full border border-cyan-400/35 shadow-[0_0_24px_rgba(34,211,238,0.18)]">
-            <span className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-neon-cyan shadow-[0_0_16px_rgba(25,212,255,1)]" />
+        <div className="flex h-11 items-center justify-between border-b border-white/[0.08] bg-white/[0.025] px-4">
+          <div className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+          </div>
+          <div className="flex items-center gap-2 rounded-md border border-white/[0.08] bg-white/[0.035] px-3 py-1 text-[10px] text-[#A1A1AA]">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            CodeHub
           </div>
         </div>
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute h-[270px] w-[270px] sm:h-[320px] sm:w-[320px]"
-          style={{ transform: 'rotate(26deg) rotateX(60deg)', transformStyle: 'preserve-3d' }}
-        >
-          <div className="orbit-ring-spin-b h-full w-full rounded-full border border-dashed border-violet-400/40 shadow-[0_0_20px_rgba(167,139,250,0.15)]">
-            <span className="absolute -bottom-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-violet-400 shadow-[0_0_14px_rgba(167,139,250,1)]" />
-          </div>
-        </div>
-
-        <div
-          aria-hidden="true"
-          className="relative z-20 flex h-24 w-24 items-center justify-center rounded-full border border-white/25 bg-[radial-gradient(circle_at_30%_30%,rgba(255,255,255,0.28),rgba(59,130,246,0.22)_40%,rgba(12,18,38,0.96)_80%)] shadow-[0_0_60px_rgba(59,130,246,0.45),inset_0_0_24px_rgba(255,255,255,0.15)] backdrop-blur-xl sm:h-28 sm:w-28"
-        >
-          <div className="text-center">
-            <span
-              className="block font-mono text-2xl font-black tracking-tight transition-colors duration-300 sm:text-3xl"
-              style={{ color: activeNode.color, textShadow: `0 0 18px ${activeNode.glow}` }}
-            >
-              &lt;/&gt;
-            </span>
-            <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-slate-200">
-              CodeHub
-            </span>
-          </div>
-        </div>
-
-        {TECH_NODES.map(node => {
-          const isActive = node.id === activeId;
-          return (
+        <div className="flex border-b border-white/[0.08] px-2 sm:hidden">
+          {TECH_NODES.map(node => (
             <button
               key={node.id}
-              ref={el => { nodeRefs.current[node.id] = el; }}
               type="button"
               onClick={() => setActiveId(node.id)}
-              onMouseEnter={() => setActiveId(node.id)}
-              aria-pressed={isActive}
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 focus:outline-none"
+              aria-pressed={node.id === activeId}
+              className="flex-1 py-2 text-center font-mono text-[9px]"
+              style={{ color: node.id === activeId ? node.color : '#71717A' }}
             >
-              <div
-                className="flex h-14 w-14 flex-col items-center justify-center rounded-2xl border backdrop-blur-xl transition-colors duration-300 sm:h-16 sm:w-16"
-                style={{
-                  backgroundColor: isActive ? 'rgba(18, 26, 52, 0.96)' : 'rgba(11, 16, 36, 0.88)',
-                  borderColor: isActive ? node.color : 'rgba(255,255,255,0.16)',
-                  boxShadow: isActive ? `0 0 28px ${node.glow}, inset 0 1px 0 rgba(255,255,255,0.2)` : '0 10px 25px rgba(0,0,0,0.45)',
-                }}
-              >
-                <span className="font-mono text-xs font-extrabold sm:text-sm" style={{ color: node.color }}>
-                  {node.short}
-                </span>
-                <span className="text-[8px] font-medium text-slate-300">{node.name}</span>
-              </div>
+              {node.short}
             </button>
-          );
-        })}
-      </div>
-
-      <div
-        className="relative z-30 flex w-full max-w-[430px] items-center justify-between gap-4 rounded-2xl border bg-[#0c1224]/92 px-4 py-3.5 shadow-[0_18px_45px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-colors duration-300"
-        style={{ borderColor: `${activeNode.color}55` }}
-      >
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: activeNode.color, boxShadow: `0 0 10px ${activeNode.glow}` }}
-            />
-            <span className="text-xs font-bold text-white">{activeNode.name}</span>
-            <span className="text-[10px] text-slate-400">· {activeCopy.role}</span>
-          </div>
-          <p className="mt-0.5 truncate text-[11px] text-slate-400">
-            {tr('Natija:', 'Проект:', 'Build:')} <span className="font-medium text-slate-200">{activeCopy.project}</span>
-          </p>
+          ))}
         </div>
 
-        <Link
-          href="/courses"
-          className="shrink-0 rounded-full px-3.5 py-1.5 text-[11px] font-bold text-slate-950 transition-transform hover:scale-105"
-          style={{ backgroundColor: activeNode.color }}
-        >
-          {tr('Boshlash', 'Начать', 'Start')} →
-        </Link>
+        <div className="flex">
+          <div className="hidden w-[82px] shrink-0 border-r border-white/[0.08] py-3 sm:block">
+            {TECH_NODES.map(node => {
+              const isActive = node.id === activeId;
+              return (
+                <button
+                  key={node.id}
+                  ref={el => { nodeRefs.current[node.id] = el; }}
+                  type="button"
+                  onClick={() => setActiveId(node.id)}
+                  onMouseEnter={() => setActiveId(node.id)}
+                  aria-pressed={isActive}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors focus:outline-none"
+                  style={{ backgroundColor: isActive ? 'rgba(99,102,241,0.10)' : 'transparent' }}
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: isActive ? node.color : '#52525b', boxShadow: isActive ? `0 0 8px ${node.glow}` : 'none' }}
+                  />
+                  <span className="font-mono text-[9px]" style={{ color: isActive ? node.color : '#71717a' }}>{node.short}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex h-10 items-center border-b border-white/[0.08] px-4">
+              <div className="flex h-full items-center border-b border-indigo-400 px-1 text-[11px] font-medium text-[#FAFAFA]">
+                <span className="mr-2 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: activeNode.color }} />
+                {activeNode.id}.{activeNode.id === 'js' ? 'js' : activeNode.id === 'python' ? 'py' : activeNode.id === 'react' ? 'jsx' : activeNode.id}
+              </div>
+            </div>
+
+            <pre className="h-[230px] overflow-hidden px-4 py-5 font-mono text-[11px] leading-6 text-[#D4D4D8] sm:h-[260px] sm:px-6 sm:text-[12px]">
+              <code>{activeNode.id === 'js'
+                ? `const learner = {\n  name: "Developer",\n  track: "${activeCopy.role}",\n  dailyMinutes: 20\n};\n\nfunction buildFuture(user) {\n  return \`\${user.name} builds \${user.track}\`;\n}\n\nconsole.log(buildFuture(learner));`
+                : activeNode.id === 'python'
+                  ? `learner = {\n    "name": "Developer",\n    "track": "${activeCopy.role}"\n}\n\ndef build_future(user):\n    return f"{user['name']} builds {user['track']}"\n\nprint(build_future(learner))`
+                  : activeNode.id === 'react'
+                    ? `export function LearningCard() {\n  return (\n    <section>\n      <h1>${activeCopy.role}</h1>\n      <p>${activeCopy.project}</p>\n    </section>\n  );\n}`
+                    : `<main>\n  <h1>${activeCopy.role}</h1>\n  <p>${activeCopy.project}</p>\n</main>`}</code>
+            </pre>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between border-t border-white/[0.08] bg-white/[0.025] px-4 py-3">
+          <div className="min-w-0">
+            <p className="truncate text-[10px] text-[#71717A]">
+              {tr('Natija:', 'Проект:', 'Build:')} <span className="font-medium text-[#D4D4D8]">{activeCopy.project}</span>
+            </p>
+          </div>
+          <Link
+            href="/courses"
+            className="ml-3 shrink-0 rounded-lg border border-indigo-400/20 bg-indigo-500/10 px-3 py-1.5 text-[10px] font-bold text-indigo-200 transition-colors hover:border-indigo-400/40 hover:bg-indigo-500/20"
+          >
+            {tr('Boshlash', 'Начать', 'Start')} →
+          </Link>
+        </div>
       </div>
     </div>
   );

@@ -2,18 +2,18 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { useI18n } from '@/components/providers';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useI18n } from '@/components/ui/providers';
 import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
 import { useLearningProgressStore } from '@/store/learningProgressStore';
 import { getSupabase } from '@/lib/supabase';
-import { AnimatedNumber } from '@/components/AnimatedNumber';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { ProgressBar, SectionHeading, StatTile } from '@/components/ui/SystemComponents';
+import { HeroSection } from '@/components/sections/HeroSection';
 
 export default function HomePage() {
   const { t, tr, language, formatText } = useI18n();
-  const reduceMotion = useReducedMotion();
   const currentUser = useAuthStore(state => state.currentUser);
   const completedIds = useLearningProgressStore(state => state.completedLessonIds);
   const courses = useCourseStore(state => state.courses).filter(course => course.isActive);
@@ -89,94 +89,13 @@ export default function HomePage() {
   return (
     <main className="bg-bg-primary text-text-primary">
       {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden border-b border-border-subtle">
-        <div aria-hidden="true" className="ch-grid-bg pointer-events-none absolute inset-0 opacity-60" />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-0 h-[420px] w-[420px] rounded-full opacity-20 blur-3xl"
-          style={{ background: 'radial-gradient(circle, var(--accent-primary), transparent 70%)' }}
-        />
-
-        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
-            <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55 }}
-            >
-              <span className="ch-badge text-accent-secondary">
-                <span className="h-1.5 w-1.5 rounded-full bg-accent-secondary" />
-                {t('heroBadge')}
-              </span>
-              <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-text-primary sm:text-5xl lg:text-6xl">
-                {tr('Dasturlashni o‘rganing.', 'Учитесь программировать.', 'Learn to Code.')}{' '}
-                <span className="gradient-text block mt-1">
-                  {tr('Kelajagingizni quring.', 'Создавайте будущее.', 'Build Your Future.')}
-                </span>
-              </h1>
-              <p className="mt-5 max-w-xl text-base leading-7 text-text-secondary">
-                {t('heroText')}
-              </p>
-
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link
-                  href={currentUser ? '/dashboard' : '/auth/register'}
-                  className="ch-btn-primary px-6 py-3 text-sm"
-                >
-                  {currentUser ? tr('Panelga o‘tish', 'Перейти в панель', 'Go to Dashboard') : tr('O‘rganishni boshlash', 'Начать обучение', 'Start Learning')}
-                  <span aria-hidden="true">→</span>
-                </Link>
-                <Link href="/courses" className="ch-btn-secondary px-6 py-3 text-sm">
-                  {t('explore')}
-                </Link>
-              </div>
-
-              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-text-secondary">
-                <span>✓ {tr('Bepul boshlash', 'Бесплатный старт', 'Free to start')}</span>
-                <span>✓ {tr('Real kod tekshiruvi', 'Проверка кода', 'Live verification')}</span>
-                <span>✓ UZ / RU / EN</span>
-              </div>
-            </motion.div>
-
-            {/* Right: Clean IDE Preview */}
-            <motion.div
-              className="ch-surface overflow-hidden"
-              initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-            >
-              <div className="flex items-center justify-between border-b border-border-subtle bg-bg-secondary px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                  <span className="ml-2 font-mono text-[11px] text-text-secondary">welcome.js</span>
-                </div>
-                <span className="ch-badge text-[10px] text-emerald-400 border-emerald-500/30">
-                  ● Ready
-                </span>
-              </div>
-              <pre className="overflow-x-auto bg-[#0d1220] p-5 font-mono text-xs leading-7 text-slate-200 sm:text-[13px]">
-                <code>{`const learner = {
-  name: "Developer",
-  track: ["HTML", "CSS", "JavaScript", "Python"],
-  dailyMinutes: 20,
-};
-
-function buildFuture(user) {
-  return \`\${user.name} builds \${user.track.length} core tracks\`;
-}
-
-console.log(buildFuture(learner));`}</code>
-              </pre>
-              <div className="flex items-center justify-between border-t border-border-subtle bg-bg-secondary px-4 py-3 font-mono text-xs">
-                <span className="text-emerald-400">❯ Developer builds 4 core tracks</span>
-                <span className="text-accent-primary font-semibold">✓ Passed</span>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
+      <HeroSection
+        ctaLink="/courses"
+        primaryLink={currentUser ? '/dashboard' : '/auth/register'}
+        primaryLabel={currentUser
+          ? tr('Panelga o‘tish', 'Перейти в панель', 'Go to Dashboard')
+          : tr('Bepul boshlash', 'Начать бесплатно', 'Start learning free')}
+      />
 
       {/* 2. REAL STATS */}
       <section className="border-b border-border-subtle bg-bg-secondary/50 py-10">

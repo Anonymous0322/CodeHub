@@ -2,7 +2,7 @@
 
 import { LessonPage } from '@/components/lesson/LessonPage';
 import { useCourseStore } from '@/store/courseStore';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { useAuthStore } from '@/store/authStore';
 import { useLearningProgressStore } from '@/store/learningProgressStore';
 import { trackAnalyticsEvent } from '@/lib/analytics';

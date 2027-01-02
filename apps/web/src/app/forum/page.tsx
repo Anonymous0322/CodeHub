@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useAuthStore } from '@/store/authStore';
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 import { toModernUzbek } from '@/lib/utils';
 import { ForumCategory, ForumPost, useForumStore } from '@/store/forumStore';
 import { getSupabase } from '@/lib/supabase';

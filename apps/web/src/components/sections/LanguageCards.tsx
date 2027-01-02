@@ -1,4 +1,4 @@
-import { useI18n } from '@/components/providers';
+import { useI18n } from '@/components/ui/providers';
 
 interface LanguageCardsProps {
   languages: { label: string; desc: string; iconPath: string; slug?: string }[];
