@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Settings } from 'lucide-react';
+import { Moon, Settings, Sun } from 'lucide-react';
 import { useI18n } from '@/components/ui/providers';
 import { useAuthStore } from '@/store/authStore';
 import { NotificationCenter } from '@/components/layout/NotificationCenter';
@@ -77,30 +77,58 @@ function SettingsPopover() {
             transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: 'easeOut' }}
             className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur-md dark:border-white/10 dark:bg-[#09090B]/95"
           >
-            <div>
-              <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-zinc-400">{tr('Tema', 'Тема', 'Theme')}</p>
-              <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 dark:bg-white/[0.06]">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-semibold text-slate-600 dark:text-zinc-400">{tr('Tema', 'Тема', 'Theme')}</p>
+              <div
+                role="group"
+                aria-label={tr('Tema', 'Тема', 'Theme')}
+                className="relative flex w-fit items-center gap-1 rounded-full bg-slate-200/80 p-1 dark:bg-white/10"
+              >
                 <button
                   type="button"
-                  aria-pressed={theme === 'dark'}
-                  onClick={() => chooseTheme('dark')}
-                  className={clsx(
-                    'rounded-lg px-2 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400',
-                    theme === 'dark' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'
-                  )}
+                  title="Light"
+                  aria-label="Light"
+                  aria-pressed={theme === 'light'}
+                  onClick={() => chooseTheme('light')}
+                  className="relative flex h-8 w-8 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                 >
-                  Dark (Tungi)
+                  {theme === 'light' && (
+                    <motion.span
+                      layoutId="theme-toggle-pill"
+                      transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 30 }}
+                      className="absolute inset-0 rounded-full bg-white shadow-sm dark:bg-zinc-800"
+                    />
+                  )}
+                  <motion.span
+                    animate={{ rotate: theme === 'light' ? 45 : 0, scale: theme === 'light' ? 1.1 : 1 }}
+                    transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 30 }}
+                    className={clsx('relative z-10', theme === 'light' ? 'text-amber-500' : 'text-slate-500 dark:text-zinc-400')}
+                  >
+                    <Sun className="h-4 w-4" aria-hidden="true" />
+                  </motion.span>
                 </button>
                 <button
                   type="button"
-                  aria-pressed={theme === 'light'}
-                  onClick={() => chooseTheme('light')}
-                  className={clsx(
-                    'rounded-lg px-2 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400',
-                    theme === 'light' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'
-                  )}
+                  title="Dark"
+                  aria-label="Dark"
+                  aria-pressed={theme === 'dark'}
+                  onClick={() => chooseTheme('dark')}
+                  className="relative flex h-8 w-8 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                 >
-                  Light (Kunduzgi)
+                  {theme === 'dark' && (
+                    <motion.span
+                      layoutId="theme-toggle-pill"
+                      transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 30 }}
+                      className="absolute inset-0 rounded-full bg-white shadow-sm dark:bg-zinc-800"
+                    />
+                  )}
+                  <motion.span
+                    animate={{ rotate: theme === 'dark' ? -20 : 0, scale: theme === 'dark' ? 1.1 : 1 }}
+                    transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 30 }}
+                    className={clsx('relative z-10', theme === 'dark' ? 'text-indigo-500 dark:text-indigo-400' : 'text-slate-500 dark:text-zinc-400')}
+                  >
+                    <Moon className="h-4 w-4" aria-hidden="true" />
+                  </motion.span>
                 </button>
               </div>
             </div>
