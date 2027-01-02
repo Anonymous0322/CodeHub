@@ -218,11 +218,10 @@ export function Navigation() {
         <div className="flex h-16 items-center justify-between">
 
           {/* Logo */}
-          <Link href="/" className="group flex items-center gap-2.5" aria-label="CodeHub">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-br from-indigo-500 to-blue-500 font-mono text-[11px] font-bold text-white shadow-[0_8px_24px_rgba(99,102,241,0.32),inset_0_1px_0_rgba(255,255,255,0.18)] transition-transform duration-200 group-hover:scale-105">
-              &lt;/&gt;
-            </div>
-            <span className="text-[17px] font-bold tracking-tight text-slate-900 dark:text-white">CodeHub</span>
+          <Link href="/" className="flex shrink-0 items-center" aria-label="uzcodehub.tech">
+            <span className="rounded dark:bg-white">
+              <img src="/logo.png" alt="uzcodehub.tech" className="h-8 w-auto object-contain" />
+            </span>
           </Link>
 
           {/* Desktop nav links */}

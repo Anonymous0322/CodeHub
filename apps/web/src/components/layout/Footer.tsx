@@ -19,11 +19,10 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
           <div>
-            <Link href="/" className="inline-flex items-center gap-2.5" aria-label="CodeHub">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-sm font-bold text-white dark:bg-white dark:text-slate-950">
-                {'</>'}
+            <Link href="/" className="inline-flex items-center" aria-label="uzcodehub.tech">
+              <span className="rounded dark:bg-white">
+                <img src="/logo.png" alt="uzcodehub.tech" className="h-8 w-auto object-contain" />
               </span>
-              <span className="text-lg font-bold tracking-tight text-slate-950 dark:text-white">CodeHub</span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-6 text-slate-600 dark:text-slate-400">
               {tr(
