@@ -233,7 +233,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         { label: tr('Kurslar', 'Курсы', 'Courses'), href: '/admin/courses', icon: BookOpen },
         { label: tr('Darslar', 'Уроки', 'Lessons'), href: '/admin/lessons', icon: FileText },
         { label: tr('Testlar', 'Тесты', 'Tests'), href: '/admin/tests', icon: ClipboardCheck },
-        { label: tr('Kategoriyalar', 'Категории', 'Categories'), href: '/admin/categories', icon: Layers3 },
+        { label: tr('Yo‘nalishlar', 'Направления', 'Learning tracks'), href: '/admin/categories', icon: Layers3 },
       ],
     },
     {

@@ -12,6 +12,7 @@ interface RoadmapPoint {
   y: number;
   progress: number;
   total: number;
+  percentage: number;
 }
 
 const desktopXPositions = [190, 540, 350, 690, 480, 800, 580, 690];
@@ -128,11 +129,14 @@ function CourseBrandIcon({ title, languageCode }: Pick<CourseItem, 'title' | 'la
 
 export function HeroLearningShowcase() {
   const courses = useCourseStore((state) => state.courses);
+  const categories = useCourseStore((state) => state.categories);
+  const selectedCategoryId = useCourseStore((state) => state.selectedCategoryId);
   const initialized = useCourseStore((state) => state.initialized);
   const syncError = useCourseStore((state) => state.syncError);
   const initialize = useCourseStore((state) => state.initialize);
   const completedLessonIds = useLearningProgressStore((state) => state.completedLessonIds);
   const reduceMotion = useReducedMotion();
+  const selectedCategory = categories.find((category) => category.id === selectedCategoryId);
 
   useEffect(() => {
     if (!initialized) void initialize();
@@ -140,7 +144,7 @@ export function HeroLearningShowcase() {
 
   const points = useMemo<RoadmapPoint[]>(() => {
     const activeCourses = courses
-      .filter((course) => course.isActive)
+      .filter((course) => course.isActive && course.categoryId === selectedCategoryId)
       .sort((first, second) => first.orderIndex - second.orderIndex);
     const height = Math.max(420, 420 + Math.max(0, activeCourses.length - 4) * 80);
 
@@ -148,18 +152,24 @@ export function HeroLearningShowcase() {
       const progress = (course.levels || []).filter((level) =>
         completedLessonIds.includes(`${course.id}:${level.id}`)
       ).length;
+      const total = course.levels?.length || 0;
 
       return {
         course,
         x: desktopXPositions[index % desktopXPositions.length],
         y: height - 75 - index * 80,
         progress,
-        total: course.levels?.length || 0,
+        total,
+        percentage: total > 0 ? Math.round((progress / total) * 100) : 0,
       };
     });
-  }, [completedLessonIds, courses]);
+  }, [completedLessonIds, courses, selectedCategoryId]);
 
   const stageHeight = Math.max(420, 420 + Math.max(0, points.length - 4) * 80);
+  const completedCourses = points.filter((point) => point.percentage === 100).length;
+  const isTrackComplete = points.length > 0 && completedCourses === points.length;
+  const completedLevels = points.reduce((sum, point) => sum + point.progress, 0);
+  const trackXp = completedLevels * 20;
   const routePoints = [
     ...points.map((point) => ({ x: point.x, y: point.y })),
     ...(points.length ? [{ x: 850, y: 34 }] : []),
@@ -171,7 +181,7 @@ export function HeroLearningShowcase() {
   });
 
   const getCourseStatus = (point: RoadmapPoint, index: number) => {
-    const isComplete = point.total > 0 && point.progress >= point.total;
+    const isComplete = point.percentage === 100;
     const status = isComplete
       ? 'COMPLETE'
       : point.progress > 0
@@ -179,10 +189,10 @@ export function HeroLearningShowcase() {
         : index === 0
           ? 'START HERE'
           : 'READY';
-    return { isComplete, status };
+    return { isComplete, status, percentage: point.percentage };
   };
 
-  const renderCourseContent = (point: RoadmapPoint, status: string, isComplete: boolean) => {
+  const renderCourseContent = (point: RoadmapPoint, status: string, isComplete: boolean, percentage: number) => {
     const language = `${point.course.title} ${point.course.languageCode}`.toLowerCase();
     const haloClass = language.includes('html')
       ? 'shadow-[0_0_18px_rgba(227,79,38,0.3)]'
@@ -218,20 +228,43 @@ export function HeroLearningShowcase() {
             <span>{status}</span>
           </span>
         </span>
-        {isComplete && (
+        {isComplete ? (
           <span
             aria-label="Completed"
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-sm font-bold text-emerald-600 dark:text-emerald-400"
           >
             ✓
           </span>
+        ) : (
+          <span
+            aria-label={`${percentage}% complete`}
+            className="shrink-0 rounded-lg bg-indigo-50 px-2 py-1 text-[11px] font-bold tabular-nums text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-300"
+          >
+            {percentage}%
+          </span>
         )}
       </>
     );
   };
 
+  const openTrackPicker = () => {
+    window.dispatchEvent(new Event('codehub:open-track-modal'));
+  };
+
   return (
     <div className="w-full min-w-0 max-w-full">
+      <div className="mb-3 flex min-w-0 items-center justify-between gap-3">
+        <p className="min-w-0 truncate text-xs font-semibold text-slate-600 dark:text-zinc-400">
+          {selectedCategory?.name || 'Choose a learning track'}
+        </p>
+        <button
+          type="button"
+          onClick={openTrackPicker}
+          className="shrink-0 rounded-full border border-indigo-200/80 bg-white/80 px-3 py-1.5 text-[10px] font-semibold text-indigo-700 transition-colors hover:border-indigo-400 dark:border-white/15 dark:bg-zinc-900/70 dark:text-indigo-300"
+        >
+          {selectedCategory ? 'Change track' : 'Choose track'}
+        </button>
+      </div>
       <div role="region" aria-label="Interactive course roadmap" className="w-full min-w-0">
         <div
           className="relative mx-auto hidden min-h-[420px] w-full max-w-[540px] md:block"
@@ -301,15 +334,17 @@ export function HeroLearningShowcase() {
 
             <div className="absolute right-1 top-2 z-10 rounded-2xl border border-indigo-200/80 bg-white/90 px-3.5 py-2.5 shadow-[0_8px_24px_rgba(99,102,241,0.18)] backdrop-blur-xl dark:border-white/15 dark:bg-zinc-900/85">
               <p className="whitespace-nowrap text-[11px] font-bold tracking-wide text-slate-800 dark:text-zinc-100">
-                Level 1 <span className="text-indigo-500">→</span> Senior
+                {isTrackComplete ? 'Level 2' : 'Level 1'}
               </p>
               <p className="mt-1 text-right text-[10px] font-bold text-indigo-600 dark:text-indigo-300">
-                ✦ +140 XP
+                {isTrackComplete
+                  ? 'Keyingi bosqichga tayyor'
+                  : `${completedCourses}/${points.length} courses · ${trackXp} XP`}
               </p>
             </div>
 
             {points.map((point, index) => {
-              const { isComplete, status } = getCourseStatus(point, index);
+              const { isComplete, status, percentage } = getCourseStatus(point, index);
 
               return (
                 <motion.div
@@ -328,7 +363,7 @@ export function HeroLearningShowcase() {
                     aria-label={`${point.course.title} course — ${status.toLowerCase()}`}
                     className="group flex min-h-[76px] items-center gap-2.5 rounded-2xl border border-slate-200 bg-white/90 p-2.5 shadow-[0_12px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:border-white/15 dark:bg-zinc-900/80"
                   >
-                    {renderCourseContent(point, status, isComplete)}
+                    {renderCourseContent(point, status, isComplete, percentage)}
                   </Link>
                 </motion.div>
               );
@@ -336,7 +371,9 @@ export function HeroLearningShowcase() {
 
             {points.length === 0 && initialized && !syncError && (
               <div className="absolute inset-x-4 bottom-8 rounded-2xl border border-slate-200 bg-white/85 px-4 py-5 text-center text-sm text-slate-600 shadow-lg backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/70 dark:text-zinc-300">
-                Courses will appear here as they become available.
+                {selectedCategoryId
+                  ? 'Courses will appear here as they become available.'
+                  : 'Choose a learning track to see your roadmap.'}
               </div>
             )}
           </div>
@@ -345,12 +382,16 @@ export function HeroLearningShowcase() {
         <div className="flex min-w-0 flex-col gap-3 md:hidden">
           <div className="self-end rounded-full border border-indigo-200/80 bg-white/90 px-3.5 py-2 shadow-sm shadow-indigo-500/10 dark:border-white/15 dark:bg-zinc-900/80">
             <p className="whitespace-nowrap text-[11px] font-bold text-slate-800 dark:text-zinc-100">
-              Level 1 <span className="text-indigo-500">→</span> Senior{' '}
-              <span className="ml-1 text-indigo-600 dark:text-indigo-300">✦ +140 XP</span>
+              {isTrackComplete ? 'Level 2' : 'Level 1'}{' '}
+              <span className="ml-1 text-indigo-600 dark:text-indigo-300">
+                {isTrackComplete
+                  ? '· Keyingi bosqichga tayyor'
+                  : `· ${completedCourses}/${points.length} courses · ${trackXp} XP`}
+              </span>
             </p>
           </div>
           {points.map((point, index) => {
-            const { isComplete, status } = getCourseStatus(point, index);
+            const { isComplete, status, percentage } = getCourseStatus(point, index);
 
             return (
               <div key={point.course.id} className="flex min-w-0 items-stretch gap-3">
@@ -367,14 +408,16 @@ export function HeroLearningShowcase() {
                   aria-label={`${point.course.title} course — ${status.toLowerCase()}`}
                   className="flex min-h-[76px] w-full min-w-0 flex-1 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/90 p-3.5 shadow-sm shadow-slate-900/5 backdrop-blur-xl transition-colors hover:border-indigo-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:border-white/15 dark:bg-zinc-900/80 dark:shadow-black/20"
                 >
-                  {renderCourseContent(point, status, isComplete)}
+                  {renderCourseContent(point, status, isComplete, percentage)}
                 </Link>
               </div>
             );
           })}
           {points.length === 0 && initialized && !syncError && (
             <div className="rounded-2xl border border-slate-200 bg-white/85 px-4 py-5 text-center text-sm text-slate-600 dark:border-white/10 dark:bg-zinc-900/70 dark:text-zinc-300">
-              Courses will appear here as they become available.
+              {selectedCategoryId
+                ? 'Courses will appear here as they become available.'
+                : 'Choose a learning track to see your roadmap.'}
             </div>
           )}
         </div>

@@ -9,7 +9,7 @@ import { buildCourseExport, downloadJsonFile } from '@/lib/admin/jsonSchema';
 export default function AdminCoursesPage() {
   const { tr, language, formatText } = useI18n();
   const courseLanguage = language === 'ru' || language === 'uz' ? language : 'en';
-  const { courses, addCourse, updateCourse, deleteCourse } = useCourseStore();
+  const { courses, categories, addCourse, updateCourse, deleteCourse } = useCourseStore();
   const [searchTerm, setSearchTerm] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<CourseItem | null>(null);
@@ -19,6 +19,7 @@ export default function AdminCoursesPage() {
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [languageCode, setLanguageCode] = useState('');
+  const [categoryId, setCategoryId] = useState('');
   const [iconUrl, setIconUrl] = useState('');
   const [description, setDescription] = useState('');
   const [difficulty, setDifficulty] = useState<'beginner' | 'intermediate' | 'advanced'>('beginner');
@@ -34,6 +35,7 @@ export default function AdminCoursesPage() {
     setTitle('');
     setSlug('');
     setLanguageCode('');
+    setCategoryId('');
     setIconUrl('');
     setCoverImageUrl('');
     setDescription('');
@@ -48,6 +50,7 @@ export default function AdminCoursesPage() {
     setTitle(course.title);
     setSlug(course.slug);
     setLanguageCode(course.languageCode);
+    setCategoryId(course.categoryId || '');
     setIconUrl(course.iconUrl || '');
     setCoverImageUrl(course.coverImageUrl || '');
     setDescription(course.description);
@@ -60,7 +63,7 @@ export default function AdminCoursesPage() {
     e.preventDefault();
     let saveSucceeded = false;
     const normalizedSlug = slug.toLowerCase().trim().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
-    if (!title.trim() || !normalizedSlug) {
+    if (!title.trim() || !normalizedSlug || !categoryId || !categories.some(category => category.id === categoryId)) {
       setNotice({ text: tr('Iltimos, barça majburiy maydonlarni töldiring.', 'Заполните все обязательные поля.', 'Please fill in all required fields.'), type: 'error' });
       return;
     }
@@ -75,6 +78,7 @@ export default function AdminCoursesPage() {
         title,
         slug: normalizedSlug,
         languageCode: (languageCode || normalizedSlug).toLowerCase().trim(),
+        categoryId,
         iconUrl: iconUrl.trim() || null,
         coverImageUrl: coverImageUrl.trim() || null,
         translations,
@@ -89,6 +93,7 @@ export default function AdminCoursesPage() {
         title,
         slug: normalizedSlug,
         languageCode: (languageCode || normalizedSlug).toLowerCase().trim(),
+        categoryId,
         iconUrl: iconUrl.trim() || null,
         coverImageUrl: coverImageUrl.trim() || null,
         translations,
@@ -270,6 +275,9 @@ export default function AdminCoursesPage() {
                 <span className="text-[10px] text-slate-400">
                   {course.levels?.length || 0} {tr('dars', 'уроков', 'lessons')}
                 </span>
+                <span className="text-[10px] text-neon-cyan">
+                  {categories.find(category => category.id === course.categoryId)?.name || tr('Yo‘nalish belgilanmagan', 'Направление не выбрано', 'No track assigned')}
+                </span>
               </div>
 
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -382,6 +390,22 @@ export default function AdminCoursesPage() {
                     className="w-full px-3 py-2 rounded-xl bg-[#060914] border border-white/10 text-white placeholder-slate-600 focus:outline-none focus:border-neon-cyan"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-300 mb-1 font-medium">{tr('Yo‘nalish', 'Направление', 'Learning track')} *</label>
+                <select
+                  required
+                  value={categoryId}
+                  onChange={event => setCategoryId(event.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#060914] border border-white/10 text-white focus:outline-none focus:border-neon-cyan"
+                >
+                  <option value="">{tr('Yo‘nalishni tanlang', 'Выберите направление', 'Select a learning track')}</option>
+                  {[...categories].sort((a, b) => a.orderIndex - b.orderIndex).map(category => (
+                    <option key={category.id} value={category.id}>{category.icon} {category.name}</option>
+                  ))}
+                </select>
+                {categories.length === 0 && <p className="mt-1 text-[10px] text-amber-300">{tr('Avval Yo‘nalishlar sahifasida yo‘nalish yarating.', 'Сначала создайте направление на странице «Направления».', 'Create a learning track on the Learning Tracks page first.')}</p>}
               </div>
 
               <div>

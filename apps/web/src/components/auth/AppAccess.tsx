@@ -4,6 +4,7 @@ import { ReactNode, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Footer } from '@/components/layout/Footer';
 import { Navigation } from '@/components/layout/Navigation';
+import { OnboardingTrackModal } from '@/components/onboarding/OnboardingTrackModal';
 import { useAuthStore } from '@/store/authStore';
 
 function isPublicRoute(pathname: string) {
@@ -50,6 +51,7 @@ export function AppAccess({ children }: { children: ReactNode }) {
     return (
       <>
         <Navigation />
+        <OnboardingTrackModal />
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">{children}</div>
         <Footer />
       </>
@@ -68,6 +70,7 @@ export function AppAccess({ children }: { children: ReactNode }) {
     return (
       <>
         <Navigation />
+        <OnboardingTrackModal />
         {children}
       </>
     );
@@ -76,6 +79,7 @@ export function AppAccess({ children }: { children: ReactNode }) {
   return (
     <>
       <Navigation />
+      <OnboardingTrackModal />
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">{children}</div>
       <Footer />
     </>

@@ -1,82 +1,45 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { getSupabase } from '@/lib/supabase';
+import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/ui/providers';
-import { useCourseStore } from '@/store/courseStore';
+import { CategoryItem, useCourseStore } from '@/store/courseStore';
 import { IconCategories, IconPlus } from '@/lib/admin/icons';
-
-interface CategoryRow {
-  id: string;
-  slug: string;
-  name: string;
-  description: string;
-  color: string;
-  order_index: number;
-  is_active: boolean;
-}
 
 export default function AdminCategoriesPage() {
   const { tr } = useI18n();
-  const courses = useCourseStore(state => state.courses);
-  const [categories, setCategories] = useState<CategoryRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [migrationMissing, setMigrationMissing] = useState(false);
+  const { courses, categories, initialized, syncError, addCategory, updateCategory, deleteCategory, initialize } = useCourseStore();
+  const loading = !initialized;
   const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<CategoryRow | null>(null);
+  const [editing, setEditing] = useState<CategoryItem | null>(null);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [description, setDescription] = useState('');
-  const [color, setColor] = useState('#3b82f6');
+  const [icon, setIcon] = useState('💻');
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const loadCategories = useCallback(async () => {
-    setLoading(true);
-    try {
-      const { data, error } = await getSupabase()
-        .from('course_categories')
-        .select('*')
-        .order('order_index', { ascending: true });
-      if (error) {
-        if (error.code === '42P01' || error.code === 'PGRST205') {
-          setMigrationMissing(true);
-        } else {
-          setNotice({ text: error.message, type: 'error' });
-        }
-        return;
-      }
-      setMigrationMissing(false);
-      setCategories((data || []) as CategoryRow[]);
-    } catch (err) {
-      setNotice({ text: err instanceof Error ? err.message : 'Failed to load categories.', type: 'error' });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void loadCategories(); }, [loadCategories]);
+  useEffect(() => { void initialize(); }, [initialize]);
 
   const openAdd = () => {
     setEditing(null);
     setName('');
     setSlug('');
     setDescription('');
-    setColor('#3b82f6');
+    setIcon('💻');
     setIsActive(true);
     setModalOpen(true);
   };
 
-  const openEdit = (cat: CategoryRow) => {
+  const openEdit = (cat: CategoryItem) => {
     setEditing(cat);
     setName(cat.name);
     setSlug(cat.slug);
     setDescription(cat.description);
-    setColor(cat.color);
-    setIsActive(cat.is_active);
+    setIcon(cat.icon);
+    setIsActive(cat.isActive);
     setModalOpen(true);
   };
 
@@ -90,23 +53,20 @@ export default function AdminCategoriesPage() {
 
     setSaving(true);
     try {
-      const payload = {
+      const updates = {
         name: name.trim(),
         slug: normalizedSlug,
         description: description.trim(),
-        color,
-        is_active: isActive,
-        order_index: editing ? editing.order_index : categories.length,
-        updated_at: new Date().toISOString(),
+        icon: icon.trim() || '💻',
+        orderIndex: editing ? editing.orderIndex : categories.length,
+        isActive,
       };
-      const supabase = getSupabase();
-      const { error } = editing
-        ? await supabase.from('course_categories').update(payload).eq('id', editing.id)
-        : await supabase.from('course_categories').insert(payload);
-      if (error) throw error;
+      const result = editing
+        ? await updateCategory(editing.id, updates)
+        : await addCategory(updates);
+      if (!result.success) throw new Error(result.message);
       setModalOpen(false);
-      setNotice({ text: tr('Kategoriya saqlandi.', 'Категория сохранена.', 'Category saved.'), type: 'success' });
-      await loadCategories();
+      setNotice({ text: tr('Yo‘nalish saqlandi.', 'Направление сохранено.', 'Learning track saved.'), type: 'success' });
     } catch (err) {
       setNotice({ text: err instanceof Error ? err.message : 'Save failed.', type: 'error' });
     } finally {
@@ -114,15 +74,25 @@ export default function AdminCategoriesPage() {
     }
   };
 
-  const handleDelete = async (cat: CategoryRow) => {
-    if (!confirm(tr(`"${cat.name}" kategoriyasini o‘chirmoqchimisiz?`, `Удалить категорию «${cat.name}»?`, `Delete category "${cat.name}"?`))) return;
-    const { error } = await getSupabase().from('course_categories').delete().eq('id', cat.id);
-    if (error) {
-      setNotice({ text: error.message, type: 'error' });
+  const handleDelete = async (cat: CategoryItem) => {
+    const assignedCount = courses.filter(course => course.categoryId === cat.id).length;
+    if (assignedCount > 0) {
+      setNotice({
+        text: tr(
+          `Avval ${assignedCount} ta kursni boshqa yo‘nalishga o‘tkazing.`,
+          `Сначала переместите ${assignedCount} курсов в другое направление.`,
+          `Move the ${assignedCount} assigned course(s) to another track before deleting this one.`,
+        ),
+        type: 'error',
+      });
       return;
     }
-    setNotice({ text: tr('Kategoriya o‘chirildi.', 'Категория удалена.', 'Category deleted.'), type: 'success' });
-    await loadCategories();
+    if (!confirm(tr(`"${cat.name}" yo‘nalishini o‘chirmoqchimisiz?`, `Удалить направление «${cat.name}»?`, `Delete learning track "${cat.name}"?`))) return;
+    const result = await deleteCategory(cat.id);
+    setNotice({
+      text: result.success ? tr('Yo‘nalish o‘chirildi.', 'Направление удалено.', 'Learning track deleted.') : result.message,
+      type: result.success ? 'success' : 'error',
+    });
   };
 
   return (
@@ -131,7 +101,7 @@ export default function AdminCategoriesPage() {
         <div>
           <h1 className="flex items-center gap-2.5 font-[Space_Grotesk] text-2xl font-bold text-white sm:text-3xl">
             <IconCategories className="text-neon-cyan" width={26} height={26} />
-            <span>{tr('Kategoriyalar', 'Категории', 'Categories')}</span>
+            <span>{tr('Yo‘nalishlar', 'Направления', 'Learning tracks')}</span>
           </h1>
           <p className="mt-1 text-xs text-slate-400 sm:text-sm">
             {tr('Kurslarni yo‘nalish va dasturlash tillari bo‘yicha guruhlang.', 'Группируйте курсы по направлениям и технологиям.', 'Organize courses by topic and programming track.')}
@@ -140,11 +110,10 @@ export default function AdminCategoriesPage() {
         <button
           type="button"
           onClick={openAdd}
-          disabled={migrationMissing}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-neon-blue to-neon-purple px-4 py-2.5 text-xs font-bold text-white shadow-lg disabled:opacity-40 w-fit"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-neon-blue to-neon-purple px-4 py-2.5 text-xs font-bold text-white shadow-lg w-fit"
         >
           <IconPlus width={15} height={15} />
-          <span>{tr('Kategoriya qo‘shish', 'Добавить категорию', 'Add category')}</span>
+          <span>{tr('Yo‘nalish qo‘shish', 'Добавить направление', 'Add learning track')}</span>
         </button>
       </div>
 
@@ -154,40 +123,30 @@ export default function AdminCategoriesPage() {
         </div>
       )}
 
-      {migrationMissing ? (
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-xs text-amber-200 space-y-2">
-          <p className="font-bold text-sm">{tr('SQL migratsiya talab qilinadi', 'Требуется SQL миграция', 'SQL migration required')}</p>
-          <p>
-            {tr(
-              'Kategoriyalar jadvali (public.course_categories) hali yaratilmagan. Supabase SQL Editor’da supabase/migrations/20261226000000_admin_panel_upgrade.sql faylini ishga tushiring.',
-              'Таблица категорий (public.course_categories) ещё не создана. Выполните supabase/migrations/20261226000000_admin_panel_upgrade.sql в Supabase SQL Editor.',
-              'The public.course_categories table does not exist yet. Run supabase/migrations/20261226000000_admin_panel_upgrade.sql in the Supabase SQL Editor.',
-            )}
-          </p>
-        </div>
-      ) : loading ? (
+      {syncError && <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300">{syncError}</p>}
+      {loading ? (
         <p className="text-xs text-slate-400">{tr('Yuklanmoqda...', 'Загрузка...', 'Loading...')}</p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map(cat => {
-            const count = courses.filter(c => c.categorySlug === cat.slug).length;
+            const count = courses.filter(course => course.categoryId === cat.id).length;
             return (
               <div key={cat.id} className="admin-card rounded-2xl border border-white/10 bg-[#0a0f24]/80 p-5 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <span className="h-3.5 w-3.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-xl">{cat.icon}</span>
                     <div>
                       <h3 className="text-sm font-bold text-white">{cat.name}</h3>
                       <p className="font-mono text-[10px] text-slate-400">/{cat.slug}</p>
                     </div>
                   </div>
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-mono ${cat.is_active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-500/15 text-slate-400'}`}>
-                    {cat.is_active ? 'ACTIVE' : 'HIDDEN'}
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-mono ${cat.isActive ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-500/15 text-slate-400'}`}>
+                    {cat.isActive ? 'ACTIVE' : 'HIDDEN'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 min-h-[32px]">{cat.description || '—'}</p>
                 <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs">
-                  <span className="text-slate-400">{count} {tr('ta kurs', 'курсов', 'courses')}</span>
+                  <span className="text-slate-400">{count} {tr('ta kurs', 'курсов', 'courses')} · {tr('tartib', 'порядок', 'order')} {cat.orderIndex + 1}</span>
                   <div className="flex gap-1.5">
                     <button type="button" onClick={() => openEdit(cat)} className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-slate-200 hover:bg-white/10">
                       {tr('Tahrirlash', 'Изменить', 'Edit')}
@@ -202,7 +161,7 @@ export default function AdminCategoriesPage() {
           })}
           {categories.length === 0 && (
             <div className="col-span-full rounded-2xl border border-dashed border-white/10 p-10 text-center text-xs text-slate-400">
-              {tr('Hozircha kategoriyalar yo‘q.', 'Категорий пока нет.', 'No categories created yet.')}
+              {tr('Hozircha yo‘nalishlar yo‘q.', 'Направлений пока нет.', 'No learning tracks created yet.')}
             </div>
           )}
         </div>
@@ -213,13 +172,13 @@ export default function AdminCategoriesPage() {
           <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0d132b] p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
               <h2 className="text-base font-bold text-white">
-                {editing ? tr('Kategoriyani tahrirlash', 'Редактировать категорию', 'Edit category') : tr('Yangi kategoriya', 'Новая категория', 'New category')}
+                {editing ? tr('Yo‘nalishni tahrirlash', 'Редактировать направление', 'Edit learning track') : tr('Yangi yo‘nalish', 'Новое направление', 'New learning track')}
               </h2>
               <button type="button" onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-white">✕</button>
             </div>
             <form onSubmit={handleSave} className="space-y-4 text-xs">
               <label className="block space-y-1 text-slate-300">
-                <span>{tr('Nomi', 'Название', 'Name')} *</span>
+                <span>{tr('Yo‘nalish nomi', 'Название направления', 'Track name')} *</span>
                 <input required value={name} onChange={e => setName(e.target.value)} placeholder="Frontend" className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white" />
               </label>
               <label className="block space-y-1 text-slate-300">
@@ -232,8 +191,8 @@ export default function AdminCategoriesPage() {
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block space-y-1 text-slate-300">
-                  <span>{tr('Rang', 'Цвет', 'Accent color')}</span>
-                  <input type="color" value={color} onChange={e => setColor(e.target.value)} className="h-9 w-full rounded-lg border border-white/10 bg-[#060914]" />
+                  <span>{tr('Belgi (emoji)', 'Значок (emoji)', 'Icon (emoji)')}</span>
+                  <input value={icon} onChange={e => setIcon(e.target.value)} maxLength={12} placeholder="💻" className="w-full rounded-xl border border-white/10 bg-[#060914] px-3 py-2 text-white" />
                 </label>
                 <label className="block space-y-1 text-slate-300">
                   <span>{tr('Holati', 'Статус', 'Status')}</span>

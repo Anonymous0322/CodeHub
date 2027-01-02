@@ -64,6 +64,7 @@ export interface CourseItem {
   languageCode: string;
   iconUrl?: string | null;
   coverImageUrl?: string | null;
+  categoryId: string;
   categorySlug?: string | null;
   translations?: Partial<Record<'en' | 'ru' | 'uz', { title?: string; description?: string }>>;
   title: string;
@@ -77,11 +78,28 @@ export interface CourseItem {
   deleted?: boolean;
 }
 
+export interface CategoryItem {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  icon: string;
+  orderIndex: number;
+  isActive: boolean;
+}
+
 interface CourseState {
   courses: CourseItem[];
+  categories: CategoryItem[];
   initialized: boolean;
   syncError: string | null;
+  selectedCategoryId: string | null;
   initialize: () => Promise<void>;
+  addCategory: (category: Omit<CategoryItem, 'id'>) => Promise<{ success: boolean; message: string }>;
+  updateCategory: (id: string, updates: Partial<CategoryItem>) => Promise<{ success: boolean; message: string }>;
+  deleteCategory: (id: string) => Promise<{ success: boolean; message: string }>;
+  setSelectedCategoryId: (id: string | null) => Promise<{ success: boolean; message: string }>;
+  syncSelectedCategoryPreference: (userId: string) => Promise<void>;
   addCourse: (course: Omit<CourseItem, 'id' | 'createdAt'>) => Promise<{ success: boolean; message: string }>;
   updateCourse: (id: string, updates: Partial<CourseItem>) => Promise<{ success: boolean; message: string }>;
   deleteCourse: (id: string) => Promise<{ success: boolean; message: string }>;
@@ -93,6 +111,8 @@ interface CourseState {
 }
 
 const COLLECTION = 'courses';
+const CATEGORY_COLLECTION = 'course_categories';
+const SELECTED_CATEGORY_STORAGE_KEY = 'codehub-selected-track';
 let courseChannel: ReturnType<ReturnType<typeof getSupabase>['channel']> | null = null;
 let initialization: Promise<void> | null = null;
 
@@ -151,6 +171,7 @@ function readCourseData(row: Record<string, unknown>): CourseItem {
     languageCode: String(row.language_code),
     iconUrl: typeof row.icon_url === 'string' ? row.icon_url : null,
     coverImageUrl: typeof row.cover_image_url === 'string' ? row.cover_image_url : null,
+    categoryId: String(row.category_id || ''),
     categorySlug: typeof row.category_slug === 'string' ? row.category_slug : null,
     title: String(row.title),
     description: String(row.description || ''),
@@ -162,6 +183,18 @@ function readCourseData(row: Record<string, unknown>): CourseItem {
     levels,
     translations: row.translations as CourseItem['translations'],
     deleted: Boolean(row.deleted),
+  };
+}
+
+function readCategoryData(row: Record<string, unknown>): CategoryItem {
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    slug: String(row.slug),
+    description: String(row.description || ''),
+    icon: String(row.icon || '💻'),
+    orderIndex: Number(row.order_index || 0),
+    isActive: Boolean(row.is_active),
   };
 }
 
@@ -179,6 +212,7 @@ function courseRow(course: CourseItem, includeExtended = false) {
     slug: course.slug,
     language_code: course.languageCode,
     icon_url: course.iconUrl || null,
+    category_id: course.categoryId,
     title: course.title,
     description: course.description,
     difficulty: course.difficulty,
@@ -206,20 +240,39 @@ async function fetchCourses() {
   return rows.map(row => readCourseData(row)).filter(course => !course.deleted);
 }
 
+async function fetchCategories() {
+  const { data, error } = await getSupabase()
+    .from(CATEGORY_COLLECTION)
+    .select('*')
+    .order('order_index', { ascending: true });
+  if (error) throw error;
+  return ((data || []) as Record<string, unknown>[]).map(readCategoryData);
+}
+
 export const useCourseStore = create<CourseState>((set, get) => ({
   courses: [],
+  categories: [],
   initialized: false,
   syncError: null,
+  selectedCategoryId: null,
 
   initialize: async () => {
     if (initialization) await initialization;
     if (get().initialized) return;
-    initialization = fetchCourses().then(courses => {
-      set({ courses, initialized: true, syncError: null });
+    if (typeof window !== 'undefined') {
+      set({ selectedCategoryId: window.localStorage.getItem(SELECTED_CATEGORY_STORAGE_KEY) });
+    }
+    initialization = Promise.all([fetchCourses(), fetchCategories()]).then(([courses, categories]) => {
+      set({ courses, categories, initialized: true, syncError: null });
       if (!courseChannel && typeof window !== 'undefined') {
         courseChannel = getSupabase().channel('public-courses')
           .on('postgres_changes', { event: '*', schema: 'public', table: COLLECTION }, () => {
             void fetchCourses().then(next => set({ courses: next, syncError: null })).catch(error => {
+              set({ syncError: supabaseError(error) });
+            });
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: CATEGORY_COLLECTION }, () => {
+            void fetchCategories().then(categories => set({ categories, syncError: null })).catch(error => {
               set({ syncError: supabaseError(error) });
             });
           })
@@ -230,9 +283,148 @@ export const useCourseStore = create<CourseState>((set, get) => ({
           });
       }
     }).catch(error => {
-      set({ courses: [], initialized: true, syncError: supabaseError(error) });
+      set({ courses: [], categories: [], initialized: true, syncError: supabaseError(error) });
     }).finally(() => { initialization = null; });
     return initialization;
+  },
+
+  addCategory: async category => {
+    try {
+      const { data, error } = await getSupabase()
+        .from(CATEGORY_COLLECTION)
+        .insert({
+          name: category.name,
+          slug: category.slug,
+          description: category.description,
+          icon: category.icon,
+          order_index: category.orderIndex,
+          is_active: category.isActive,
+        })
+        .select('*')
+        .single();
+      if (error) throw error;
+      set(state => ({
+        categories: [...state.categories, readCategoryData(data as Record<string, unknown>)]
+          .sort((a, b) => a.orderIndex - b.orderIndex),
+        syncError: null,
+      }));
+      return { success: true, message: 'Yo‘nalish Supabase bazasiga saqlandi.' };
+    } catch (error) {
+      return { success: false, message: supabaseError(error) };
+    }
+  },
+
+  updateCategory: async (id, updates) => {
+    const current = get().categories.find(category => category.id === id);
+    if (!current) return { success: false, message: 'Yo‘nalish topilmadi.' };
+    const updated = { ...current, ...updates, id };
+    try {
+      const { error } = await getSupabase()
+        .from(CATEGORY_COLLECTION)
+        .update({
+          name: updated.name,
+          slug: updated.slug,
+          description: updated.description,
+          icon: updated.icon,
+          order_index: updated.orderIndex,
+          is_active: updated.isActive,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', id);
+      if (error) throw error;
+      set(state => ({
+        categories: state.categories.map(category => category.id === id ? updated : category)
+          .sort((a, b) => a.orderIndex - b.orderIndex),
+        syncError: null,
+      }));
+      return { success: true, message: 'Yo‘nalish yangilandi.' };
+    } catch (error) {
+      return { success: false, message: supabaseError(error) };
+    }
+  },
+
+  deleteCategory: async id => {
+    try {
+      const supabase = getSupabase();
+      const { count, error: countError } = await supabase
+        .from(COLLECTION)
+        .select('id', { count: 'exact', head: true })
+        .eq('category_id', id);
+      if (countError) throw countError;
+      if (count) return { success: false, message: 'Yo‘nalishga biriktirilgan kurslar bor. Avval ularni boshqa yo‘nalishga o‘tkazing.' };
+      const { error } = await supabase.from(CATEGORY_COLLECTION).delete().eq('id', id);
+      if (error) throw error;
+      if (get().selectedCategoryId === id) {
+        if (typeof window !== 'undefined') window.localStorage.removeItem(SELECTED_CATEGORY_STORAGE_KEY);
+        set({ selectedCategoryId: null });
+      }
+      set(state => ({
+        categories: state.categories.filter(category => category.id !== id),
+        syncError: null,
+      }));
+      return { success: true, message: 'Yo‘nalish o‘chirildi.' };
+    } catch (error) {
+      return { success: false, message: supabaseError(error) };
+    }
+  },
+
+  setSelectedCategoryId: async id => {
+    set({ selectedCategoryId: id });
+    if (typeof window !== 'undefined') {
+      if (id) window.localStorage.setItem(SELECTED_CATEGORY_STORAGE_KEY, id);
+      else window.localStorage.removeItem(SELECTED_CATEGORY_STORAGE_KEY);
+    }
+    try {
+      const { data: { user }, error: userError } = await getSupabase().auth.getUser();
+      if (userError) throw userError;
+      if (!user) return { success: true, message: 'Yo‘nalish tanlovi qurilmada saqlandi.' };
+      const { error } = await getSupabase()
+        .from('profiles')
+        .update({ selected_category_id: id })
+        .eq('id', user.id);
+      if (error) throw error;
+      return { success: true, message: 'Yo‘nalish tanlovi profilga saqlandi.' };
+    } catch (error) {
+      const message = supabaseError(error);
+      set({ syncError: message });
+      console.error('Tanlangan yo‘nalishni profilga saqlab bo‘lmadi.', error);
+      return { success: false, message };
+    }
+  },
+
+  syncSelectedCategoryPreference: async userId => {
+    try {
+      if (!get().initialized) await get().initialize();
+      const { data, error } = await getSupabase()
+        .from('profiles')
+        .select('selected_category_id')
+        .eq('id', userId)
+        .maybeSingle();
+      if (error) throw error;
+      const localCategoryId = get().selectedCategoryId;
+      const validLocalCategoryId = localCategoryId && get().categories.some(category => category.id === localCategoryId)
+        ? localCategoryId
+        : null;
+      const savedCategoryId = typeof data?.selected_category_id === 'string'
+        ? data.selected_category_id
+        : validLocalCategoryId;
+      set({ selectedCategoryId: savedCategoryId });
+      if (typeof window !== 'undefined') {
+        if (savedCategoryId) window.localStorage.setItem(SELECTED_CATEGORY_STORAGE_KEY, savedCategoryId);
+        else window.localStorage.removeItem(SELECTED_CATEGORY_STORAGE_KEY);
+      }
+      if (!data?.selected_category_id && savedCategoryId) {
+        const { error: updateError } = await getSupabase()
+          .from('profiles')
+          .update({ selected_category_id: savedCategoryId })
+          .eq('id', userId);
+        if (updateError) throw updateError;
+      }
+      set({ syncError: null });
+    } catch (error) {
+      set({ syncError: supabaseError(error) });
+      console.error('Foydalanuvchi yo‘nalish tanlovini sinxronlab bo‘lmadi.', error);
+    }
   },
 
   addCourse: async courseData => {

@@ -21,7 +21,7 @@ export function CourseCard({ course }: CourseCardProps) {
 
   return (
     <Link
-      href={`/courses/${course.slug}`}
+      href={`/courses/${course.slug || course.id}`}
       className="ch-surface ch-surface-hover flex flex-col justify-between p-6"
     >
       <div>
