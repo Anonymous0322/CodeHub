@@ -33,6 +33,15 @@ const FILE_NAMES: Record<PlaygroundLanguage, string> = {
   python: 'main.py',
 };
 
+const CHECK_LABEL_TRANSLATIONS: Record<string, string> = {
+  'Has required HTML element': 'Kerakli HTML element mavjud',
+  'Element contains expected text': 'Element kutilgan matnni o‘z ichiga oladi',
+  'Has output element': 'Chiqish elementi mavjud',
+  'CSS style check': 'CSS uslubi tekshiruvi',
+  'Output text check': 'Chiqish matni tekshiruvi',
+  'Element exists check': 'Element mavjudligini tekshirish',
+};
+
 const COMPLETIONS: Record<PlaygroundLanguage, CompletionItem[]> = {
   html: [
     { label: 'html', insertText: '<!DOCTYPE html>\n<html lang="uz">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>Sahifa</title>\n</head>\n<body>\n  \n</body>\n</html>', detail: 'HTML5 shablon' },
@@ -693,7 +702,9 @@ export function LessonPlayground({ editorLanguage = 'html', starterCode, exercis
                   >
                     {checkResults?.[check.id] ? '✓' : checkResults ? '✕' : '○'}
                   </span>
-                  <span className="text-slate-700 dark:text-slate-300">{formatText(check.label)}</span>
+                  <span className="text-slate-700 dark:text-slate-300">
+                    {language === 'uz' ? CHECK_LABEL_TRANSLATIONS[check.label] || formatText(check.label) : formatText(check.label)}
+                  </span>
                   {checkResults && (
                     <span className={`ml-auto font-semibold ${checkResults[check.id] ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
                       {checkResults[check.id] ? text.passed : text.failed}

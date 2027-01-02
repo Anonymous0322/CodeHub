@@ -148,11 +148,11 @@ export function LessonQuiz({ lessonId, questions }: LessonQuizProps) {
 
       <div className="mt-5 space-y-5">
         {questions.map((question, questionIndex) => (
-          <fieldset key={question.id} className="rounded-xl border border-white/10 bg-[#0a0f1d] p-4">
-            <legend className="px-1 text-sm font-semibold text-white">
+          <div key={question.id} className="space-y-4 rounded-xl border border-white/10 bg-[#0a0f1d] p-5">
+            <p className="text-sm font-semibold text-white">
               {questionIndex + 1}. {formatQuizText(question.question)}
-            </legend>
-            <div className="mt-2 space-y-2">
+            </p>
+            <div className="space-y-2">
               {question.options.map((option, optionIndex) => {
                 const selected = answers[question.id] === optionIndex;
                 const isCorrect = submitted && optionIndex === question.correctIndex;
@@ -186,7 +186,7 @@ export function LessonQuiz({ lessonId, questions }: LessonQuizProps) {
                 {question.explanation?.trim() && <p className="mt-2 leading-5 text-slate-300"><span className="font-semibold text-white">{text.explanation}:</span> {formatQuizText(question.explanation)}</p>}
               </div>
             )}
-          </fieldset>
+          </div>
         ))}
       </div>
 
