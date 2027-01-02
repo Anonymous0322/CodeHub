@@ -1,312 +1,239 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { Atom, GitBranch } from 'lucide-react';
 import gsap from 'gsap';
-import { useI18n } from '@/components/ui/providers';
 
-interface TechNode {
+interface TechBadge {
   id: string;
-  name: string;
-  short: string;
-  color: string;
-  glow: string;
-  orbit: 'a' | 'b';
+  label: string;
+  orbit: 'a' | 'b' | 'c';
   phase: number;
-  uz: { role: string; project: string };
-  ru: { role: string; project: string };
-  en: { role: string; project: string };
+  icon?: 'atom' | 'branch';
 }
 
-const TECH_NODES: TechNode[] = [
-  {
-    id: 'html',
-    name: 'HTML5',
-    short: 'HTML',
-    color: '#fb923c',
-    glow: 'rgba(251, 146, 60, 0.5)',
-    orbit: 'a',
-    phase: 0,
-    uz: { role: 'Sahifa tuzilmasi', project: 'Vizitka & Blog sahifasi' },
-    ru: { role: 'Структура сайта', project: 'Страница-визитка' },
-    en: { role: 'Web structure', project: 'Personal & blog page' },
-  },
-  {
-    id: 'css',
-    name: 'CSS3',
-    short: 'CSS',
-    color: '#38bdf8',
-    glow: 'rgba(56, 189, 248, 0.5)',
-    orbit: 'a',
-    phase: (Math.PI * 2) / 3,
-    uz: { role: 'Dizayn & animatsiya', project: 'Responsive landing UI' },
-    ru: { role: 'Дизайн и анимации', project: 'Адаптивный лендинг' },
-    en: { role: 'Design & motion', project: 'Responsive landing UI' },
-  },
-  {
-    id: 'js',
-    name: 'JavaScript',
-    short: 'JS',
-    color: '#facc15',
-    glow: 'rgba(250, 204, 21, 0.5)',
-    orbit: 'a',
-    phase: (Math.PI * 4) / 3,
-    uz: { role: 'Mantiq & ilovalar', project: 'To-Do & Quiz ilova' },
-    ru: { role: 'Логика и приложения', project: 'To-Do и Quiz' },
-    en: { role: 'Logic & web apps', project: 'Interactive web app' },
-  },
-  {
-    id: 'python',
-    name: 'Python',
-    short: 'PY',
-    color: '#34d399',
-    glow: 'rgba(52, 211, 153, 0.5)',
-    orbit: 'b',
-    phase: 0.4,
-    uz: { role: 'Algoritm & AI asoslari', project: 'Skriptlar va botlar' },
-    ru: { role: 'Алгоритмы и ИИ', project: 'Скрипты и боты' },
-    en: { role: 'Automation & AI', project: 'Scripts & bots' },
-  },
-  {
-    id: 'react',
-    name: 'React',
-    short: 'UI',
-    color: '#60a5fa',
-    glow: 'rgba(96, 165, 250, 0.5)',
-    orbit: 'b',
-    phase: 0.4 + Math.PI,
-    uz: { role: 'Komponentlar', project: 'Zamonaviy web ilova' },
-    ru: { role: 'Компоненты', project: 'Современные веб-приложения' },
-    en: { role: 'Modern UI apps', project: 'Dynamic dashboard' },
-  },
+const TECH_BADGES: TechBadge[] = [
+  { id: 'html', label: '< />', orbit: 'a', phase: 0 },
+  { id: 'javascript', label: '{ JS }', orbit: 'a', phase: (Math.PI * 2) / 3 },
+  { id: 'typescript', label: 'TS', orbit: 'a', phase: (Math.PI * 4) / 3 },
+  { id: 'python', label: 'PY', orbit: 'b', phase: 0.6 },
+  { id: 'react', label: 'React', orbit: 'b', phase: 0.6 + Math.PI, icon: 'atom' },
+  { id: 'git', label: 'git', orbit: 'c', phase: 1.2, icon: 'branch' },
+  { id: 'functions', label: 'fn()', orbit: 'c', phase: 1.2 + Math.PI, icon: undefined },
 ];
 
 export function HeroLearningShowcase() {
-  const { language, tr } = useI18n();
   const stageRef = useRef<HTMLDivElement>(null);
   const tiltRef = useRef<HTMLDivElement>(null);
-  const nodeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const pausedRef = useRef(false);
-  const [activeId, setActiveId] = useState<string>('js');
-
-  const activeNode = TECH_NODES.find(n => n.id === activeId) || TECH_NODES[2];
-  const activeCopy = activeNode[language] || activeNode.en;
+  const badgeRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const hoveredRef = useRef(false);
 
   useEffect(() => {
-    const container = stageRef.current;
-    if (!container) return;
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    let frameId = 0;
+    let elapsed = 0;
+    let lastTime = performance.now();
+
+    const updateBadges = (time: number) => {
+      const width = stage.clientWidth || 440;
+      const centerY = stage.clientHeight * 0.5;
+      const orbits = {
+        a: { rx: Math.min(230, width * 0.37), ry: Math.min(82, width * 0.13), tilt: -0.28 },
+        b: { rx: Math.min(194, width * 0.32), ry: Math.min(112, width * 0.18), tilt: 0.46 },
+        c: { rx: Math.min(156, width * 0.26), ry: Math.min(138, width * 0.22), tilt: -0.72 },
+      };
+
+      for (const badge of TECH_BADGES) {
+        const element = badgeRefs.current[badge.id];
+        if (!element) continue;
+
+        const orbit = orbits[badge.orbit];
+        const direction = badge.orbit === 'b' ? -0.76 : badge.orbit === 'c' ? 0.58 : 1;
+        const angle = time * direction + badge.phase;
+        const baseX = Math.cos(angle) * orbit.rx;
+        const baseY = Math.sin(angle) * orbit.ry;
+        const x = baseX * Math.cos(orbit.tilt) - baseY * Math.sin(orbit.tilt);
+        const y = baseX * Math.sin(orbit.tilt) + baseY * Math.cos(orbit.tilt);
+        const depth = Math.sin(angle);
+
+        element.style.transform = `translate(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${(centerY + y - stage.clientHeight / 2).toFixed(1)}px)) scale(${(0.88 + (depth + 1) * 0.06).toFixed(3)})`;
+        element.style.opacity = (0.68 + (depth + 1) * 0.16).toFixed(3);
+        element.style.zIndex = depth > 0 ? '30' : '10';
+      }
+    };
+
+    updateBadges(elapsed);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const ctx = gsap.context(() => {
-      gsap.to('.orbit-ring-spin-a', {
+    const context = gsap.context(() => {
+      gsap.to('.orbital-ring-spin-a', {
         rotation: 360,
-        duration: 28,
+        duration: 34,
         repeat: -1,
         ease: 'none',
       });
-      gsap.to('.orbit-ring-spin-b', {
+      gsap.to('.orbital-ring-spin-b', {
         rotation: -360,
-        duration: 36,
+        duration: 46,
         repeat: -1,
         ease: 'none',
       });
-      gsap.to('.sphere-glow-pulse', {
-        scale: 1.16,
-        opacity: 0.85,
-        duration: 2.8,
+      gsap.to('.orbital-ring-spin-c', {
+        rotation: 360,
+        duration: 58,
+        repeat: -1,
+        ease: 'none',
+      });
+      gsap.to('.sphere-mesh', {
+        rotationY: 360,
+        duration: 52,
+        repeat: -1,
+        ease: 'none',
+        transformOrigin: 'center center',
+      });
+      gsap.to('.sphere-core-glow', {
+        scale: 1.13,
+        opacity: 0.8,
+        duration: 3.6,
         repeat: -1,
         yoyo: true,
         ease: 'sine.inOut',
       });
-    }, container);
-
-    let rafId = 0;
-    let t = 0;
-    let lastTime = performance.now();
+    }, stage);
 
     const animate = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      elapsed += Math.min(0.05, (now - lastTime) / 1000) * (hoveredRef.current ? 0.3 : 0.42);
       lastTime = now;
-      if (!pausedRef.current) {
-        t += dt * 0.42;
-      }
-
-      const width = container.clientWidth || 440;
-      const isCompact = width < 380;
-      const rxA = isCompact ? 128 : 168;
-      const ryA = isCompact ? 54 : 72;
-      const rxB = isCompact ? 112 : 148;
-      const ryB = isCompact ? 76 : 98;
-
-      for (const node of TECH_NODES) {
-        const el = nodeRefs.current[node.id];
-        if (!el) continue;
-
-        let x = 0;
-        let y = 0;
-        let z = 0;
-
-        if (node.orbit === 'a') {
-          const angle = t + node.phase;
-          const baseX = Math.cos(angle) * rxA;
-          const baseY = Math.sin(angle) * ryA;
-          x = baseX * Math.cos(-0.24) - baseY * Math.sin(-0.24);
-          y = baseX * Math.sin(-0.24) + baseY * Math.cos(-0.24);
-          z = Math.sin(angle);
-        } else {
-          const angle = -t * 0.82 + node.phase;
-          const baseX = Math.cos(angle) * rxB;
-          const baseY = Math.sin(angle) * ryB;
-          x = baseX * Math.cos(0.45) - baseY * Math.sin(0.45);
-          y = baseX * Math.sin(0.45) + baseY * Math.cos(0.45);
-          z = Math.sin(angle);
-        }
-
-        const scale = 0.78 + (z + 1) * 0.16;
-        const opacity = 0.55 + (z + 1) * 0.225;
-        const zIndex = z > 0 ? 30 : 10;
-
-        el.style.transform = `translate(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px)) scale(${scale.toFixed(3)})`;
-        el.style.opacity = opacity.toFixed(3);
-        el.style.zIndex = String(zIndex);
-      }
-
-      rafId = requestAnimationFrame(animate);
+      updateBadges(elapsed);
+      frameId = requestAnimationFrame(animate);
     };
 
-    rafId = requestAnimationFrame(animate);
+    frameId = requestAnimationFrame(animate);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      ctx.revert();
+      cancelAnimationFrame(frameId);
+      context.revert();
     };
   }, []);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const card = tiltRef.current;
-    if (!card || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const rect = card.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    gsap.to(card, {
-      rotateY: x * 14,
-      rotateX: -y * 12,
-      duration: 0.45,
+  const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
+    const container = tiltRef.current;
+    if (!container || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const bounds = container.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+    const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+    gsap.to(container, {
+      rotateY: x * 10,
+      rotateX: -y * 8,
+      duration: 0.5,
       ease: 'power2.out',
       transformPerspective: 1000,
     });
   };
 
   const handleMouseLeave = () => {
-    pausedRef.current = false;
-    const card = tiltRef.current;
-    if (!card) return;
-    gsap.to(card, {
+    hoveredRef.current = false;
+    if (!tiltRef.current) return;
+    gsap.to(tiltRef.current, {
       rotateY: 0,
       rotateX: 0,
-      duration: 0.75,
-      ease: 'elastic.out(1, 0.45)',
+      duration: 0.7,
+      ease: 'power2.out',
     });
   };
 
   return (
     <div
       ref={stageRef}
-      onMouseEnter={() => { pausedRef.current = true; }}
+      aria-hidden="true"
+      onMouseEnter={() => { hoveredRef.current = true; }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative mx-auto flex w-full max-w-[620px] flex-col items-center justify-center"
+      className="group relative mx-auto flex h-[340px] w-full items-center justify-center sm:h-[420px]"
       style={{ perspective: 1100 }}
     >
       <div
         ref={tiltRef}
-        className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#09090b]/95 shadow-[0_24px_70px_rgba(0,0,0,0.48)] backdrop-blur-xl"
+        className="relative h-full w-full"
         style={{ transformStyle: 'preserve-3d' }}
       >
-        <div className="flex h-11 items-center justify-between border-b border-white/[0.08] bg-white/[0.025] px-4">
-          <div className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-          </div>
-          <div className="flex items-center gap-2 rounded-md border border-white/[0.08] bg-white/[0.035] px-3 py-1 text-[10px] text-[#A1A1AA]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            CodeHub
-          </div>
-        </div>
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(99,102,241,0.11),transparent_52%)]" />
 
-        <div className="flex border-b border-white/[0.08] px-2 sm:hidden">
-          {TECH_NODES.map(node => (
-            <button
-              key={node.id}
-              type="button"
-              onClick={() => setActiveId(node.id)}
-              aria-pressed={node.id === activeId}
-              className="flex-1 py-2 text-center font-mono text-[9px]"
-              style={{ color: node.id === activeId ? node.color : '#71717A' }}
-            >
-              {node.short}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex">
-          <div className="hidden w-[82px] shrink-0 border-r border-white/[0.08] py-3 sm:block">
-            {TECH_NODES.map(node => {
-              const isActive = node.id === activeId;
-              return (
-                <button
-                  key={node.id}
-                  ref={el => { nodeRefs.current[node.id] = el; }}
-                  type="button"
-                  onClick={() => setActiveId(node.id)}
-                  onMouseEnter={() => setActiveId(node.id)}
-                  aria-pressed={isActive}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors focus:outline-none"
-                  style={{ backgroundColor: isActive ? 'rgba(99,102,241,0.10)' : 'transparent' }}
-                >
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: isActive ? node.color : '#52525b', boxShadow: isActive ? `0 0 8px ${node.glow}` : 'none' }}
-                  />
-                  <span className="font-mono text-[9px]" style={{ color: isActive ? node.color : '#71717a' }}>{node.short}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex h-10 items-center border-b border-white/[0.08] px-4">
-              <div className="flex h-full items-center border-b border-indigo-400 px-1 text-[11px] font-medium text-[#FAFAFA]">
-                <span className="mr-2 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: activeNode.color }} />
-                {activeNode.id}.{activeNode.id === 'js' ? 'js' : activeNode.id === 'python' ? 'py' : activeNode.id === 'react' ? 'jsx' : activeNode.id}
-              </div>
-            </div>
-
-            <pre className="h-[230px] overflow-hidden px-4 py-5 font-mono text-[11px] leading-6 text-[#D4D4D8] sm:h-[260px] sm:px-6 sm:text-[12px]">
-              <code>{activeNode.id === 'js'
-                ? `const learner = {\n  name: "Developer",\n  track: "${activeCopy.role}",\n  dailyMinutes: 20\n};\n\nfunction buildFuture(user) {\n  return \`\${user.name} builds \${user.track}\`;\n}\n\nconsole.log(buildFuture(learner));`
-                : activeNode.id === 'python'
-                  ? `learner = {\n    "name": "Developer",\n    "track": "${activeCopy.role}"\n}\n\ndef build_future(user):\n    return f"{user['name']} builds {user['track']}"\n\nprint(build_future(learner))`
-                  : activeNode.id === 'react'
-                    ? `export function LearningCard() {\n  return (\n    <section>\n      <h1>${activeCopy.role}</h1>\n      <p>${activeCopy.project}</p>\n    </section>\n  );\n}`
-                    : `<main>\n  <h1>${activeCopy.role}</h1>\n  <p>${activeCopy.project}</p>\n</main>`}</code>
-            </pre>
+        <div className="absolute left-1/2 top-1/2 h-[min(56vw,250px)] w-[min(56vw,250px)] max-h-[250px] max-w-[250px] -translate-x-1/2 -translate-y-1/2">
+          <div className="sphere-core-glow absolute inset-[20%] rounded-full bg-[radial-gradient(circle,rgba(251,191,120,0.16),rgba(99,102,241,0.12)_48%,transparent_74%)] blur-xl" />
+          <div className="sphere-mesh absolute inset-0 rounded-full border border-indigo-200/[0.16] bg-[radial-gradient(circle_at_34%_28%,rgba(148,163,184,0.08),rgba(9,9,11,0.1)_48%,rgba(9,9,11,0.48))] shadow-[inset_-18px_-12px_42px_rgba(59,130,246,0.08),inset_12px_8px_32px_rgba(255,255,255,0.025),0_0_55px_rgba(59,130,246,0.08)] [transform-style:preserve-3d]">
+            {[0, 28, 55, 78].map((width) => (
+              <span
+                key={width}
+                className="absolute inset-y-0 left-1/2 rounded-[50%] border border-blue-200/[0.12]"
+                style={{ width: `${width || 100}%`, transform: 'translateX(-50%) rotateY(18deg)' }}
+              />
+            ))}
+            {[28, 52, 72].map((top) => (
+              <span
+                key={top}
+                className="absolute left-[8%] h-[18%] w-[84%] rounded-[50%] border border-indigo-200/[0.11]"
+                style={{ top: `${top}%` }}
+              />
+            ))}
+            <span className="absolute left-[18%] top-[18%] h-1.5 w-1.5 rounded-full bg-indigo-300/70 shadow-[0_0_10px_rgba(99,102,241,0.8)]" />
+            <span className="absolute right-[22%] top-[34%] h-1 w-1 rounded-full bg-blue-300/70 shadow-[0_0_9px_rgba(59,130,246,0.8)]" />
+            <span className="absolute bottom-[24%] left-[34%] h-1 w-1 rounded-full bg-indigo-200/60 shadow-[0_0_8px_rgba(99,102,241,0.75)]" />
+            <span className="absolute bottom-[35%] right-[17%] h-1.5 w-1.5 rounded-full bg-blue-300/60 shadow-[0_0_9px_rgba(59,130,246,0.7)]" />
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/[0.08] bg-white/[0.025] px-4 py-3">
-          <div className="min-w-0">
-            <p className="truncate text-[10px] text-[#71717A]">
-              {tr('Natija:', 'Проект:', 'Build:')} <span className="font-medium text-[#D4D4D8]">{activeCopy.project}</span>
-            </p>
-          </div>
-          <Link
-            href="/courses"
-            className="ml-3 shrink-0 rounded-lg border border-indigo-400/20 bg-indigo-500/10 px-3 py-1.5 text-[10px] font-bold text-indigo-200 transition-colors hover:border-indigo-400/40 hover:bg-indigo-500/20"
+        <div
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[min(74vw,460px)] w-[min(74vw,460px)] max-h-[460px] max-w-[460px]"
+          style={{ transform: 'translate(-50%, -50%) rotateX(66deg) rotateZ(-24deg)', transformStyle: 'preserve-3d' }}
+        >
+          <div className="orbital-ring-spin-a absolute inset-0 rounded-full border border-indigo-200/[0.11]" />
+        </div>
+        <div
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[min(64vw,388px)] w-[min(64vw,388px)] max-h-[388px] max-w-[388px]"
+          style={{ transform: 'translate(-50%, -50%) rotateX(58deg) rotateZ(38deg)', transformStyle: 'preserve-3d' }}
+        >
+          <div className="orbital-ring-spin-b absolute inset-0 rounded-full border border-blue-200/[0.1]" />
+        </div>
+        <div
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[min(52vw,312px)] w-[min(52vw,312px)] max-h-[312px] max-w-[312px]"
+          style={{ transform: 'translate(-50%, -50%) rotateY(54deg) rotateZ(-42deg)', transformStyle: 'preserve-3d' }}
+        >
+          <div className="orbital-ring-spin-c absolute inset-0 rounded-full border border-white/[0.07]" />
+        </div>
+
+        {TECH_BADGES.map((badge) => (
+          <div
+            key={badge.id}
+            ref={(element) => { badgeRefs.current[badge.id] = element; }}
+            className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-zinc-900/70 px-3 py-1 text-[11px] font-mono text-[#FAFAFA] shadow-[0_8px_28px_rgba(0,0,0,0.38)] backdrop-blur-md transition-[border-color,box-shadow,background-color] duration-300 group-hover:border-indigo-300/25 group-hover:bg-zinc-900/85 group-hover:shadow-[0_0_22px_rgba(99,102,241,0.16)]"
           >
-            {tr('Boshlash', 'Начать', 'Start')} →
-          </Link>
+            {badge.icon === 'atom' && <Atom className="h-3 w-3 text-blue-300" strokeWidth={1.7} />}
+            {badge.icon === 'branch' && <GitBranch className="h-3 w-3 text-indigo-300" strokeWidth={1.7} />}
+            {badge.label}
+          </div>
+        ))}
+
+        <div className="pointer-events-none absolute inset-0">
+          {[
+            ['left-[14%] top-[24%]', 700],
+            ['left-[82%] top-[22%]', 300],
+            ['left-[11%] top-[70%]', 1000],
+            ['left-[87%] top-[66%]', 500],
+            ['left-[29%] top-[12%]', 200],
+            ['left-[72%] top-[84%]', 700],
+            ['left-[49%] top-[9%]', 1000],
+            ['left-[56%] top-[91%]', 300],
+          ].map(([position, delay]) => (
+            <span
+              key={position}
+              className={`absolute ${position} h-1 w-1 animate-pulse rounded-full bg-blue-200/35`}
+              style={{ animationDelay: `${delay}ms` }}
+            />
+          ))}
         </div>
       </div>
     </div>
