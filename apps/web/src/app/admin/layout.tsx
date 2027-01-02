@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import clsx from 'clsx';
@@ -22,7 +22,6 @@ import {
   Menu,
   MessageSquare,
   Moon,
-  Search,
   Settings,
   Sparkles,
   Sun,
@@ -56,10 +55,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [season, setSeason] = useState<SeasonMode>('winter');
-  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -114,21 +110,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const handleSearchShortcut = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setSearchOpen(true);
-        searchInputRef.current?.focus();
-      }
-      if (event.key === 'Escape') setSearchOpen(false);
-    };
-    document.addEventListener('keydown', handleSearchShortcut);
-    return () => document.removeEventListener('keydown', handleSearchShortcut);
-  }, []);
-
-  useEffect(() => {
-    setSearchOpen(false);
-    setSearchQuery('');
     setSidebarOpen(false);
   }, [pathname]);
 
@@ -268,9 +249,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     const label = item?.label ?? segment.replace(/-/g, ' ').replace(/\b\w/g, character => character.toUpperCase());
     return { href, label };
   });
-  const searchResults = searchQuery.trim()
-    ? flatItems.filter(item => item.label.toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase()))
-    : flatItems.slice(0, 5);
   const seasonLabels: Record<SeasonMode, string> = {
     winter: tr('Qish', 'Зима', 'Winter'),
     spring: tr('Bahor', 'Весна', 'Spring'),
@@ -421,7 +399,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       {/* Main Column */}
       <div className={clsx('flex min-w-0 flex-1 flex-col', collapsed ? 'md:ml-[76px]' : 'md:ml-64')}>
         {/* Workspace Topbar */}
-        <header className="admin-topbar sticky top-0 z-30 flex h-14 shrink-0 items-center gap-4 border-b border-slate-200 bg-white/90 px-4 backdrop-blur-xl sm:px-6 dark:border-white/10 dark:bg-[#09090B]/90">
+        <header className="admin-topbar sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white/90 px-4 backdrop-blur-xl sm:px-6 dark:border-white/10 dark:bg-[#09090B]/90">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -453,70 +431,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 </>
               )}
             </nav>
-          </div>
-
-          <div className="relative mx-auto w-full min-w-0 max-w-[440px] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-zinc-500" size={16} />
-            <input
-              ref={searchInputRef}
-              type="search"
-              role="combobox"
-              aria-label={tr('Admin bo‘limlarini qidirish', 'Поиск по панели', 'Search admin sections')}
-              aria-expanded={searchOpen}
-              aria-controls="admin-search-results"
-              aria-autocomplete="list"
-              value={searchQuery}
-              onChange={event => setSearchQuery(event.target.value)}
-              onFocus={() => setSearchOpen(true)}
-              onKeyDown={event => {
-                if (event.key === 'Enter' && searchResults[0]) {
-                  event.preventDefault();
-                  setSearchOpen(false);
-                  setSearchQuery('');
-                  router.push(searchResults[0].href);
-                }
-              }}
-              placeholder={tr('Bo‘limlarni qidirish...', 'Поиск по панели...', 'Search anything...')}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-16 text-xs text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-indigo-400/40 focus:ring-2 focus:ring-indigo-500/10 dark:border-white/10 dark:bg-zinc-900/80 dark:text-zinc-100 dark:placeholder:text-zinc-500"
-            />
-            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-400">
-              Ctrl+K
-            </kbd>
-            {searchOpen && (
-              <div
-                id="admin-search-results"
-                role="listbox"
-                className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl shadow-black/10 dark:border-white/10 dark:bg-[#111113] dark:shadow-black/50"
-              >
-                <p className="px-2.5 py-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                  {searchQuery ? tr('Natijalar', 'Результаты', 'Results') : tr('Tezkor bo‘limlar', 'Быстрый доступ', 'Quick access')}
-                </p>
-                {searchResults.length ? searchResults.map(item => {
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      role="option"
-                      aria-selected={item.href === pathname}
-                      onClick={() => {
-                        setSearchOpen(false);
-                        setSearchQuery('');
-                      }}
-                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 transition hover:bg-indigo-50 hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-indigo-500/10 dark:hover:text-white"
-                    >
-                      <Icon size={15} className="text-slate-500 dark:text-zinc-500" />
-                      <span className="flex-1">{item.label}</span>
-                      <span className="font-mono text-[10px] text-slate-500 dark:text-zinc-500">{item.href}</span>
-                    </Link>
-                  );
-                }) : (
-                  <p className="px-2.5 py-3 text-xs text-slate-600 dark:text-zinc-400">
-                    {tr('Hech narsa tapilmadi', 'Ничего не найдено', 'No sections found')}
-                  </p>
-                )}
-              </div>
-            )}
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
