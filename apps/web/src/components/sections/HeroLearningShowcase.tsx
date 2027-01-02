@@ -12,6 +12,7 @@ interface Point3D {
 
 interface OrbitalCourse {
   id: string;
+  slug?: string;
   title: string;
   languageCode: string;
   iconUrl?: string | null;
@@ -25,6 +26,7 @@ const MAX_TILT = Math.PI / 3;
 
 function createOrbitalCourses(courses: {
   id: string;
+  slug?: string;
   title: string;
   languageCode: string;
   iconUrl?: string | null;
@@ -475,7 +477,7 @@ export function HeroLearningShowcase() {
           <Link
             key={course.id}
             ref={element => { courseRefs.current[course.id] = element; }}
-            href={`/courses/${course.id}`}
+            href={`/courses/${course.slug || course.id}`}
             aria-label={course.title}
             draggable={false}
             onClick={event => {
