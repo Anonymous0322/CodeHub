@@ -361,6 +361,16 @@ html.theme-light section[class*="bg-[#1e1e1e]"] textarea {
   color: #e2e8f0 !important;
 }
 
+@media (max-width: 767px) {
+  [class*="backdrop-blur"],
+  .ch-surface,
+  .glass,
+  .card-playful {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .language-dropdown-enter,

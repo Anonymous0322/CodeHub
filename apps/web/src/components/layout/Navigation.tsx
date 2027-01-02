@@ -5,42 +5,126 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Settings } from 'lucide-react';
 import { useI18n } from '@/components/ui/providers';
 import { useAuthStore } from '@/store/authStore';
 import { NotificationCenter } from '@/components/layout/NotificationCenter';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
+import { useSeasonSettings } from '@/components/effects/SeasonProvider';
 
 
-// ===== THEME TOGGLE =====
-function ThemeToggleButton() {
+function SettingsPopover() {
   const { theme, toggleTheme, tr } = useI18n();
-  const isLight = theme === 'light';
+  const { effectsEnabled, setEffectsEnabled } = useSeasonSettings();
+  const [open, setOpen] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!open) return;
+    const handleDismiss = (event: PointerEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent) {
+        if (event.key === 'Escape') setOpen(false);
+        return;
+      }
+      if (event.target instanceof Node && !popoverRef.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handleDismiss);
+    document.addEventListener('keydown', handleDismiss);
+    return () => {
+      document.removeEventListener('pointerdown', handleDismiss);
+      document.removeEventListener('keydown', handleDismiss);
+    };
+  }, [open]);
+
+  const chooseTheme = (nextTheme: 'dark' | 'light') => {
+    if (theme !== nextTheme) toggleTheme();
+  };
+
+  const changeEffects = (enabled: boolean) => {
+    setSaveError(false);
+    try {
+      setEffectsEnabled(enabled);
+    } catch {
+      setSaveError(true);
+    }
+  };
+
   return (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      title={isLight ? tr('Qorong‘i rejim', 'Тёмная тема', 'Dark mode') : tr('Yoruğ rejim', 'Светлая тема', 'Light mode')}
-      aria-label={isLight ? tr('Qorong‘i rejim', 'Тёмная тема', 'Switch to dark mode') : tr('Yoruğ rejim', 'Светлая тема', 'Switch to light mode')}
-      className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-slate-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-400/40 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 dark:border-white/10 dark:bg-white/[0.045] dark:text-zinc-200 dark:hover:bg-white/5 dark:hover:text-white"
-    >
-      {isLight ? (
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-        </svg>
-      ) : (
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="5" />
-          <line x1="12" y1="1" x2="12" y2="3" />
-          <line x1="12" y1="21" x2="12" y2="23" />
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-          <line x1="1" y1="12" x2="3" y2="12" />
-          <line x1="21" y1="12" x2="23" y2="12" />
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-        </svg>
-      )}
-    </button>
+    <div ref={popoverRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(current => !current)}
+        title={tr('Sozlamalar', 'Настройки', 'Settings')}
+        aria-label={tr('Sozlamalar', 'Настройки', 'Settings')}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-slate-700 transition-colors duration-200 hover:border-indigo-400/40 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 dark:border-white/10 dark:bg-white/[0.045] dark:text-zinc-200 dark:hover:bg-white/5 dark:hover:text-white"
+      >
+        <Settings className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="dialog"
+            aria-label={tr('Sozlamalar', 'Настройки', 'Settings')}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4, scale: 0.98 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: 'easeOut' }}
+            className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur-md dark:border-white/10 dark:bg-[#09090B]/95"
+          >
+            <div>
+              <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-zinc-400">{tr('Tema', 'Тема', 'Theme')}</p>
+              <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 dark:bg-white/[0.06]">
+                <button
+                  type="button"
+                  aria-pressed={theme === 'dark'}
+                  onClick={() => chooseTheme('dark')}
+                  className={clsx(
+                    'rounded-lg px-2 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400',
+                    theme === 'dark' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'
+                  )}
+                >
+                  Dark (Tungi)
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={theme === 'light'}
+                  onClick={() => chooseTheme('light')}
+                  className={clsx(
+                    'rounded-lg px-2 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400',
+                    theme === 'light' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'
+                  )}
+                >
+                  Light (Kunduzgi)
+                </button>
+              </div>
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-white/10">
+              <span className="text-xs font-semibold leading-4 text-slate-700 dark:text-zinc-300">{tr('Fasl animatsiyalari', 'Сезонные эффекты', 'Seasonal Effects')}</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={effectsEnabled}
+                aria-label={tr('Fasl animatsiyalari', 'Сезонные эффекты', 'Seasonal Effects')}
+                onClick={() => changeEffects(!effectsEnabled)}
+                className={clsx(
+                  'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#09090B]',
+                  effectsEnabled ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-zinc-700'
+                )}
+              >
+                <span className={clsx('h-4 w-4 rounded-full bg-white shadow-sm transition-transform', effectsEnabled ? 'translate-x-6' : 'translate-x-1')} />
+              </button>
+            </div>
+            {saveError && <p role="alert" className="mt-2 text-xs text-rose-600 dark:text-rose-300">{tr('Sozlama saqlanmadi.', 'Не удалось сохранить настройку.', 'Could not save this setting.')}</p>}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -136,7 +220,7 @@ export function Navigation() {
           <div className="hidden items-center gap-2 xl:flex">
             <LanguageSwitcher />
             <NotificationCenter />
-            <ThemeToggleButton />
+            <SettingsPopover />
             <span className="h-4 w-px bg-slate-200 dark:bg-white/10"/>
             {currentUser ? (
               <div ref={profileMenuRef} className="relative">
@@ -180,7 +264,7 @@ export function Navigation() {
           <div className="flex items-center gap-2 xl:hidden">
             <LanguageSwitcher />
             <NotificationCenter />
-            <ThemeToggleButton />
+            <SettingsPopover />
             <button
               type="button"
               aria-controls="mobile-navigation-menu"
